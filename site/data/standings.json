@@ -19,6 +19,7 @@
       "spec": {
         "id": "dilithium-r2-ii-suf",
         "suite": "dilithium-r2",
+        "category": "historical",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 256,
@@ -54,6 +55,7 @@
       "spec": {
         "id": "dilithium-r2-iii-euf",
         "suite": "dilithium-r2",
+        "category": "historical",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 256,
@@ -89,6 +91,7 @@
       "spec": {
         "id": "dilithium-r2-iii-suf",
         "suite": "dilithium-r2",
+        "category": "historical",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 256,
@@ -124,6 +127,7 @@
       "spec": {
         "id": "dilithium-r2-iv-euf",
         "suite": "dilithium-r2",
+        "category": "historical",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 256,
@@ -159,6 +163,7 @@
       "spec": {
         "id": "dilithium-r2-iv-suf",
         "suite": "dilithium-r2",
+        "category": "historical",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 256,
@@ -194,6 +199,7 @@
       "spec": {
         "id": "mldsa-44-euf",
         "suite": "fips204",
+        "category": "standard",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 256,
@@ -229,6 +235,7 @@
       "spec": {
         "id": "mldsa-44-suf",
         "suite": "fips204",
+        "category": "standard",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 256,
@@ -264,6 +271,7 @@
       "spec": {
         "id": "mldsa-65-euf",
         "suite": "fips204",
+        "category": "standard",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 256,
@@ -299,6 +307,7 @@
       "spec": {
         "id": "mldsa-65-euf-ai",
         "suite": "fips204",
+        "category": "standard",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 256,
@@ -334,6 +343,7 @@
       "spec": {
         "id": "mldsa-65-suf",
         "suite": "fips204",
+        "category": "standard",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 256,
@@ -369,6 +379,7 @@
       "spec": {
         "id": "mldsa-87-euf",
         "suite": "fips204",
+        "category": "standard",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 256,
@@ -404,6 +415,7 @@
       "spec": {
         "id": "mldsa-87-euf-ai",
         "suite": "fips204",
+        "category": "standard",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 256,
@@ -439,6 +451,7 @@
       "spec": {
         "id": "mldsa-87-suf",
         "suite": "fips204",
+        "category": "standard",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 256,
@@ -474,6 +487,7 @@
       "spec": {
         "id": "thresh-mldsa-65-q6",
         "suite": "threshold-mldsa",
+        "category": "threshold",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 256,
@@ -508,6 +522,7 @@
       "spec": {
         "id": "thresh-mldsa-65-q4",
         "suite": "threshold-mldsa",
+        "category": "threshold",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 256,
@@ -542,6 +557,7 @@
       "spec": {
         "id": "thresh-mldsa-87-q6",
         "suite": "threshold-mldsa",
+        "category": "threshold",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 256,
@@ -576,6 +592,7 @@
       "spec": {
         "id": "thresh-mldsa-87-q4",
         "suite": "threshold-mldsa",
+        "category": "threshold",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 256,

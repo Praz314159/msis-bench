@@ -1,7 +1,9 @@
 # Product Context — msis-bench
 
 ## Mission
-`msis-bench` is a public scientific observatory and open-source competition ledger tracking the concrete hardness of infinity-norm Module-SIS (`MSIS∞`) — the mathematical assumption protecting NIST's standardized post-quantum digital signatures (beginning with FIPS 204 `ML-DSA`) during the global transition to post-quantum cryptography.
+`msis-bench` is an open benchmark and public security tracker for infinity-norm Module-SIS (`MSIS∞`) and `SIS∞` — a foundational post-quantum hardness assumption underpinning NIST's standardized FIPS 204 (`ML-DSA`) signature scheme, threshold and masked signing protocols, lattice commitments, and post-quantum proof systems.
+
+Any cryptosystem whose security reduces to `MSIS∞` can be added as a declarative TOML specification under `schemes/` (tagged with its primitive `category`) and evaluated uniformly by every competing attack estimator.
 
 ## Audience
 Designed to be simultaneously legible to a **broad security-conscious public** and completely rigorous for **lattice cryptographers**:
@@ -10,7 +12,7 @@ Designed to be simultaneously legible to a **broad security-conscious public** a
 
 ## Core Information Architecture
 The ledger is organized around two symmetric, clickable, solver-agnostic entities — never hardcoded to one paper's taxonomy:
-1. **Standings (`#standings`):** The front-page competition table showing each tracked target, its NIST security tier, the strongest (lowest-cost) known attack across all competing solvers, the leading solver ID, the shift relative to the scheme's published spec baseline, and a fixed-scale security spectrum against NIST's `128 / 192 / 256`-bit reference levels.
+1. **Standings (`#standings`):** The front-page competition table pinning NIST Standards (`FIPS 204 ML-DSA`) above the fold, paired with a data-driven primitive category filter (`All`, `Standards`, `Threshold`, `Historical`, plus `Signatures`, `Proof Systems`, `Commitments` automatically as specs are added) and a fixed-scale Core-SVP dial against NIST's `128 / 192 / 256`-bit guides.
 2. **Schemes & Targets (`#schemes`, `#scheme/<suite>`, `#target/<id>`):** Dedicated dossiers pairing a plain-English real-world assessment with a ranked head-to-head solver table, full lattice parameters (`q, d, k, ℓ, s, ρ₂, ρ₄, β_q`), and reproducible CLI commands.
 3. **Solvers (`#solvers`, `#solver/<id>`):** Dedicated dossiers for every competing attack estimator (`split-expanded`, `split-strict-bdgl`, `split-strict-passive`, `dilithium-rand`, `le-zgsa`, and any future PR-submitted solver automatically), documenting its attack strategy, assumptions, source code, record count, and full scoreboard.
 4. **Challenges (`#challenges`):** The scaled `MSIS∞` Challenge Hall of Fame tracking concrete, runnable implementations verified in exact 128-bit arithmetic by GitHub Actions.

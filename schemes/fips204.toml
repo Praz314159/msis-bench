@@ -7,6 +7,7 @@
 [[targets]]
 id = "mldsa-44-euf"
 suite = "fips204"
+category = "standard"
 source = "NIST FIPS 204 (2024), ML-DSA-44"
 q = 8380417
 systematic = true
@@ -25,6 +26,7 @@ s_r = 350209
 [[targets]]
 id = "mldsa-44-suf"
 suite = "fips204"
+category = "standard"
 source = "NIST FIPS 204 (2024), ML-DSA-44"
 q = 8380417
 systematic = true
@@ -43,6 +45,7 @@ s_r = 380929
 [[targets]]
 id = "mldsa-65-euf"
 suite = "fips204"
+category = "standard"
 source = "NIST FIPS 204 (2024), ML-DSA-65"
 q = 8380417
 systematic = true
@@ -61,6 +64,7 @@ s_r = 724481
 [[targets]]
 id = "mldsa-65-euf-ai"
 suite = "fips204"
+category = "standard"
 source = "NIST FIPS 204 (2024), ML-DSA-65"
 q = 8380417
 systematic = true
@@ -79,6 +83,7 @@ s_r = 724481
 [[targets]]
 id = "mldsa-65-suf"
 suite = "fips204"
+category = "standard"
 source = "NIST FIPS 204 (2024), ML-DSA-65"
 q = 8380417
 systematic = true
@@ -97,6 +102,7 @@ s_r = 1047553
 [[targets]]
 id = "mldsa-87-euf"
 suite = "fips204"
+category = "standard"
 source = "NIST FIPS 204 (2024), ML-DSA-87"
 q = 8380417
 systematic = true
@@ -115,6 +121,7 @@ s_r = 769537
 [[targets]]
 id = "mldsa-87-euf-ai"
 suite = "fips204"
+category = "standard"
 source = "NIST FIPS 204 (2024), ML-DSA-87"
 q = 8380417
 systematic = true
@@ -133,6 +140,7 @@ s_r = 769537
 [[targets]]
 id = "mldsa-87-suf"
 suite = "fips204"
+category = "standard"
 source = "NIST FIPS 204 (2024), ML-DSA-87"
 q = 8380417
 systematic = true
