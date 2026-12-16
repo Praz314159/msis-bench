@@ -1,43 +1,27 @@
 # `msis-bench`
 
-A standalone, pure-Rust **MSIS∞ / SIS∞ security estimator, empirical assumption auditor, and solver benchmark suite**, accompanying:
+An open, pure-Rust **benchmark suite, cost estimator, empirical assumption auditor, and scaled challenge ladder** for infinity-norm Module-SIS (`MSIS∞`) and `SIS∞` lattice assumptions — powering **[msis-bench.org](https://msis-bench.org/)**.
 
-> **Beyond the Randomized Basis: Split-Sieve Attacks on ML-DSA**
-> Prashanth Ramakrishna (2026)
+`msis-bench` tracks the concrete security of post-quantum lattice digital signatures (beginning with NIST's standardized **FIPS 204 ML-DSA**, alongside **Threshold ML-DSA**, **Dilithium Round 2**, and user-supplied `.toml` parameter sets) by evaluating competing attack estimators uniformly across explicit cost-model regimes and verifying concrete witness vectors in exact 128-bit arithmetic.
 
-`msis-bench` is organized around the underlying lattice assumptions (SIS∞ and negacyclic MSIS∞ with arbitrary ring dimension `d >= 1`, modulus `q`, and symmetric or asymmetric bounds `(s_z, s_r)`), with **FIPS 204 ML-DSA** and **threshold ML-DSA** shipped as built-in TOML presets alongside custom user `.toml` specs and external `.fplll` basis import/export (`G6K`, `fpylll`, `flatter`).
+- **Live Tracker:** [msis-bench.org](https://msis-bench.org/)
+- **Full-Size Standings:** [`STANDINGS.md`](STANDINGS.md) — auto-generated Core-SVP standings across [`schemes/`](schemes/README.md) (classical zero-D4f, physical slack `√(4/3)`, conservative/standard D4f, and quantum `0.265β`)
+- **Scaled Challenge Leaderboard:** [`challenges/LEADERBOARD.md`](challenges/LEADERBOARD.md) ([rules & how to submit](challenges/README.md)) — fixed-seed `q`-barrier instances (`q = 257` and `q = 8,380,417`) verified in exact 128-bit arithmetic by CI
 
-## Headline Results (FIPS 204 ML-DSA)
+## Current FIPS 204 ML-DSA Standings (Snapshot)
 
-Classical Core-SVP estimates (`log2(T_BKZ + sum T_l)`, zero ring rotations throughout) at nominal slack `1.0` and physical sieve slack `√(4/3)`:
+Classical Core-SVP (`0.292β`, zero D4f, nominal slack `1.0`, zero ring rotations). Lower bit cost means a stronger attack; `vs. Spec` compares the leading solver against the published single-vector randomized-basis benchmark (`dilithium-rand`).
 
-| Target (slack) | Lattice Est. | Dilithium Rand. | ZZQ26 (D4f) | Split-Sieve Strict | Split-Sieve Exp. | Split-Sieve + D4f (Exp.) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| ML-DSA-65 EUF (`1.0`) | 201.8 | 186.6 | — | 187.5 | **186.0** | **176.0** |
-| ML-DSA-65 SUF (`1.0`) | 200.1 | 176.4 | 171.8 | **175.8** | **173.6** | **165.3** (`-6.5` vs ZZQ26) |
-| ML-DSA-87 EUF (`1.0`) | 294.5 | 265.9 | — | **265.0** | **262.2** | **249.5** |
-| ML-DSA-87 SUF (`1.0`) | 291.6 | 253.9 | 247.8 | **250.7** | **247.5** | **235.2** (`-12.6` vs ZZQ26) |
-| ML-DSA-65 SUF (`√(4/3)`) | 200.1 | 180.5 | — | **178.7** | **176.9** | **167.6** |
-| ML-DSA-87 SUF (`√(4/3)`) | 291.6 | 259.4 | — | **254.2** | **250.7** | **239.6** |
+| Target | NIST Tier | Best Attack | Leading Solver | vs. Spec |
+| :--- | :---: | :---: | :--- | :---: |
+| `mldsa-44-euf` | L2 (128 b) | `123.1 b` | `le-zgsa` | `-0.6 b` |
+| `mldsa-44-suf` | L2 (128 b) | `122.0 b` | `dilithium-rand` | `baseline` |
+| `mldsa-65-euf` | L3 (192 b) | `186.0 b` | `split-expanded` | `-0.6 b` |
+| `mldsa-65-suf` | L3 (192 b) | `173.6 b` | `split-expanded` | `-2.8 b` |
+| `mldsa-87-euf` | L5 (256 b) | `262.2 b` | `split-expanded` | `-3.7 b` |
+| `mldsa-87-suf` | L5 (256 b) | `247.5 b` | `split-expanded` | `-6.4 b` |
 
-> **Note:** NIST security categories for FIPS 204 ML-DSA remain intact once concrete gate and memory-access overheads are added.
-
-## Community Standings & Open Challenges
-
-- **Live Observatory:** https://msis-bench.org/ (auto-deployed from [`site/`](site/index.html) via GitHub Pages)
-- **Full-Size Analytical Standings:** [`STANDINGS.md`](STANDINGS.md) — canonical concrete Core-SVP standings across every scheme in [`schemes/`](schemes/README.md) (zero-D4f, conservative/standard D4f, nominal & physical slack, classical & quantum), auto-generated from runnable `CostEstimator` implementations in `crates/msis-estimate`.
-- **Scaled Concrete Challenge Hall of Fame:** [`challenges/LEADERBOARD.md`](challenges/LEADERBOARD.md) ([rules & how to submit](challenges/README.md)) — fixed-seed scaled MSIS∞ `q`-barrier instances (`q = 257` and `q = 8,380,417`) verified in exact 128-bit arithmetic by CI (`msis-bench challenge verify`).
-
-## Workspace Architecture
-
-Clean 4-crate acyclic dependency graph:
-
-| Crate | Dependencies | Role |
-| :--- | :--- | :--- |
-| [`crates/msis-model`](crates/msis-model/README.md) | `serde`, `toml`, `rand_chacha`, `sha2` | Pure domain & math: overflow-safe `Modulus`, contiguous row-major `Matrix<T>`, typed coordinate spaces (`FullVec`, `Zone2Vec`, `Zone1Residue`, proof-carrying `VerifiedSolution`), TOML specs & embedded presets (`fips204`, `threshold-mldsa`, `qbarrier-hard`, `mldsa-scaled`), and FPLLL read/write + JSON I/O. |
-| [`crates/msis-estimate`](crates/msis-estimate/README.md) | `msis-model`, `rayon` | Symbolic & numerical Core-SVP estimators: `q`-barrier diagnostics (`ρ₂`, `ρ₄`, `β_q`, `β_sph`), Z-shape & randomized GSO models, orthogonal `CostMetric` (`classical`, `quantum`, `quantum-cl21`), uniform `CostEstimator` trait, extensible `EstimatorRegistry`, `LatticeEstimatorModel`, `DilithiumRandomizedModel`, and `SplitSieveEstimator` (Passive/BDGL, Strict/Expanded RAM, two-stage D4f). |
-| [`crates/msis-lattice`](crates/msis-lattice/README.md) | `msis-model`, `msis-estimate`, `rayon` | Concrete lattice algorithms & empirical audit engine: flat-buffer `GsoState`, zero-alloc LLL, progressive BKZ-β (Schnorr–Euchner), Klein-sampled Micciancio–Voulgaris GaussSieve, `PassiveSplitSieveSolver` (Algorithm 2, deterministic `BTreeMap`), `PlainBkzSolver`, `IrlsBkzSolver`, and reusable audits (`audit_zshape`, `audit_subspace_basis`, `run_e2e_audit`) accepting both in-process BKZ and external `.fplll` bases. |
-| [`crates/msis-cli`](crates/msis-cli/README.md) | `msis-model`, `msis-estimate`, `msis-lattice`, `clap` | Thin `msis-bench` binary exposing `list`, `qbarrier`, `estimate`, `compare`, `standings`, `challenge`, `audit`, `export`, `sweep`, `solve-pool`, and `verify`. |
+> **Note:** Core-SVP omits concrete gate counts and RAM-access overheads; NIST security categories for FIPS 204 ML-DSA remain intact. See [`STANDINGS.md`](STANDINGS.md) or [msis-bench.org](https://msis-bench.org/) for all regimes, schemes, and competing solvers.
 
 ## Quick Start
 
@@ -47,64 +31,94 @@ Requires Rust 1.87+ (pure Rust, no C/C++ dependencies):
 cargo test --workspace
 ```
 
-### 1. Concrete Security Estimation (Built-In Presets or Custom TOML)
+### 1. Evaluate Schemes & Compare Competing Solvers
 
 ```bash
-# Inspect q-barrier geometry (Table 3)
-cargo run --release -p msis-cli -- qbarrier --preset fips204
-
-# Zero-D4f Split-Sieve on FIPS 204 (Tables 1 & 5)
-cargo run --release -p msis-cli -- estimate --preset fips204 --d4f none --slack 1.0
-cargo run --release -p msis-cli -- estimate --preset fips204 --d4f none --slack physical
-
-# Exact asymmetric EUF formulations (Table 6)
-cargo run --release -p msis-cli -- estimate --preset fips204 --filter euf --d4f none --slack 1.0 --asymmetric
-
-# Split-Sieve + two-stage D4f (Table 7: standard Ducas18 & conservative ZZQ26)
-cargo run --release -p msis-cli -- estimate --preset fips204 --d4f std  --slack 1.0
-cargo run --release -p msis-cli -- estimate --preset fips204 --d4f cons --slack 1.0
-
-# Evaluate a custom scheme or the entire community schemes/ catalog side-by-side
-cargo run --release -p msis-cli -- qbarrier --spec schemes/
+# Compare all registered estimators across a scheme file or the entire catalog
 cargo run --release -p msis-cli -- compare --spec schemes/fips204.toml --d4f none --slack 1.0 --format markdown
 cargo run --release -p msis-cli -- compare --spec examples/custom_scheme.toml --metric quantum
+
+# Inspect q-barrier geometry (ρ₂, ρ₄, β_q) across all tracked schemes
+cargo run --release -p msis-cli -- qbarrier --spec schemes/
+
+# Regenerate canonical STANDINGS.md and site/data/standings.json
+cargo run --release -p msis-cli -- standings --spec schemes/ --write
 ```
 
-See [`schemes/README.md`](schemes/README.md) to add your own ℓ∞-MSIS scheme to the community catalog in a single `.toml` PR.
+### 2. Scaled Concrete Challenges & External Toolchains
 
-### 2. Empirical Assumption Audits (In-Process BKZ or External G6K / `fpylll` Bases)
+Export any rung from `challenges/ladder.toml` to `.fplll` or JSON for `fpylll`, `G6K`, `flatter`, CUDA, or Rust solvers, and verify witness vectors locally in exact 128-bit arithmetic (`H x ≡ 0 mod q`, `x != 0`, `‖x‖∞ <= s`):
 
 ```bash
-# Figure 7a: empirical vs. GSA Z-shape calibration
-cargo run --release -p msis-cli -- audit zshape --id qbar-mod-d16-k6-l5-q257 --beta 10
+# Export an open challenge rung to FPLLL
+cargo run --release -p msis-cli -- export --spec challenges/ladder.toml --id msis-q257-02 --format fplll --out rung2.fplll
 
-# Table 10 / Figure 8: V_beta GaussSieve angular concentration, multi-level pruning & leverage scores
+# Verify a challenge submission and check leaderboard consistency
+cargo run --release -p msis-cli -- challenge verify \
+  --ladder challenges/ladder.toml \
+  --submissions challenges/submissions/ \
+  --check-leaderboard challenges/LEADERBOARD.md
+```
+
+### 3. Empirical Audits & Sieve-Pool Exchange
+
+Run in-process BKZ/sieve audits or import external reduced bases and sieve pools from `fpylll` / `G6K` (see [`adapters/README.md`](adapters/README.md)):
+
+```bash
+# Audit Z-shape profile or peeled sublattice angular statistics
+cargo run --release -p msis-cli -- audit zshape --id qbar-mod-d16-k6-l5-q257 --beta 10
 cargo run --release -p msis-cli -- audit subspace --id qbar-mod-d16-k5-l4-q257 --peel-k1 10 --beta 14 --beta-sub 30
 
-# Table 11: 25-seed end-to-end Passive Split-Sieve vs. baselines on real BKZ-10 bases
-cargo run --release -p msis-cli -- audit e2e --id qbar-mod-d16-k5-l4-q257 --beta 10 --k1 10 --beta-sub 32 --seeds 25
-
-# External G6K / flatter / fpylll roundtrip: export peeled Zone-2 Lambda_2, reduce externally, audit back in Rust
-cargo run --release -p msis-cli -- export --id qbar-mod-d16-k5-l4-q257 --peel-k1 10 --format fplll --out z2.fplll
-# ... reduce z2.fplll with G6K / flatter -> z2_reduced.fplll ...
-cargo run --release -p msis-cli -- audit subspace --fplll z2_reduced.fplll --beta-sub 32
-```
-
-### 3. Solver Sweeps & Independent Verification
-
-```bash
+# Run a multi-solver sweep and independently verify outputs
 cargo run --release -p msis-cli -- sweep --preset qbarrier-hard --filter qbar-mod-d16-k5-l4-q257 \
-  --solvers bkz-l2,bkz-sieve,irls-bkz,passive-split-sieve --beta 10 --seeds 3 --out results/sweep.json
-cargo run --release -p msis-cli -- verify results/sweep.json
+  --solvers bkz-l2,bkz-sieve,irls-bkz,passive-split-sieve --beta 10 --seeds 3 --out sweep.json
+cargo run --release -p msis-cli -- verify sweep.json
 ```
 
-Or reproduce all paper tables and audits with a single script: `./scripts/reproduce_paper.sh`.
+## Workspace Architecture
+
+Clean 4-crate acyclic dependency graph designed around the underlying `MSIS∞` / `SIS∞` assumptions (arbitrary ring dimension `d >= 1`, modulus `q`, symmetric or asymmetric bounds `(s_z, s_r)`):
+
+| Crate | Dependencies | Role |
+| :--- | :--- | :--- |
+| [`crates/msis-model`](crates/msis-model/README.md) | `serde`, `toml`, `rand_chacha`, `sha2` | Pure domain & math: overflow-safe `Modulus`, contiguous row-major `Matrix<T>`, typed coordinate spaces (`FullVec`, `Zone2Vec`, `Zone1Residue`, proof-carrying `VerifiedSolution`), TOML specs & built-in presets, and FPLLL/JSON I/O. |
+| [`crates/msis-estimate`](crates/msis-estimate/README.md) | `msis-model`, `rayon` | Symbolic & numerical Core-SVP estimators: `q`-barrier diagnostics (`ρ₂`, `ρ₄`, `β_q`, `β_sph`), `CostMetric` (`classical`, `quantum`, `quantum-cl21`), `CostEstimator` trait, `EstimatorRegistry`, `LatticeEstimatorModel`, `DilithiumRandomizedModel`, and `SplitSieveEstimator`. |
+| [`crates/msis-lattice`](crates/msis-lattice/README.md) | `msis-model`, `msis-estimate`, `rayon` | Concrete lattice algorithms & audit engine: flat-buffer `GsoState`, zero-alloc LLL, progressive BKZ-β, Klein-sampled GaussSieve, `PassiveSplitSieveSolver`, `PlainBkzSolver`, `IrlsBkzSolver`, and reusable audits accepting in-process BKZ or external `.fplll` bases and sieve pools. |
+| [`crates/msis-cli`](crates/msis-cli/README.md) | `msis-model`, `msis-estimate`, `msis-lattice`, `clap` | Thin `msis-bench` CLI exposing `list`, `qbarrier`, `estimate`, `compare`, `standings`, `challenge`, `audit`, `export`, `sweep`, `solve-pool`, and `verify`. |
 
 ## Contributing
 
-Contributions are welcome — including new scheme `.toml` specs, attack/cost models, concrete combiners, and external toolchain adapters (`G6K`, `fpylll`, `flatter`). See [`CONTRIBUTING.md`](CONTRIBUTING.md) for guidelines and [`AGENTS.md`](AGENTS.md) for architectural invariants.
+Contributions are welcome via pull request:
 
-## Citation
+- **Add a Scheme:** Add a `.toml` spec under [`schemes/`](schemes/README.md) and regenerate standings; every registered solver evaluates it automatically.
+- **Register a Competing Solver:** Implement `CostEstimator` in `crates/msis-estimate/src/registry.rs` to enter `STANDINGS.md` and `msis-bench.org` with no frontend changes.
+- **Submit a Challenge Solution:** Solve any open rung in `challenges/ladder.toml` and open a PR with your verified JSON witness under `challenges/submissions/` (see [`challenges/README.md`](challenges/README.md)).
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for guidelines and [`AGENTS.md`](AGENTS.md) for technical invariants.
+
+## Reproducing the Split-Sieve Paper Benchmarks
+
+The initial Split-Sieve estimators and empirical assumption audits shipped in `msis-bench` originate from:
+
+> **Beyond the Randomized Basis: Split-Sieve Attacks on ML-DSA**
+> Prashanth Ramakrishna (2026)
+
+To reproduce all tables and empirical audits reported in that paper end-to-end:
+
+```bash
+./scripts/reproduce_paper.sh
+```
+
+Or run individual paper tables directly:
+
+```bash
+cargo run --release -p msis-cli -- estimate --preset fips204 --d4f none --slack 1.0
+cargo run --release -p msis-cli -- estimate --preset fips204 --d4f none --slack physical
+cargo run --release -p msis-cli -- estimate --preset fips204 --filter euf --d4f none --slack 1.0 --asymmetric
+cargo run --release -p msis-cli -- estimate --preset fips204 --d4f std --slack 1.0
+cargo run --release -p msis-cli -- estimate --preset fips204 --d4f cons --slack 1.0
+cargo run --release -p msis-cli -- audit e2e --id qbar-mod-d16-k5-l4-q257 --beta 10 --k1 10 --beta-sub 32 --seeds 25
+```
 
 ```bibtex
 @misc{Ramakrishna26,
