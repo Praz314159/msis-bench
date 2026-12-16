@@ -48,11 +48,11 @@
     "dilithium-r2": {
       title: "CRYSTALS-Dilithium Round 2",
       status: "Historical NIST PQC Round 2 (2019)",
-      shortDesc: "Historical Round 2 Table 1 parameter sets retained for longitudinal comparison",
+      shortDesc: "Historical Round 2 Table 1 parameter sets retained for comparison",
       summary:
         "Prior to standardization as FIPS 204, CRYSTALS-Dilithium evolved across three NIST competition rounds. Round 2 used slightly smaller module dimensions and wider rejection bounds before the Round 3 / FIPS 204 retuning.",
       securityNote:
-        "Included as a historical benchmark so cryptanalysts and standards watchers can compare how newer solvers perform across both legacy Round 2 parameters and the finalized FIPS 204 standard.",
+        "Included as a historical benchmark so researchers and implementers can compare solver performance across both legacy Round 2 parameters and the finalized FIPS 204 standard.",
       specFile: "schemes/dilithium_r2.toml",
       order: [
         "dilithium-r2-ii-suf",
@@ -65,23 +65,23 @@
   };
 
   const TARGET_META = {
-    "mldsa-44-euf": { name: "ML-DSA-44 · EUF-CMA", role: "Existential forgery [A|I|t]", tier: "L2 · 128 b", tierShort: "Level 2 (128 b)", isFips: true },
-    "mldsa-44-suf": { name: "ML-DSA-44 · SUF-CMA", role: "Strong forgery [A|I]", tier: "L2 · 128 b", tierShort: "Level 2 (128 b)", isFips: true },
-    "mldsa-65-euf": { name: "ML-DSA-65 · EUF-CMA", role: "Existential forgery [A|I|t]", tier: "L3 · 192 b", tierShort: "Level 3 (192 b)", isFips: true },
-    "mldsa-65-euf-ai": { name: "ML-DSA-65 · EUF [A|I]", role: "Secondary [A|I] EUF form", tier: "L3 · 192 b", tierShort: "Level 3 (192 b)", isFips: true },
-    "mldsa-65-suf": { name: "ML-DSA-65 · SUF-CMA", role: "Strong forgery [A|I]", tier: "L3 · 192 b", tierShort: "Level 3 (192 b)", isFips: true },
-    "mldsa-87-euf": { name: "ML-DSA-87 · EUF-CMA", role: "Existential forgery [A|I|t]", tier: "L5 · 256 b", tierShort: "Level 5 (256 b)", isFips: true },
-    "mldsa-87-euf-ai": { name: "ML-DSA-87 · EUF [A|I]", role: "Secondary [A|I] EUF form", tier: "L5 · 256 b", tierShort: "Level 5 (256 b)", isFips: true },
-    "mldsa-87-suf": { name: "ML-DSA-87 · SUF-CMA", role: "Strong forgery [A|I]", tier: "L5 · 256 b", tierShort: "Level 5 (256 b)", isFips: true },
+    "mldsa-44-euf": { name: "ML-DSA-44, EUF-CMA", role: "Existential forgery [A|I|t]", tier: "L2 (128 b)", tierShort: "Level 2 (128 b)", isFips: true },
+    "mldsa-44-suf": { name: "ML-DSA-44, SUF-CMA", role: "Strong forgery [A|I]", tier: "L2 (128 b)", tierShort: "Level 2 (128 b)", isFips: true },
+    "mldsa-65-euf": { name: "ML-DSA-65, EUF-CMA", role: "Existential forgery [A|I|t]", tier: "L3 (192 b)", tierShort: "Level 3 (192 b)", isFips: true },
+    "mldsa-65-euf-ai": { name: "ML-DSA-65, EUF [A|I]", role: "Secondary [A|I] EUF form", tier: "L3 (192 b)", tierShort: "Level 3 (192 b)", isFips: true },
+    "mldsa-65-suf": { name: "ML-DSA-65, SUF-CMA", role: "Strong forgery [A|I]", tier: "L3 (192 b)", tierShort: "Level 3 (192 b)", isFips: true },
+    "mldsa-87-euf": { name: "ML-DSA-87, EUF-CMA", role: "Existential forgery [A|I|t]", tier: "L5 (256 b)", tierShort: "Level 5 (256 b)", isFips: true },
+    "mldsa-87-euf-ai": { name: "ML-DSA-87, EUF [A|I]", role: "Secondary [A|I] EUF form", tier: "L5 (256 b)", tierShort: "Level 5 (256 b)", isFips: true },
+    "mldsa-87-suf": { name: "ML-DSA-87, SUF-CMA", role: "Strong forgery [A|I]", tier: "L5 (256 b)", tierShort: "Level 5 (256 b)", isFips: true },
     "thresh-mldsa-65-q6": { name: "Threshold ML-DSA-65 (q/6)", role: "Multi-party slack s = ⌊q/6⌋", tier: "Slack L3", tierShort: "High-slack L3", isFips: false },
     "thresh-mldsa-65-q4": { name: "Threshold ML-DSA-65 (q/4)", role: "Multi-party slack s = ⌊q/4⌋", tier: "Slack L3", tierShort: "High-slack L3", isFips: false },
     "thresh-mldsa-87-q6": { name: "Threshold ML-DSA-87 (q/6)", role: "Multi-party slack s = ⌊q/6⌋", tier: "Slack L5", tierShort: "High-slack L5", isFips: false },
     "thresh-mldsa-87-q4": { name: "Threshold ML-DSA-87 (q/4)", role: "Multi-party slack s = ⌊q/4⌋", tier: "Slack L5", tierShort: "High-slack L5", isFips: false },
-    "dilithium-r2-ii-suf": { name: "Dilithium-II (R2) · SUF", role: "Round 2 Medium [A|I]", tier: "R2 · Med", tierShort: "Round 2 Medium", isFips: false },
-    "dilithium-r2-iii-euf": { name: "Dilithium-III (R2) · EUF", role: "Round 2 Recommended [A|I|t]", tier: "R2 · Rec", tierShort: "Round 2 Recommended", isFips: false },
-    "dilithium-r2-iii-suf": { name: "Dilithium-III (R2) · SUF", role: "Round 2 Recommended [A|I]", tier: "R2 · Rec", tierShort: "Round 2 Recommended", isFips: false },
-    "dilithium-r2-iv-euf": { name: "Dilithium-IV (R2) · EUF", role: "Round 2 Very High [A|I|t]", tier: "R2 · High", tierShort: "Round 2 Very High", isFips: false },
-    "dilithium-r2-iv-suf": { name: "Dilithium-IV (R2) · SUF", role: "Round 2 Very High [A|I]", tier: "R2 · High", tierShort: "Round 2 Very High", isFips: false },
+    "dilithium-r2-ii-suf": { name: "Dilithium-II (R2), SUF", role: "Round 2 Medium [A|I]", tier: "R2 Medium", tierShort: "Round 2 Medium", isFips: false },
+    "dilithium-r2-iii-euf": { name: "Dilithium-III (R2), EUF", role: "Round 2 Recommended [A|I|t]", tier: "R2 Rec.", tierShort: "Round 2 Recommended", isFips: false },
+    "dilithium-r2-iii-suf": { name: "Dilithium-III (R2), SUF", role: "Round 2 Recommended [A|I]", tier: "R2 Rec.", tierShort: "Round 2 Recommended", isFips: false },
+    "dilithium-r2-iv-euf": { name: "Dilithium-IV (R2), EUF", role: "Round 2 Very High [A|I|t]", tier: "R2 High", tierShort: "Round 2 Very High", isFips: false },
+    "dilithium-r2-iv-suf": { name: "Dilithium-IV (R2), SUF", role: "Round 2 Very High [A|I]", tier: "R2 High", tierShort: "Round 2 Very High", isFips: false },
   };
 
   const SOLVER_META = {
@@ -105,7 +105,7 @@
       plainBrief:
         "Runs the same peeled-coordinate Split-Sieve framework while keeping total memory strictly within the leading-exponent RAM of the BKZ sieve itself (no memory expansion). Uses BDGL spherical locality-sensitive hashing to accelerate angular pair-finding inside the merge tree.",
       techNotes:
-        "Strict memory regime (M_ℓ ≤ 2^0.2075β) with BDGL spherical-cap bucketing at merge levels. Already outperforms the randomized-basis spec benchmark on ML-DSA-65 SUF and both ML-DSA-87 targets.",
+        "Strict memory regime (M_ℓ ≤ 2^0.2075β) with BDGL spherical-cap bucketing at merge levels. Improves on the randomized-basis spec benchmark on ML-DSA-65 SUF and both ML-DSA-87 targets.",
       citation: "Ramakrishna (2026), Section 4–5 (Strict BDGL variant)",
       sourcePath: "crates/msis-estimate/src/split_sieve.rs",
     },
@@ -129,7 +129,7 @@
       plainBrief:
         "The historical design-specification benchmark adopted by the CRYSTALS-Dilithium / ML-DSA authors. It rerandomizes the lattice basis to remove the leading q-vector plateau before running BKZ, then tests each output vector from the final sieve individually against the infinity-norm bound.",
       techNotes:
-        "Matches the reference Dilithium Round 3 Appendix C.3 estimator (construct_BKZ_shape_randomized, k₁ = 0, L = 1). Serves as the 'Spec Baseline' comparator across this ledger.",
+        "Matches the reference Dilithium Round 3 Appendix C.3 estimator (construct_BKZ_shape_randomized, k₁ = 0, L = 1). Serves as the Spec Baseline comparator across this benchmark.",
       citation: "Ducas et al., CRYSTALS-Dilithium Round 3 Specification, Appendix C.3",
       sourcePath: "crates/msis-estimate/src/baselines.rs",
     },
@@ -149,32 +149,32 @@
 
   const REGIME_INFO = {
     "classical-nod4f-nominal": {
-      short: "Classical (Zero-D4f)",
-      tag: "Classical · Zero-D4f",
+      short: "Classical",
+      tag: "Classical (Zero-D4f)",
       caption:
-        "Classical Core-SVP (0.292β) with zero dimensions-for-free and nominal slack 1.0 — the primary reference model used during NIST FIPS 204 selection.",
+        "Classical Core-SVP (0.292β) with zero dimensions-for-free and nominal slack 1.0, matching the Dilithium specification's concrete estimate convention.",
     },
     "classical-nod4f-physical": {
-      short: "Physical Slack √(4/3)",
-      tag: "Classical · Slack √(4/3)",
+      short: "Physical Slack",
+      tag: "Classical, Slack √(4/3)",
       caption:
         "Classical Core-SVP (0.292β) accounting for physical sieve ball-boundary slack √(4/3) instead of unit-sphere idealization.",
     },
     "classical-d4f-cons-nominal": {
       short: "ZZQ26 D4f",
-      tag: "Classical · ZZQ26 D4f",
+      tag: "Classical, ZZQ26 D4f",
       caption:
         "Classical Core-SVP crediting BKZ with conservative dimensions-for-free (Zhang–Zhou–Qu 2026 D4f convention).",
     },
     "classical-d4f-std-nominal": {
       short: "Ducas18 D4f",
-      tag: "Classical · Ducas18 D4f",
+      tag: "Classical, Ducas18 D4f",
       caption:
         "Classical Core-SVP crediting BKZ with standard asymptotic dimensions-for-free (Ducas 2018 convention).",
     },
     "quantum-nod4f-nominal": {
-      short: "Quantum (0.265β)",
-      tag: "Quantum · 0.265β",
+      short: "Quantum",
+      tag: "Quantum (0.265β)",
       caption:
         "Quantum Core-SVP (0.265β, Grover-accelerated Laarhoven sieving) with zero dimensions-for-free and nominal slack 1.0.",
     },
@@ -274,7 +274,8 @@
   function fmtDelta(v) {
     if (v === null || v === undefined || Number.isNaN(v)) return "—";
     if (Math.abs(v) < 0.05) return "baseline";
-    return (v > 0 ? "+" : "") + v.toFixed(1) + " b";
+    if (v < 0) return `−${Math.abs(v).toFixed(1)} b`;
+    return `+${v.toFixed(1)} b`;
   }
 
   function pctOnSpectrum(bits) {
@@ -444,28 +445,28 @@
     window.scrollTo({ top: 0, behavior: "instant" });
   }
 
-  /* ---- SPECTRUM RENDERER (SOLVER-AGNOSTIC) ---- */
-  function buildCompetitionSpectrum(analysis, tall = false) {
+  /* ---- BRAUN PRECISION VERNIER DIAL ---- */
+  function buildCompetitionDial(analysis, tall = false) {
     const { ranked, leader, specEst, deltaVsSpec } = analysis;
     const isShift = deltaVsSpec !== null && deltaVsSpec < -0.049;
 
     const tooltip = ranked
       .map((e, i) => `#${i + 1} ${e.model}: ${e.core_svp_bits.toFixed(1)} b`)
-      .join("  |  ");
+      .join(" | ");
 
     const track = el("div", {
-      class: tall ? "dossier-track" : "spectrum-track",
+      class: tall ? "dossier-track" : "dial-track",
       title: tooltip,
       role: "img",
       "aria-label": tooltip,
     });
 
-    track.appendChild(el("span", { class: "spectrum-base" }));
+    track.appendChild(el("span", { class: "dial-wire" }));
 
     for (const ref of NIST_REFS) {
       track.appendChild(
         el("span", {
-          class: "spectrum-ref",
+          class: "dial-ref",
           style: `left:${pctOnSpectrum(ref.bits).toFixed(2)}%`,
         })
       );
@@ -476,7 +477,7 @@
       const maxPct = pctOnSpectrum(ranked[ranked.length - 1].core_svp_bits);
       track.appendChild(
         el("span", {
-          class: "spectrum-span",
+          class: "dial-span",
           style: `left:${minPct.toFixed(2)}%;width:${Math.max(0, maxPct - minPct).toFixed(2)}%`,
         })
       );
@@ -489,41 +490,38 @@
       const width = Math.abs(pSpec - pLead);
       track.appendChild(
         el("span", {
-          class: "spectrum-span is-shift",
+          class: "dial-span is-shift",
           style: `left:${left.toFixed(2)}%;width:${width.toFixed(2)}%`,
         })
       );
     }
 
-    // Plot all non-leading, non-spec solvers as hollow circles
     for (const est of ranked) {
       if (leader && est.model === leader.model) continue;
       if (specEst && est.model === specEst.model) continue;
       track.appendChild(
         el("span", {
-          class: "spectrum-dot-other",
+          class: "dial-dot-other",
           style: `left:${pctOnSpectrum(est.core_svp_bits).toFixed(2)}%`,
           title: `${est.model}: ${est.core_svp_bits.toFixed(1)} b`,
         })
       );
     }
 
-    // Plot spec baseline tick
     if (specEst) {
       track.appendChild(
         el("span", {
-          class: "spectrum-tick-spec",
+          class: "dial-tick-spec",
           style: `left:${pctOnSpectrum(specEst.core_svp_bits).toFixed(2)}%`,
           title: `Spec Baseline (${specEst.model}): ${specEst.core_svp_bits.toFixed(1)} b`,
         })
       );
     }
 
-    // Plot leading solver dot on top
     if (leader) {
       track.appendChild(
         el("span", {
-          class: isShift ? "spectrum-dot-leader is-shift" : "spectrum-dot-leader",
+          class: isShift ? "dial-dot-leader is-shift" : "dial-dot-leader",
           style: `left:${pctOnSpectrum(leader.core_svp_bits).toFixed(2)}%`,
           title: `Leading Solver (${leader.model}): ${leader.core_svp_bits.toFixed(1)} b`,
         })
@@ -545,7 +543,7 @@
           class: active ? "seg-btn active" : "seg-btn",
           "aria-pressed": active ? "true" : "false",
           text: info.short,
-          title: reg.label,
+          title: info.caption || reg.label,
           onclick: () => {
             state.regimeId = reg.id;
             onPick();
@@ -563,9 +561,7 @@
 
     renderRegimeStrip($("#regime-strip"), renderStandings);
     $("#summary-regime-tag").textContent = rInfo.tag;
-    $("#regime-caption").textContent = rInfo.caption;
 
-    // Update State of Play dynamically from active regime
     const fipsRows = regime.rows.filter(
       (r) => r.suite === "fips204" && !HIDDEN_SECONDARY_TARGETS.has(r.target_id)
     );
@@ -580,8 +576,8 @@
     const sopShift = $("#sop-best-shift");
     sopShift.innerHTML = "";
     if (bestShift && bestShift.delta < -0.049) {
-      sopShift.appendChild(el("span", { class: "val-shift", text: `${bestShift.delta.toFixed(1)} b` }));
-      sopShift.appendChild(document.createTextNode(" · "));
+      sopShift.appendChild(el("span", { class: "val-shift", text: fmtDelta(bestShift.delta) }));
+      sopShift.appendChild(document.createTextNode(" on "));
       sopShift.appendChild(
         el("a", { href: `#target/${encodeURIComponent(bestShift.target)}`, text: bestShift.target })
       );
@@ -596,13 +592,12 @@
 
     const suitesCount = orderedSuites(regime.rows).length;
     const primaryCount = regime.rows.filter((r) => !HIDDEN_SECONDARY_TARGETS.has(r.target_id)).length;
-    $("#sop-schemes").textContent = `${suitesCount} families · ${primaryCount} primary targets`;
+    $("#sop-schemes").textContent = `${suitesCount} families, ${primaryCount} targets`;
 
     const estCount = (state.standings.model_ids || []).length;
     const chalSolved = state.challenges ? state.challenges.total_verified_submissions : 1;
-    $("#sop-solvers").textContent = `${estCount} cost estimators · ${chalSolved} challenge solver`;
+    $("#sop-solvers").textContent = `${estCount} estimators, ${chalSolved} challenge solver`;
 
-    // Build table rows
     const q = state.standingsSearch.trim().toLowerCase();
     const filtered = regime.rows.filter((r) => {
       if (!state.showAiVariants && HIDDEN_SECONDARY_TARGETS.has(r.target_id)) return false;
@@ -654,7 +649,7 @@
               el("a", {
                 class: "group-action",
                 href: `#scheme/${encodeURIComponent(suiteId)}`,
-                text: "Scheme dossier →",
+                text: "Details →",
               }),
             ]),
           ]),
@@ -743,7 +738,7 @@
     );
 
     tr.appendChild(
-      el("td", { class: "spectrum-cell" }, [buildCompetitionSpectrum(analysis, false)])
+      el("td", { class: "dial-cell" }, [buildCompetitionDial(analysis, false)])
     );
 
     return tr;
@@ -754,7 +749,7 @@
     if (!state.standings) return;
     const regime = activeRegime();
     const suites = orderedSuites(regime.rows);
-    $("#schemes-meta").textContent = `${suites.length} scheme families · ${state.standings.targets.length} total targets`;
+    $("#schemes-meta").textContent = `${suites.length} scheme families, ${state.standings.targets.length} total targets`;
 
     const root = $("#schemes-directory");
     root.innerHTML = "";
@@ -802,25 +797,25 @@
             ),
           ]),
           el("div", { class: "dossier-facts" }, [
-            el("dl", { class: "summary-dl" }, [
-              el("div", { class: "summary-row" }, [
-                el("dt", { text: "Primary Targets" }),
-                el("dd", { class: "mono", text: String(rows.length) }),
+            el("dl", { class: "facts-dl" }, [
+              el("div", { class: "facts-row" }, [
+                el("dt", { text: "Primary targets" }),
+                el("dd", { text: String(rows.length) }),
               ]),
-              el("div", { class: "summary-row" }, [
-                el("dt", { text: "Ring / Modulus" }),
-                el("dd", { class: "mono", text: `d = ${dStr}, q = ${qStr}` }),
+              el("div", { class: "facts-row" }, [
+                el("dt", { text: "Ring and modulus" }),
+                el("dd", { text: `d = ${dStr}, q = ${qStr}` }),
               ]),
-              el("div", { class: "summary-row" }, [
-                el("dt", { text: "Strongest Shift" }),
+              el("div", { class: "facts-row" }, [
+                el("dt", { text: "Strongest shift" }),
                 el("dd", {
-                  class: strongest && strongest.delta < -0.049 ? "mono val-shift" : "mono val-muted",
+                  class: strongest && strongest.delta < -0.049 ? "val-shift" : "val-muted",
                   text: strongest ? `${fmtDelta(strongest.delta)} (${strongest.target})` : "—",
                 }),
               ]),
-              el("div", { class: "summary-row" }, [
+              el("div", { class: "facts-row" }, [
                 el("dt", { text: "Specification" }),
-                el("dd", { class: "mono", text: sMeta.specFile }),
+                el("dd", {}, [el("code", { class: "code-inline", text: sMeta.specFile })]),
               ]),
             ]),
           ]),
@@ -840,7 +835,7 @@
     const primaryRows = regime.rows.filter((r) => !HIDDEN_SECONDARY_TARGETS.has(r.target_id));
     const modelIds = state.standings.model_ids || [];
     $("#solvers-meta").textContent = `${modelIds.length} registered estimators`;
-    $("#solvers-regime-note").textContent = `${(REGIME_INFO[regime.id] || { tag: regime.label }).tag} · ${primaryRows.length} primary targets`;
+    $("#solvers-regime-note").textContent = `${(REGIME_INFO[regime.id] || { tag: regime.label }).tag}, ${primaryRows.length} primary targets`;
 
     const stats = modelIds.map((id) => {
       let led = 0;
@@ -902,15 +897,15 @@
               class: isShift ? "num val-shift" : "num val-muted",
               text: fmtDelta(s.bestShift),
             }),
-            el("td", { class: "mono", text: s.meta.memory }),
-            el("td", { class: "mono val-muted", text: s.meta.sourcePath.split("/").pop() }),
+            el("td", { text: s.meta.memory }),
+            el("td", {}, [el("code", { class: "code-inline", text: s.meta.sourcePath.split("/").pop() })]),
           ]
         )
       );
     }
   }
 
-  /* ---- VIEW 4A: SCHEME DOSSIER ---- */
+  /* ---- VIEW 4A: SCHEME DETAIL ---- */
   function renderSchemeDossier(suiteId) {
     if (!state.standings) return;
     const regime = activeRegime();
@@ -951,52 +946,52 @@
     root.appendChild(
       el("div", { class: "dossier-brief-grid" }, [
         el("div", { class: "dossier-prose" }, [
-          el("h2", { text: "Overview & Real-World Role" }),
+          el("h2", { text: "Overview" }),
           el("p", { text: sMeta.summary }),
           el("p", { text: sMeta.securityNote }),
         ]),
         el("div", { class: "dossier-facts" }, [
-          el("h2", { class: "summary-heading", text: "Scheme Profile" }),
-          el("dl", { class: "summary-dl" }, [
-            el("div", { class: "summary-row" }, [
+          el("h2", { class: "facts-title", text: "Scheme profile" }),
+          el("dl", { class: "facts-dl" }, [
+            el("div", { class: "facts-row" }, [
               el("dt", { text: "Status" }),
               el("dd", { text: sMeta.status }),
             ]),
-            el("div", { class: "summary-row" }, [
-              el("dt", { text: "Tracked Targets" }),
-              el("dd", { class: "mono", text: String(rows.length) }),
+            el("div", { class: "facts-row" }, [
+              el("dt", { text: "Tracked targets" }),
+              el("dd", { text: String(rows.length) }),
             ]),
-            el("div", { class: "summary-row" }, [
+            el("div", { class: "facts-row" }, [
               el("dt", { text: "Modulus q" }),
-              el("dd", { class: "mono", text: firstInfo ? fmtInt(firstInfo.spec.q) : "—" }),
+              el("dd", { text: firstInfo ? fmtInt(firstInfo.spec.q) : "—" }),
             ]),
-            el("div", { class: "summary-row" }, [
-              el("dt", { text: "Specification File" }),
-              el("dd", { class: "mono", text: sMeta.specFile }),
+            el("div", { class: "facts-row" }, [
+              el("dt", { text: "Specification" }),
+              el("dd", {}, [el("code", { class: "code-inline", text: sMeta.specFile })]),
             ]),
           ]),
         ]),
       ])
     );
 
-    const bar = el("div", { class: "welded-bar" }, [
-      el("div", { class: "regime-strip", id: "dossier-regime-strip" }),
+    const bar = el("div", { class: "control-bar" }, [
+      el("div", { class: "seg-track", id: "dossier-regime-strip" }),
       el("span", { class: "meta-inline", text: (REGIME_INFO[regime.id] || { tag: regime.label }).tag }),
     ]);
     root.appendChild(bar);
     renderRegimeStrip(bar.querySelector("#dossier-regime-strip"), () => renderSchemeDossier(suiteId));
 
-    const table = el("table", { class: "ledger-table" }, [
+    const table = el("table", { class: "data-table" }, [
       el("thead", {}, [
         el("tr", {}, [
           el("th", { text: "Target" }),
           el("th", { text: "NIST Tier" }),
           el("th", { class: "num", text: "Best Attack" }),
           el("th", { text: "Leading Solver" }),
-          el("th", { class: "num", text: "vs. Spec Baseline" }),
-          el("th", { class: "col-spectrum" }, [
-            el("div", { class: "spectrum-head" }, [
-              el("span", { text: "Competing Solvers vs. NIST Reference Levels" }),
+          el("th", { class: "num", text: "vs. Spec" }),
+          el("th", { class: "col-dial" }, [
+            el("div", { class: "dial-head" }, [
+              el("span", { text: "Core-SVP Scale (bits)" }),
               el(
                 "div",
                 { class: "axis-scale", "aria-hidden": "true" },
@@ -1014,10 +1009,10 @@
       el("tbody", {}, rows.map((r) => buildStandingsRow(r))),
     ]);
 
-    root.appendChild(el("div", { class: "table-sheet" }, [el("div", { class: "table-scroll" }, [table])]));
+    root.appendChild(el("div", { class: "surface-panel" }, [el("div", { class: "table-scroll" }, [table])]));
   }
 
-  /* ---- VIEW 4B: TARGET DOSSIER ---- */
+  /* ---- VIEW 4B: TARGET DETAIL ---- */
   function renderTargetDossier(targetId) {
     if (!state.standings) return;
     const regime = activeRegime();
@@ -1057,14 +1052,13 @@
       ])
     );
 
-    const bar = el("div", { class: "welded-bar" }, [
-      el("div", { class: "regime-strip", id: "target-regime-strip" }),
+    const bar = el("div", { class: "control-bar" }, [
+      el("div", { class: "seg-track", id: "target-regime-strip" }),
       el("span", { class: "meta-inline", text: (REGIME_INFO[regime.id] || { tag: regime.label }).tag }),
     ]);
     root.appendChild(bar);
     renderRegimeStrip(bar.querySelector("#target-regime-strip"), () => renderTargetDossier(targetId));
 
-    // Plain-English Assessment + Key Facts
     const leadSentence =
       leader && specEst
         ? isShift
@@ -1080,33 +1074,33 @@
     root.appendChild(
       el("div", { class: "dossier-brief-grid" }, [
         el("div", { class: "dossier-prose" }, [
-          el("h2", { text: "Security Assessment" }),
+          el("h2", { text: "Security assessment" }),
           el("p", { text: leadSentence }),
           el("p", { text: safetySentence }),
         ]),
         el("div", { class: "dossier-facts" }, [
-          el("h2", { class: "summary-heading", text: "Current Record" }),
-          el("dl", { class: "summary-dl" }, [
-            el("div", { class: "summary-row" }, [
-              el("dt", { text: "Security Tier" }),
-              el("dd", { class: "mono", text: tMeta.tierShort }),
+          el("h2", { class: "facts-title", text: "Current record" }),
+          el("dl", { class: "facts-dl" }, [
+            el("div", { class: "facts-row" }, [
+              el("dt", { text: "Security tier" }),
+              el("dd", { text: tMeta.tierShort }),
             ]),
-            el("div", { class: "summary-row" }, [
-              el("dt", { text: "Best Known Attack" }),
-              el("dd", { class: "mono", text: leader ? `${fmtNum(leader.core_svp_bits, 1)} b` : "—" }),
+            el("div", { class: "facts-row" }, [
+              el("dt", { text: "Best known attack" }),
+              el("dd", { text: leader ? `${fmtNum(leader.core_svp_bits, 1)} b` : "—" }),
             ]),
-            el("div", { class: "summary-row" }, [
-              el("dt", { text: "Leading Solver" }),
-              el("dd", { class: "mono" }, [
+            el("div", { class: "facts-row" }, [
+              el("dt", { text: "Leading solver" }),
+              el("dd", {}, [
                 leader
                   ? el("a", { href: `#solver/${encodeURIComponent(leader.model)}`, text: leader.model })
                   : document.createTextNode("—"),
               ]),
             ]),
-            el("div", { class: "summary-row" }, [
-              el("dt", { text: "vs. Spec Baseline" }),
+            el("div", { class: "facts-row" }, [
+              el("dt", { text: "vs. Spec baseline" }),
               el("dd", {
-                class: isShift ? "mono val-shift" : "mono val-muted",
+                class: isShift ? "val-shift" : "val-muted",
                 text: fmtDelta(deltaVsSpec),
               }),
             ]),
@@ -1115,11 +1109,10 @@
       ])
     );
 
-    // Enlarged Security Spectrum
-    const specBox = el("div", { class: "dossier-spectrum-box" }, [
-      el("div", { class: "dossier-spectrum-head" }, [
-        el("strong", { text: "Head-to-Head Security Spectrum (88–304 Core-SVP bits)" }),
-        el("span", { class: "meta-inline", text: `${ranked.length} competing solvers plotted against NIST 128 / 192 / 256 b reference marks` }),
+    const specBox = el("div", { class: "dossier-dial-box" }, [
+      el("div", { class: "dossier-dial-head" }, [
+        el("strong", { text: "Head-to-Head Core-SVP Scale (88–304 bits)" }),
+        el("span", { class: "meta-inline", text: `${ranked.length} competing solvers plotted against NIST 128, 192, 256 b marks` }),
       ]),
       el(
         "div",
@@ -1131,18 +1124,17 @@
           }, [r.label + " ", el("small", { text: r.tier })])
         )
       ),
-      buildCompetitionSpectrum(analysis, true),
+      buildCompetitionDial(analysis, true),
     ]);
     root.appendChild(specBox);
 
-    // Head-to-Head Solver Ranking Table
     const rankRows = ranked.map((est, idx) => {
       const d = specEst ? est.core_svp_bits - specEst.core_svp_bits : null;
       const isBetter = d !== null && d < -0.049;
       return el("tr", {}, [
         el("td", {}, [
           el("span", {
-            class: idx === 0 ? "rank-badge is-first" : "rank-badge",
+            class: idx === 0 ? "rank-num is-first" : "rank-num",
             text: `#${idx + 1}`,
           }),
         ]),
@@ -1153,34 +1145,34 @@
             text: est.model,
           }),
         ]),
-        el("td", { class: "num mono", text: `${fmtNum(est.core_svp_bits, 2)} b` }),
-        el("td", { class: "num mono", text: `${fmtNum(est.ram_bits, 1)} b` }),
+        el("td", { class: "num", text: `${fmtNum(est.core_svp_bits, 2)} b` }),
+        el("td", { class: "num", text: `${fmtNum(est.ram_bits, 1)} b` }),
         el("td", {
-          class: isBetter ? "num mono val-shift" : "num mono val-muted",
+          class: isBetter ? "num val-shift" : "num val-muted",
           text: fmtDelta(d),
         }),
-        el("td", { class: "num mono", text: String(est.beta) }),
-        el("td", { class: "num mono", text: String(est.k1) }),
-        el("td", { class: "mono val-muted", text: est.notes || "—" }),
+        el("td", { class: "num", text: String(est.beta) }),
+        el("td", { class: "num", text: String(est.k1) }),
+        el("td", { class: "val-muted", text: est.notes || "—" }),
       ]);
     });
 
     root.appendChild(
       el("div", { class: "dossier-section" }, [
-        el("h2", { text: "Competing Solvers Ranked Strongest to Weakest" }),
-        el("div", { class: "table-sheet" }, [
+        el("h2", { text: "Competing solvers ranked strongest to weakest" }),
+        el("div", { class: "surface-panel" }, [
           el("div", { class: "table-scroll" }, [
-            el("table", { class: "ledger-table compact-table" }, [
+            el("table", { class: "data-table compact-table" }, [
               el("thead", {}, [
                 el("tr", {}, [
                   el("th", { text: "Rank" }),
-                  el("th", { text: "Solver ID" }),
+                  el("th", { text: "Solver" }),
                   el("th", { class: "num", text: "Core-SVP" }),
                   el("th", { class: "num", text: "RAM" }),
                   el("th", { class: "num", text: "vs. Spec" }),
                   el("th", { class: "num", text: "β" }),
                   el("th", { class: "num", text: "k₁" }),
-                  el("th", { text: "Operating Point" }),
+                  el("th", { text: "Operating point" }),
                 ]),
               ]),
               el("tbody", {}, rankRows),
@@ -1190,13 +1182,12 @@
       ])
     );
 
-    // Lattice Parameters & q-Barrier Diagnostics
     const sp = info.spec;
     const qb = info.qbarrier;
     const algebra =
       sp.kind.type === "negacyclic-module"
-        ? `R_q = Z_q[X]/(X^${sp.kind.ring_dim} + 1), k=${sp.kind.k}, ℓ=${sp.kind.l}`
-        : `Z_q unstructured, n=${sp.kind.n}, m=${sp.kind.m}`;
+        ? `R_q = Z_q[X]/(X^${sp.kind.ring_dim} + 1), k = ${sp.kind.k}, ℓ = ${sp.kind.l}`
+        : `Z_q unstructured, n = ${sp.kind.n}, m = ${sp.kind.m}`;
     const bound =
       sp.bound.type === "symmetric"
         ? `s = ${fmtInt(sp.bound.s)}`
@@ -1206,22 +1197,22 @@
 
     root.appendChild(
       el("div", { class: "dossier-section" }, [
-        el("h2", { text: "Lattice Specification & Reproducibility" }),
+        el("h2", { text: "Lattice specification and reproducibility" }),
         el("div", { class: "spec-grid" }, [
           el("table", { class: "kv-table" }, [
             el("tbody", {}, [
               el("tr", {}, [el("th", { text: "Algebra" }), el("td", { text: algebra })]),
               el("tr", {}, [el("th", { text: "Modulus q" }), el("td", { text: fmtInt(sp.q) })]),
-              el("tr", {}, [el("th", { text: "ℓ∞ Bound" }), el("td", { text: bound })]),
+              el("tr", {}, [el("th", { text: "ℓ∞ bound" }), el("td", { text: bound })]),
               el("tr", {}, [el("th", { text: "Dimensions (n, m)" }), el("td", { text: `${fmtInt(qb.n)}, ${fmtInt(qb.m)}` })]),
               el("tr", {}, [el("th", { text: "Source" }), el("td", { text: sp.source })]),
             ]),
           ]),
           el("table", { class: "kv-table" }, [
             el("tbody", {}, [
-              el("tr", {}, [el("th", { text: "q-Barrier Ratio ρ₂" }), el("td", { text: fmtNum(qb.rho_2, 3) })]),
+              el("tr", {}, [el("th", { text: "q-barrier ratio ρ₂" }), el("td", { text: fmtNum(qb.rho_2, 3) })]),
               el("tr", {}, [el("th", { text: "ρ₄" }), el("td", { text: fmtNum(qb.rho_4, 3) })]),
-              el("tr", {}, [el("th", { text: "q-Plateau β_q" }), el("td", { text: String(qb.beta_q) })]),
+              el("tr", {}, [el("th", { text: "q-plateau β_q" }), el("td", { text: String(qb.beta_q) })]),
               el("tr", {}, [el("th", { text: "log₂ E[solutions]" }), el("td", { text: fmtNum(qb.log2_expected_solutions, 1) })]),
               el("tr", {}, [el("th", { text: "Notes" }), el("td", { text: sp.notes || "—" })]),
             ]),
@@ -1243,7 +1234,7 @@
     );
   }
 
-  /* ---- VIEW 4C: SOLVER DOSSIER ---- */
+  /* ---- VIEW 4C: SOLVER DETAIL ---- */
   function renderSolverDossier(solverId) {
     if (!state.standings) return;
     const regime = activeRegime();
@@ -1293,8 +1284,8 @@
       ])
     );
 
-    const bar = el("div", { class: "welded-bar" }, [
-      el("div", { class: "regime-strip", id: "solver-regime-strip" }),
+    const bar = el("div", { class: "control-bar" }, [
+      el("div", { class: "seg-track", id: "solver-regime-strip" }),
       el("span", { class: "meta-inline", text: (REGIME_INFO[regime.id] || { tag: regime.label }).tag }),
     ]);
     root.appendChild(bar);
@@ -1303,35 +1294,35 @@
     root.appendChild(
       el("div", { class: "dossier-brief-grid" }, [
         el("div", { class: "dossier-prose" }, [
-          el("h2", { text: "How This Solver Works" }),
+          el("h2", { text: "How this solver works" }),
           el("p", { text: sMeta.plainBrief }),
           el("p", { text: sMeta.techNotes }),
         ]),
         el("div", { class: "dossier-facts" }, [
-          el("h2", { class: "summary-heading", text: "Solver Profile" }),
-          el("dl", { class: "summary-dl" }, [
-            el("div", { class: "summary-row" }, [
-              el("dt", { text: "Targets Led (#1)" }),
-              el("dd", { class: ledCount > 0 ? "mono val-shift" : "mono", text: `${ledCount} / ${entries.length}` }),
+          el("h2", { class: "facts-title", text: "Solver profile" }),
+          el("dl", { class: "facts-dl" }, [
+            el("div", { class: "facts-row" }, [
+              el("dt", { text: "Targets led (#1)" }),
+              el("dd", { class: ledCount > 0 ? "val-shift" : "", text: `${ledCount} / ${entries.length}` }),
             ]),
-            el("div", { class: "summary-row" }, [
-              el("dt", { text: "Best Shift vs. Spec" }),
+            el("div", { class: "facts-row" }, [
+              el("dt", { text: "Best shift vs. spec" }),
               el("dd", {
-                class: bestGain !== null && bestGain < -0.049 ? "mono val-shift" : "mono val-muted",
+                class: bestGain !== null && bestGain < -0.049 ? "val-shift" : "val-muted",
                 text: fmtDelta(bestGain),
               }),
             ]),
-            el("div", { class: "summary-row" }, [
-              el("dt", { text: "Memory Model" }),
-              el("dd", { class: "mono", text: sMeta.memory }),
+            el("div", { class: "facts-row" }, [
+              el("dt", { text: "Memory model" }),
+              el("dd", { text: sMeta.memory }),
             ]),
-            el("div", { class: "summary-row" }, [
-              el("dt", { text: "Basis Strategy" }),
+            el("div", { class: "facts-row" }, [
+              el("dt", { text: "Basis strategy" }),
               el("dd", { text: sMeta.basis }),
             ]),
-            el("div", { class: "summary-row" }, [
-              el("dt", { text: "Source Code" }),
-              el("dd", { class: "mono", text: sMeta.sourcePath }),
+            el("div", { class: "facts-row" }, [
+              el("dt", { text: "Implementation" }),
+              el("dd", {}, [el("code", { class: "code-inline", text: sMeta.sourcePath })]),
             ]),
           ]),
         ]),
@@ -1352,28 +1343,28 @@
         el("td", { text: tMeta.tier }),
         el("td", {}, [
           el("span", {
-            class: rank === 1 ? "rank-badge is-first" : "rank-badge",
+            class: rank === 1 ? "rank-num is-first" : "rank-num",
             text: `#${rank} / ${total}`,
           }),
         ]),
-        el("td", { class: "num mono", text: `${fmtNum(est.core_svp_bits, 1)} b` }),
-        el("td", { class: "num mono", text: `${fmtNum(est.ram_bits, 1)} b` }),
+        el("td", { class: "num", text: `${fmtNum(est.core_svp_bits, 1)} b` }),
+        el("td", { class: "num", text: `${fmtNum(est.ram_bits, 1)} b` }),
         el("td", {
-          class: isBetter ? "num mono val-shift" : "num mono val-muted",
+          class: isBetter ? "num val-shift" : "num val-muted",
           text: fmtDelta(delta),
         }),
-        el("td", { class: "num mono", text: String(est.beta) }),
-        el("td", { class: "num mono", text: String(est.k1) }),
-        el("td", { class: "mono val-muted", text: est.notes || "—" }),
+        el("td", { class: "num", text: String(est.beta) }),
+        el("td", { class: "num", text: String(est.k1) }),
+        el("td", { class: "val-muted", text: est.notes || "—" }),
       ]);
     });
 
     root.appendChild(
       el("div", { class: "dossier-section" }, [
-        el("h2", { text: `Full Scoreboard Across ${entries.length} Primary Targets` }),
-        el("div", { class: "table-sheet" }, [
+        el("h2", { text: `Scoreboard across ${entries.length} primary targets` }),
+        el("div", { class: "surface-panel" }, [
           el("div", { class: "table-scroll" }, [
-            el("table", { class: "ledger-table compact-table" }, [
+            el("table", { class: "data-table compact-table" }, [
               el("thead", {}, [
                 el("tr", {}, [
                   el("th", { text: "Target" }),
@@ -1384,7 +1375,7 @@
                   el("th", { class: "num", text: "vs. Spec" }),
                   el("th", { class: "num", text: "β" }),
                   el("th", { class: "num", text: "k₁" }),
-                  el("th", { text: "Operating Point" }),
+                  el("th", { text: "Operating point" }),
                 ]),
               ]),
               el("tbody", {}, scoreRows),
@@ -1402,8 +1393,8 @@
     strip.innerHTML = "";
     const tracks = [
       { id: "all", label: "All Tracks (9)" },
-      { id: "challenge-q257", label: "Track A · q = 257 (5)" },
-      { id: "challenge-mldsa-q", label: "Track B · q = 8,380,417 (4)" },
+      { id: "challenge-q257", label: "Track A, q = 257 (5)" },
+      { id: "challenge-mldsa-q", label: "Track B, q = 8,380,417 (4)" },
     ];
     for (const t of tracks) {
       const active = t.id === state.challengeTrack;
@@ -1426,7 +1417,7 @@
   function renderChallenges() {
     if (!state.challenges) return;
     const ch = state.challenges;
-    $("#challenges-meta").textContent = `${ch.solved_rungs}/${ch.total_rungs} rungs solved · ${ch.total_verified_submissions} verified submission${ch.total_verified_submissions === 1 ? "" : "s"}`;
+    $("#challenges-meta").textContent = `${ch.solved_rungs}/${ch.total_rungs} solved, ${ch.total_verified_submissions} verified submission${ch.total_verified_submissions === 1 ? "" : "s"}`;
     renderTrackStrip();
 
     const rungs = ch.rungs.filter((r) => {
@@ -1448,8 +1439,8 @@
         rungs.some((r) => r.spec.suite === tid)
       );
       const trackInfo = {
-        "challenge-q257": { title: "Track A · q = 257 (d = 16, s = 56)", sub: "Fast experimentation & Split-Sieve scaling" },
-        "challenge-mldsa-q": { title: "Track B · q = 8,380,417 (d = 16, s = 1,048,576)", sub: "FIPS 204 modulus scaled ladder (s ≈ q/8)" },
+        "challenge-q257": { title: "Track A (q = 257, d = 16, s = 56)", sub: "Fast experimentation and Split-Sieve scaling" },
+        "challenge-mldsa-q": { title: "Track B (q = 8,380,417, d = 16, s = 1,048,576)", sub: "FIPS 204 modulus scaled ladder (s ≈ q/8)" },
       };
 
       for (const tid of tracks) {
@@ -1469,28 +1460,28 @@
 
         for (const r of rungs.filter((x) => x.spec.suite === tid)) {
           const rec = r.best_record;
-          const statusStamp = r.solved
-            ? el("span", { class: "stamp stamp-solved", text: "SOLVED" })
-            : el("span", { class: "stamp stamp-open", text: "OPEN" });
+          const statusCell = r.solved
+            ? el("span", { class: "status-cell" }, [el("span", { class: "led-ok", "aria-hidden": "true" }), "Solved"])
+            : el("span", { class: "status-cell val-muted" }, [el("span", { class: "led-open", "aria-hidden": "true" }), "Open"]);
 
           const solverCell = rec
             ? el("span", {}, [
-                el("span", { class: "mono", text: rec.solver }),
-                " · ",
+                el("strong", { text: rec.solver }),
+                ", ",
                 el("span", { class: "val-muted", text: rec.author }),
               ])
             : el("span", { class: "val-muted", text: "Unclaimed" });
 
           tbody.appendChild(
             el("tr", {}, [
-              el("td", { class: "mono" }, [el("strong", { text: r.spec.id })]),
+              el("td", {}, [el("strong", { text: r.spec.id })]),
               el("td", { class: "num", text: `${r.qbarrier.n}, ${r.qbarrier.m}` }),
               el("td", { class: "num", text: fmtInt(r.spec.q) }),
               el("td", { class: "num", text: fmtInt(r.qbarrier.s_unified) }),
               el("td", { class: "num", text: `${fmtNum(r.qbarrier.rho_2, 2)} / ${fmtNum(r.qbarrier.rho_4, 2)}` }),
               el("td", { class: "num", text: String(r.qbarrier.beta_q) }),
-              el("td", {}, [statusStamp]),
-              el("td", { class: rec ? "num val-verified" : "num val-muted", text: rec ? fmtInt(rec.achieved_linf) : "—" }),
+              el("td", {}, [statusCell]),
+              el("td", { class: rec ? "num" : "num val-muted", text: rec ? fmtInt(rec.achieved_linf) : "—" }),
               el("td", { class: "num", text: rec && rec.blocksize_used !== null ? String(rec.blocksize_used) : "—" }),
               el("td", {}, [solverCell]),
               el("td", {}, [
@@ -1524,15 +1515,15 @@
       const shortName = s.filename.length > 26 ? `${s.filename.slice(0, 23)}…` : s.filename;
       subsBody.appendChild(
         el("tr", {}, [
-          el("td", { class: "mono" }, [el("strong", { text: s.challenge_id })]),
-          el("td", { class: "mono", title: s.filename, text: shortName }),
+          el("td", {}, [el("strong", { text: s.challenge_id })]),
+          el("td", { title: s.filename, text: shortName }),
           el("td", { text: s.author }),
-          el("td", { class: "mono", text: s.solver }),
-          el("td", { class: "num val-verified", text: `${fmtInt(s.achieved_linf)} / ${fmtInt(s.target_s)}` }),
+          el("td", { text: s.solver }),
+          el("td", { class: "num", text: `${fmtInt(s.achieved_linf)} / ${fmtInt(s.target_s)}` }),
           el("td", { class: "num", text: s.blocksize_used !== null ? String(s.blocksize_used) : "—" }),
           el("td", { class: "num", text: s.wall_seconds !== null ? fmtNum(s.wall_seconds, 2) : "—" }),
-          el("td", { class: "mono val-muted", title: s.vector_sha256, text: s.vector_sha256.slice(0, 10) }),
-          el("td", { class: "mono", text: s.date }),
+          el("td", { class: "val-muted", title: s.vector_sha256, text: s.vector_sha256.slice(0, 10) }),
+          el("td", { text: s.date }),
         ])
       );
     }
@@ -1566,6 +1557,19 @@
       });
     }
 
+    for (const btn of $$(".toc-link")) {
+      btn.addEventListener("click", () => {
+        const target = document.getElementById(btn.dataset.jump);
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+
+    for (const btn of $$(".copy-cmd-btn")) {
+      btn.addEventListener("click", () => {
+        if (btn.dataset.copy) copyText(btn.dataset.copy, "Copied command");
+      });
+    }
+
     window.addEventListener("hashchange", applyRoute);
   }
 
@@ -1596,7 +1600,7 @@
           el("td", {
             colspan: "6",
             class: "empty-cell",
-            text: `Failed to load ledger JSON (${err.message}). Serve site/ over HTTP (e.g. python3 -m http.server -d site).`,
+            text: `Failed to load benchmark data (${err.message}).`,
           }),
         ])
       );
