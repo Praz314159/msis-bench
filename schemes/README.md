@@ -16,11 +16,11 @@ msis-bench compare --spec schemes/fips204.toml --format markdown
 
 ## Included Specs
 
-| File | Scheme / Regime | Primary Reference |
-| :--- | :--- | :--- |
-| [`fips204.toml`](fips204.toml) | FIPS 204 ML-DSA-44 / 65 / 87 (EUF & SUF) | NIST FIPS 204 (2024), Section 4 |
-| [`dilithium_r2.toml`](dilithium_r2.toml) | CRYSTALS-Dilithium Round 2 (II / III / IV) | Ducas et al., NIST PQC Round 2 Spec (2019), Table 1 |
-| [`threshold_mldsa.toml`](threshold_mldsa.toml) | High-slack threshold ML-DSA (`s ∈ {⌊q/6⌋, ⌊q/4⌋}`) | Threshold / multi-signature slack regimes |
+| File | Category | Scheme / Regime | Primary Reference |
+| :--- | :--- | :--- | :--- |
+| [`fips204.toml`](fips204.toml) | `standard` | FIPS 204 ML-DSA-44 / 65 / 87 (EUF & SUF) | NIST FIPS 204 (2024), Section 4 |
+| [`threshold_mldsa.toml`](threshold_mldsa.toml) | `threshold` | High-slack threshold ML-DSA (`s ∈ {⌊q/6⌋, ⌊q/4⌋}`) | Threshold / multi-signature slack regimes |
+| [`dilithium_r2.toml`](dilithium_r2.toml) | `historical` | CRYSTALS-Dilithium Round 2 (II / III / IV) | Ducas et al., NIST PQC Round 2 Spec (2019), Table 1 |
 
 ## Adding Your Scheme (1-File PR)
 
@@ -30,6 +30,7 @@ msis-bench compare --spec schemes/fips204.toml --format markdown
    [[targets]]
    id = "my-scheme-128-suf"
    suite = "my-scheme"
+   category = "signature"       # standard | signature | threshold | proof-system | commitment | historical
    source = "Authors, Venue/ePrint YYYY/NNNN, Table X"
    q = 8380417
    systematic = true

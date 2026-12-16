@@ -2,6 +2,22 @@
   "use strict";
 
   const SUITE_ORDER = ["fips204", "threshold-mldsa", "dilithium-r2"];
+  const CATEGORY_ORDER = [
+    "standard",
+    "signature",
+    "threshold",
+    "proof-system",
+    "commitment",
+    "historical",
+  ];
+  const CATEGORY_LABELS = {
+    standard: "Standards",
+    signature: "Signatures",
+    threshold: "Threshold",
+    "proof-system": "Proof Systems",
+    commitment: "Commitments",
+    historical: "Historical",
+  };
   const HIDDEN_SECONDARY_TARGETS = new Set(["mldsa-65-euf-ai", "mldsa-87-euf-ai"]);
   const SPEC_BASELINE_MODEL = "dilithium-rand";
 
@@ -184,6 +200,7 @@
     standings: null,
     challenges: null,
     regimeId: "classical-nod4f-nominal",
+    categoryFilter: "all",
     showAiVariants: false,
     standingsSearch: "",
     challengeTrack: "all",
@@ -347,13 +364,45 @@
     return { ranked, leader, specEst, deltaVsSpec };
   }
 
-  function orderedSuites(rows) {
-    const present = new Set(rows.map((r) => r.suite));
-    const ordered = SUITE_ORDER.filter((s) => present.has(s));
-    for (const s of present) {
-      if (!ordered.includes(s)) ordered.push(s);
+  function categoryForTarget(targetId, suiteId) {
+    if (state.standings && state.standings.targets) {
+      const found = state.standings.targets.find((t) => t.spec.id === targetId);
+      if (found && found.spec && found.spec.category) return found.spec.category;
     }
-    return ordered;
+    if (suiteId === "fips204") return "standard";
+    if (suiteId === "threshold-mldsa") return "threshold";
+    if (suiteId === "dilithium-r2") return "historical";
+    return "signature";
+  }
+
+  function categoryLabel(cat) {
+    return CATEGORY_LABELS[cat] || cat;
+  }
+
+  function categoryRank(cat) {
+    const idx = CATEGORY_ORDER.indexOf(cat);
+    return idx === -1 ? 99 : idx;
+  }
+
+  function orderedSuites(rows) {
+    const suiteCats = new Map();
+    for (const r of rows) {
+      if (!suiteCats.has(r.suite)) {
+        suiteCats.set(r.suite, categoryForTarget(r.target_id, r.suite));
+      }
+    }
+    const present = Array.from(suiteCats.keys());
+    return present.sort((a, b) => {
+      const ca = categoryRank(suiteCats.get(a));
+      const cb = categoryRank(suiteCats.get(b));
+      if (ca !== cb) return ca - cb;
+      const ia = SUITE_ORDER.indexOf(a);
+      const ib = SUITE_ORDER.indexOf(b);
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return a.localeCompare(b);
+    });
   }
 
   function sortRowsForSuite(suiteId, rows) {
@@ -598,15 +647,26 @@
     const chalSolved = state.challenges ? state.challenges.total_verified_submissions : 1;
     $("#sop-solvers").textContent = `${estCount} estimators, ${chalSolved} challenge solver`;
 
+    const visiblePool = regime.rows.filter(
+      (r) => state.showAiVariants || !HIDDEN_SECONDARY_TARGETS.has(r.target_id)
+    );
+    renderCategoryStrip(visiblePool);
+
     const q = state.standingsSearch.trim().toLowerCase();
-    const filtered = regime.rows.filter((r) => {
-      if (!state.showAiVariants && HIDDEN_SECONDARY_TARGETS.has(r.target_id)) return false;
+    const filtered = visiblePool.filter((r) => {
+      if (
+        state.categoryFilter !== "all" &&
+        categoryForTarget(r.target_id, r.suite) !== state.categoryFilter
+      ) {
+        return false;
+      }
       if (!q) return true;
       const a = analyzeRow(r);
       const tMeta = getTargetMeta(r.target_id);
       const hay = [
         r.target_id,
         r.suite,
+        categoryForTarget(r.target_id, r.suite),
         tMeta.name,
         tMeta.role,
         tMeta.tier,
@@ -659,6 +719,44 @@
       for (const row of groupRows) {
         tbody.appendChild(buildStandingsRow(row));
       }
+    }
+  }
+
+  function renderCategoryStrip(pool) {
+    const strip = $("#category-strip");
+    if (!strip) return;
+    strip.innerHTML = "";
+    const counts = new Map();
+    for (const r of pool) {
+      const cat = categoryForTarget(r.target_id, r.suite);
+      counts.set(cat, (counts.get(cat) || 0) + 1);
+    }
+    const cats = Array.from(counts.keys()).sort((a, b) => categoryRank(a) - categoryRank(b));
+    const buttons = [{ id: "all", label: "All", count: pool.length }].concat(
+      cats.map((c) => ({ id: c, label: categoryLabel(c), count: counts.get(c) }))
+    );
+
+    if (state.categoryFilter !== "all" && !counts.has(state.categoryFilter)) {
+      state.categoryFilter = "all";
+    }
+
+    for (const b of buttons) {
+      const active = b.id === state.categoryFilter;
+      strip.appendChild(
+        el(
+          "button",
+          {
+            type: "button",
+            class: active ? "cat-btn active" : "cat-btn",
+            "aria-pressed": active ? "true" : "false",
+            onclick: () => {
+              state.categoryFilter = b.id;
+              renderStandings();
+            },
+          },
+          [el("span", { text: b.label }), el("span", { class: "cat-count", text: String(b.count) })]
+        )
+      );
     }
   }
 
@@ -754,12 +852,18 @@
     const root = $("#schemes-directory");
     root.innerHTML = "";
 
+    let lastCat = null;
     for (const suiteId of suites) {
       const sMeta = getSchemeMeta(suiteId);
       const rows = sortRowsForSuite(
         suiteId,
         regime.rows.filter((r) => r.suite === suiteId && !HIDDEN_SECONDARY_TARGETS.has(r.target_id))
       );
+      const suiteCat = rows.length ? categoryForTarget(rows[0].target_id, suiteId) : "signature";
+      if (suiteCat !== lastCat) {
+        root.appendChild(el("div", { class: "category-section-head", text: categoryLabel(suiteCat) }));
+        lastCat = suiteCat;
+      }
 
       let strongest = null;
       for (const r of rows) {

@@ -195,12 +195,49 @@ impl FromStr for D4fModel {
     }
 }
 
+/// High-level cryptographic primitive category for an `MSIS_infty` / `SIS_infty` scheme target.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize,
+)]
+#[serde(rename_all = "kebab-case")]
+pub enum SchemeCategory {
+    /// Finalized cryptographic standard (e.g., NIST FIPS 204).
+    Standard,
+    /// Digital signature scheme (candidate or research).
+    #[default]
+    Signature,
+    /// Threshold or multi-party signature profile.
+    Threshold,
+    /// Zero-knowledge proof system, folding scheme, or SNARK.
+    ProofSystem,
+    /// Commitment scheme or hash function.
+    Commitment,
+    /// Historical standardization parameter set retained for comparison.
+    Historical,
+}
+
+impl SchemeCategory {
+    #[inline]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Standard => "standard",
+            Self::Signature => "signature",
+            Self::Threshold => "threshold",
+            Self::ProofSystem => "proof-system",
+            Self::Commitment => "commitment",
+            Self::Historical => "historical",
+        }
+    }
+}
+
 /// Canonical, TOML-serializable specification of an `SIS_infty` or `MSIS_infty` target.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProblemSpec {
     pub id: String,
     #[serde(default = "default_suite")]
     pub suite: String,
+    #[serde(default)]
+    pub category: SchemeCategory,
     pub kind: LatticeKind,
     pub q: Modulus,
     pub bound: NormBound,

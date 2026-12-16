@@ -7,6 +7,7 @@
 [[targets]]
 id = "dilithium-r2-ii-suf"
 suite = "dilithium-r2"
+category = "historical"
 source = "CRYSTALS-Dilithium Round 2 Spec (2019), Table 1 (Medium)"
 q = 8380417
 systematic = true
@@ -25,6 +26,7 @@ s_r = 1047553
 [[targets]]
 id = "dilithium-r2-iii-euf"
 suite = "dilithium-r2"
+category = "historical"
 source = "CRYSTALS-Dilithium Round 2 Spec (2019), Table 1 (Recommended)"
 q = 8380417
 systematic = true
@@ -43,6 +45,7 @@ s_r = 1015297
 [[targets]]
 id = "dilithium-r2-iii-suf"
 suite = "dilithium-r2"
+category = "historical"
 source = "CRYSTALS-Dilithium Round 2 Spec (2019), Table 1 (Recommended)"
 q = 8380417
 systematic = true
@@ -61,6 +64,7 @@ s_r = 1047553
 [[targets]]
 id = "dilithium-r2-iv-euf"
 suite = "dilithium-r2"
+category = "historical"
 source = "CRYSTALS-Dilithium Round 2 Spec (2019), Table 1 (Very High)"
 q = 8380417
 systematic = true
@@ -79,6 +83,7 @@ s_r = 1015297
 [[targets]]
 id = "dilithium-r2-iv-suf"
 suite = "dilithium-r2"
+category = "historical"
 source = "CRYSTALS-Dilithium Round 2 Spec (2019), Table 1 (Very High)"
 q = 8380417
 systematic = true

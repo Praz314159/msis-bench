@@ -4,6 +4,7 @@
 [[targets]]
 id = "thresh-mldsa-65-q6"
 suite = "threshold-mldsa"
+category = "threshold"
 source = "Threshold ML-DSA high-slack regime (s = floor(q/6))"
 q = 8380417
 systematic = true
@@ -21,6 +22,7 @@ s = 1396736
 [[targets]]
 id = "thresh-mldsa-65-q4"
 suite = "threshold-mldsa"
+category = "threshold"
 source = "Threshold ML-DSA high-slack regime (s = floor(q/4))"
 q = 8380417
 systematic = true
@@ -38,6 +40,7 @@ s = 2095104
 [[targets]]
 id = "thresh-mldsa-87-q6"
 suite = "threshold-mldsa"
+category = "threshold"
 source = "Threshold ML-DSA high-slack regime (s = floor(q/6))"
 q = 8380417
 systematic = true
@@ -55,6 +58,7 @@ s = 1396736
 [[targets]]
 id = "thresh-mldsa-87-q4"
 suite = "threshold-mldsa"
+category = "threshold"
 source = "Threshold ML-DSA high-slack regime (s = floor(q/4))"
 q = 8380417
 systematic = true

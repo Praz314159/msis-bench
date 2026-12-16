@@ -18,8 +18,8 @@ pub use matrix::{
 };
 pub use modulus::Modulus;
 pub use spec::{
-    all_presets, load_preset, D4fModel, LatticeKind, NormBound, ProblemSpec, RamBudget, SieveSlack,
-    SpecBundle,
+    all_presets, load_preset, D4fModel, LatticeKind, NormBound, ProblemSpec, RamBudget,
+    SchemeCategory, SieveSlack, SpecBundle,
 };
 pub use vectors::{FullVec, VerificationReport, VerifiedSolution, Zone1Residue, Zone2Vec};
 
@@ -114,6 +114,7 @@ mod tests {
         let spec = ProblemSpec {
             id: "asym-test".into(),
             suite: "test".into(),
+            category: SchemeCategory::default(),
             kind: LatticeKind::Unstructured { n: 16, m: 32 },
             q: Modulus::new(257),
             bound: NormBound::Asymmetric { s_z: 10, s_r: 20 },
@@ -187,5 +188,40 @@ mod tests {
         assert!(sub.validate_metadata().is_err());
         sub.repro_command = "msis-bench sweep ...".into();
         assert!(sub.validate_metadata().is_ok());
+    }
+
+    #[test]
+    fn scheme_category_toml_roundtrip_and_default() {
+        let with_cat = r#"
+id = "demo-proof"
+suite = "demo"
+category = "proof-system"
+q = 257
+[kind]
+type = "unstructured"
+n = 16
+m = 32
+[bound]
+type = "symmetric"
+s = 12
+"#;
+        let parsed = ProblemSpec::from_toml_str(with_cat).expect("parse category");
+        assert_eq!(parsed.category, SchemeCategory::ProofSystem);
+        assert_eq!(parsed.category.as_str(), "proof-system");
+
+        let default_cat = r#"
+id = "demo-default"
+suite = "demo"
+q = 257
+[kind]
+type = "unstructured"
+n = 16
+m = 32
+[bound]
+type = "symmetric"
+s = 12
+"#;
+        let parsed_default = ProblemSpec::from_toml_str(default_cat).expect("parse default");
+        assert_eq!(parsed_default.category, SchemeCategory::Signature);
     }
 }

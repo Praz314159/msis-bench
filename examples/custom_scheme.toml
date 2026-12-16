@@ -1,9 +1,10 @@
 # Example custom MSIS_infty specification for `msis-bench estimate --spec examples/custom_scheme.toml`.
-# Copy and modify for any new Dilithium/ML-DSA variant, threshold signature, or SIS_infty assumption.
+# Copy and modify for any MSIS_infty / SIS_infty scheme (signature, threshold protocol, commitment, or proof system).
 
 [[targets]]
 id = "custom-thresh-mldsa-65"
 suite = "custom"
+category = "threshold"
 q = 8380417
 systematic = true
 seed = 777

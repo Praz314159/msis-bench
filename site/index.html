@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>msis-bench — Post-Quantum Signature Security</title>
-  <meta name="description" content="Open benchmark tracking the concrete hardness of infinity-norm Module-SIS (MSIS∞) for FIPS 204 ML-DSA and post-quantum lattice signatures across competing Rust solvers and 128-bit verified challenges.">
+  <title>msis-bench — MSIS∞ Concrete Security</title>
+  <meta name="description" content="Open benchmark tracking the concrete hardness of infinity-norm Module-SIS (MSIS∞) across NIST FIPS 204 ML-DSA, threshold signatures, and lattice-based schemes using competing Rust solvers and 128-bit verified challenges.">
   <link rel="canonical" href="https://msis-bench.org/">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://msis-bench.org/">
-  <meta property="og:title" content="msis-bench — Post-Quantum Signature Security">
-  <meta property="og:description" content="Open benchmark tracking the concrete hardness of infinity-norm Module-SIS (MSIS∞) for FIPS 204 ML-DSA across competing Rust solvers and 128-bit verified challenges.">
+  <meta property="og:title" content="msis-bench — MSIS∞ Concrete Security">
+  <meta property="og:description" content="Open benchmark tracking the concrete hardness of infinity-norm Module-SIS (MSIS∞) across NIST FIPS 204 ML-DSA, threshold signatures, and lattice schemes using competing Rust solvers.">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -58,12 +58,12 @@
       <section id="view-standings" class="page-view active" aria-labelledby="standings-heading">
         <div class="page-opener">
           <div class="page-intro">
-            <h1 id="standings-heading">Post-Quantum Signature Security</h1>
+            <h1 id="standings-heading">MSIS∞ Concrete Security</h1>
             <p class="intro-copy">
-              Digital infrastructure is transitioning to post-quantum signatures, led by NIST's <strong>FIPS 204 (ML-DSA)</strong>. Forgery resistance for these schemes rests on the concrete hardness of infinity-norm Module-SIS (MSIS∞).
+              Infinity-norm Module-SIS (<strong>MSIS∞</strong>) is a core post-quantum hardness assumption underpinning NIST's <strong>FIPS 204 (ML-DSA)</strong> signature standard, threshold signing protocols, and lattice-based commitments and proof systems.
             </p>
             <p class="intro-copy">
-              This benchmark evaluates open, reproducible Rust attack estimators across deployed and research parameter sets. Values report Core-SVP bit costs: <strong>lower means a stronger attack.</strong> Dashed reference ticks mark 128, 192, and 256 bits; because Core-SVP omits concrete gate and memory overheads, FIPS 204 security categories remain intact. <a href="#guide" class="text-link">Read the guide</a>
+              This benchmark evaluates open, reproducible Rust attack estimators across registered parameter sets. Values report Core-SVP bit costs: <strong>lower means a stronger attack.</strong> Dashed guides mark 128, 192, and 256 bits; because Core-SVP omits concrete gate and memory overheads, FIPS 204 security categories remain intact. <a href="#guide" class="text-link">Read the guide</a>
             </p>
           </div>
 
@@ -106,6 +106,7 @@
         </div>
 
         <div class="table-meta-bar">
+          <div class="category-strip" id="category-strip" role="group" aria-label="Scheme category filter"></div>
           <div class="dial-legend" aria-label="Security scale key">
             <span><svg class="lg-svg" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="3.8" fill="#c43e14"/></svg>Leading solver (beats spec)</span>
             <span><svg class="lg-svg" viewBox="0 0 12 12" aria-hidden="true"><line x1="6" y1="1.5" x2="6" y2="10.5" stroke="#1a1a1a" stroke-width="1.8"/></svg>Spec baseline</span>
@@ -156,7 +157,7 @@
             <span class="view-meta" id="schemes-meta">3 scheme families</span>
           </div>
           <p class="intro-copy">
-            Tracked cryptosystems are defined under <code class="code-inline">schemes/</code>. Select a family or target for background, parameters, and head-to-head solver rankings.
+            Any cryptosystem whose security reduces to MSIS∞ or SIS∞ (standardized signatures, threshold protocols, commitments, or proof systems) can be added via a TOML specification under <code class="code-inline">schemes/</code>. Select a family or target for background, parameters, and head-to-head solver rankings.
           </p>
         </header>
 
@@ -302,7 +303,7 @@
           <aside class="manual-toc" aria-label="Guide sections">
             <div class="toc-label">Sections</div>
             <ul class="toc-list">
-              <li><button type="button" class="toc-link" data-jump="guide-transition">Post-quantum transition</button></li>
+              <li><button type="button" class="toc-link" data-jump="guide-transition">Why track MSIS∞</button></li>
               <li><button type="button" class="toc-link" data-jump="guide-row">Reading a table row</button></li>
               <li><button type="button" class="toc-link" data-jump="guide-coresvp">Core-SVP vs. real cost</button></li>
               <li><button type="button" class="toc-link" data-jump="guide-msis">The MSIS∞ problem</button></li>
@@ -313,12 +314,12 @@
 
           <div class="manual-sheet">
             <article class="manual-section" id="guide-transition">
-              <h2>Why track post-quantum signatures</h2>
+              <h2>Why track MSIS∞ security</h2>
               <p>
-                Digital signatures authenticate TLS certificates, software updates, financial systems, and government identity infrastructure. Today's dominant algorithms (RSA and ECDSA) would be broken by a sufficiently large fault-tolerant quantum computer running Shor's algorithm.
+                Infinity-norm Module-SIS (<strong>MSIS∞</strong>) is one of the primary mathematical assumptions behind post-quantum cryptography. It protects NIST's standardized digital signature (<strong>FIPS 204 ML-DSA</strong>, replacing RSA and ECDSA across TLS, software updates, and public-key infrastructure), as well as threshold and masked signature schemes, lattice commitments, and post-quantum proof systems.
               </p>
               <p>
-                In August 2024, NIST finalized <strong>FIPS 204 (ML-DSA)</strong> as the primary post-quantum replacement. Because infrastructure is adopting these parameter sets for decades, their concrete security margins should be tracked openly using reproducible, competing attack estimators rather than static tables frozen at standardization time.
+                Because infrastructure and protocol specifications commit to concrete parameter sets for years, security margins against MSIS∞ should be tracked openly using reproducible, competing attack estimators rather than static tables frozen at publication time.
               </p>
             </article>
 
@@ -399,10 +400,10 @@
             <article class="manual-section" id="guide-msis">
               <h2>The MSIS∞ problem and scaled challenges</h2>
               <p>
-                Forging an ML-DSA signature reduces to finding a nonzero vector x with small coordinates (‖x‖∞ ≤ s) satisfying a modular linear system H x ≡ 0 mod q over the polynomial ring Z_q[X]/(X^256 + 1).
+                An MSIS∞ instance asks for a nonzero integer vector x with small coordinates (‖x‖∞ ≤ s) satisfying a modular linear system H x ≡ 0 mod q over a polynomial ring such as Z_q[X]/(X^d + 1). Breaking unforgeability in ML-DSA or threshold signatures, or breaking binding in ℓ∞ lattice commitments and folding proofs, reduces directly to finding such a vector.
               </p>
               <p>
-                Standard lattice reduction (BKZ and lattice sieving) minimizes Euclidean length (ℓ₂, a sphere), whereas ML-DSA bounds the largest single entry (ℓ∞, a hypercube). Single-vector estimators test sieve outputs individually; multi-vector solvers such as Split-Sieve retain structured modular rows and combine several short vectors in a collision tree to cancel large coordinates.
+                Standard lattice reduction (BKZ and lattice sieving) minimizes Euclidean length (ℓ₂, a sphere), whereas MSIS∞ bounds the largest single entry (ℓ∞, a hypercube). Single-vector estimators test sieve outputs individually; multi-vector solvers such as Split-Sieve retain structured modular rows and combine several short vectors in a collision tree to cancel large coordinates.
               </p>
               <p>
                 Because full-scale estimators rely on geometric heuristics, this benchmark pairs them with the <a href="#challenges">Scaled Challenges</a>: fixed-seed, smaller MSIS∞ instances inside the same q-barrier regime where working implementations submit witness vectors verified in exact 128-bit arithmetic.

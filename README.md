@@ -2,7 +2,7 @@
 
 An open, pure-Rust **benchmark suite, cost estimator, empirical assumption auditor, and scaled challenge ladder** for infinity-norm Module-SIS (`MSIS∞`) and `SIS∞` lattice assumptions — powering **[msis-bench.org](https://msis-bench.org/)**.
 
-`msis-bench` tracks the concrete security of post-quantum lattice digital signatures (beginning with NIST's standardized **FIPS 204 ML-DSA**, alongside **Threshold ML-DSA**, **Dilithium Round 2**, and user-supplied `.toml` parameter sets) by evaluating competing attack estimators uniformly across explicit cost-model regimes and verifying concrete witness vectors in exact 128-bit arithmetic.
+`msis-bench` evaluates the concrete hardness of `MSIS∞` and `SIS∞` across any cryptosystem whose security reduces to infinity-norm lattice assumptions — including NIST's standardized **FIPS 204 ML-DSA** digital signature, **Threshold ML-DSA**, historical **Dilithium Round 2** parameter sets, and community-submitted `.toml` specifications (signatures, threshold protocols, commitments, or proof systems). Competing Rust attack estimators are evaluated uniformly across explicit cost-model regimes, alongside a scaled challenge ladder verified in exact 128-bit arithmetic.
 
 - **Live Tracker:** [msis-bench.org](https://msis-bench.org/)
 - **Full-Size Standings:** [`STANDINGS.md`](STANDINGS.md) — auto-generated Core-SVP standings across [`schemes/`](schemes/README.md) (classical zero-D4f, physical slack `√(4/3)`, conservative/standard D4f, and quantum `0.265β`)
@@ -90,7 +90,7 @@ Clean 4-crate acyclic dependency graph designed around the underlying `MSIS∞` 
 
 Contributions are welcome via pull request:
 
-- **Add a Scheme:** Add a `.toml` spec under [`schemes/`](schemes/README.md) and regenerate standings; every registered solver evaluates it automatically.
+- **Add a Scheme:** Add a `.toml` spec under [`schemes/`](schemes/README.md) with its `category` (`standard`, `signature`, `threshold`, `proof-system`, `commitment`, or `historical`) and regenerate standings; every registered solver evaluates it automatically.
 - **Register a Competing Solver:** Implement `CostEstimator` in `crates/msis-estimate/src/registry.rs` to enter `STANDINGS.md` and `msis-bench.org` with no frontend changes.
 - **Submit a Challenge Solution:** Solve any open rung in `challenges/ladder.toml` and open a PR with your verified JSON witness under `challenges/submissions/` (see [`challenges/README.md`](challenges/README.md)).
 
