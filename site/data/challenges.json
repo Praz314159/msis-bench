@@ -1,0 +1,387 @@
+{
+  "schema_version": 1,
+  "total_rungs": 9,
+  "solved_rungs": 1,
+  "total_verified_submissions": 1,
+  "rungs": [
+    {
+      "spec": {
+        "id": "msis-q257-01",
+        "suite": "challenge-q257",
+        "kind": {
+          "type": "negacyclic-module",
+          "ring_dim": 16,
+          "k": 5,
+          "l": 4
+        },
+        "q": 257,
+        "bound": {
+          "type": "symmetric",
+          "s": 56
+        },
+        "systematic": true,
+        "seed": 202601,
+        "source": "msis-bench Challenge Ladder v1 (Track A, Rung 1 - Starter)",
+        "notes": "Starter rung (d=16, k=5, l=4, n=80, m=144, s=56); solvable on a laptop with Passive Split-Sieve"
+      },
+      "qbarrier": {
+        "id": "msis-q257-01",
+        "n": 80,
+        "m": 144,
+        "q": 257,
+        "s_unified": 56,
+        "rho_2": 1.5096473964802666,
+        "rho_4": 0.5047810301645375,
+        "log2_expected_solutions": 341.6558066522766,
+        "beta_q": 14,
+        "beta_sph": 14,
+        "in_qbarrier_regime": true
+      },
+      "export_command": "msis-bench export --spec challenges/ladder.toml --id msis-q257-01 --format fplll --out msis-q257-01.fplll",
+      "solved": true,
+      "best_record": {
+        "filename": "msis-q257-01_msis-bench-baseline.json",
+        "challenge_id": "msis-q257-01",
+        "author": "msis-bench (baseline)",
+        "date": "2026-12-15",
+        "solver": "passive-split-sieve",
+        "uses_ring_structure": false,
+        "code_url": "https://github.com/Praz314159/msis-bench/blob/main/crates/msis-lattice/src/solver.rs",
+        "repro_command": "cargo run --release -p msis-cli -- sweep --spec challenges/ladder.toml --filter msis-q257-01 --solvers passive-split-sieve --beta 10 --budget-ms 10000",
+        "blocksize_used": 10,
+        "wall_seconds": 1.187,
+        "hardware": "Apple Silicon (single-threaded pure Rust)",
+        "notes": "k1=11, beta_sub=33, |L0|=632, |L1|=1081, |L2|=88, R2/R0=1.368",
+        "achieved_linf": 56,
+        "achieved_l2": 269.12822222873615,
+        "target_s": 56,
+        "vector_sha256": "f0b7f51a216df584"
+      },
+      "submission_count": 1
+    },
+    {
+      "spec": {
+        "id": "msis-q257-02",
+        "suite": "challenge-q257",
+        "kind": {
+          "type": "negacyclic-module",
+          "ring_dim": 16,
+          "k": 6,
+          "l": 5
+        },
+        "q": 257,
+        "bound": {
+          "type": "symmetric",
+          "s": 56
+        },
+        "systematic": true,
+        "seed": 202602,
+        "source": "msis-bench Challenge Ladder v1 (Track A, Rung 2)",
+        "notes": "Desktop / fpylll rung (d=16, k=6, l=5, n=96, m=176, s=56)"
+      },
+      "qbarrier": {
+        "id": "msis-q257-02",
+        "n": 96,
+        "m": 176,
+        "q": 257,
+        "s_unified": 56,
+        "rho_2": 1.6689779932873132,
+        "rho_4": 0.5307506925706675,
+        "log2_expected_solutions": 431.8115406624605,
+        "beta_q": 26,
+        "beta_sph": 26,
+        "in_qbarrier_regime": true
+      },
+      "export_command": "msis-bench export --spec challenges/ladder.toml --id msis-q257-02 --format fplll --out msis-q257-02.fplll",
+      "solved": false,
+      "best_record": null,
+      "submission_count": 0
+    },
+    {
+      "spec": {
+        "id": "msis-q257-03",
+        "suite": "challenge-q257",
+        "kind": {
+          "type": "negacyclic-module",
+          "ring_dim": 16,
+          "k": 8,
+          "l": 7
+        },
+        "q": 257,
+        "bound": {
+          "type": "symmetric",
+          "s": 56
+        },
+        "systematic": true,
+        "seed": 202603,
+        "source": "msis-bench Challenge Ladder v1 (Track A, Rung 3)",
+        "notes": "G6K + Split-Sieve rung (d=16, k=8, l=7, n=128, m=240, s=56)"
+      },
+      "qbarrier": {
+        "id": "msis-q257-03",
+        "n": 128,
+        "m": 240,
+        "q": 257,
+        "s_unified": 56,
+        "rho_2": 1.948946408404486,
+        "rho_4": 0.5735419822983624,
+        "log2_expected_solutions": 612.1230086828286,
+        "beta_q": 69,
+        "beta_sph": 69,
+        "in_qbarrier_regime": true
+      },
+      "export_command": "msis-bench export --spec challenges/ladder.toml --id msis-q257-03 --format fplll --out msis-q257-03.fplll",
+      "solved": false,
+      "best_record": null,
+      "submission_count": 0
+    },
+    {
+      "spec": {
+        "id": "msis-q257-04",
+        "suite": "challenge-q257",
+        "kind": {
+          "type": "negacyclic-module",
+          "ring_dim": 16,
+          "k": 10,
+          "l": 9
+        },
+        "q": 257,
+        "bound": {
+          "type": "symmetric",
+          "s": 56
+        },
+        "systematic": true,
+        "seed": 202604,
+        "source": "msis-bench Challenge Ladder v1 (Track A, Rung 4)",
+        "notes": "High-blocksize G6K / active-LSH rung (d=16, k=10, l=9, n=160, m=304, s=56)"
+      },
+      "qbarrier": {
+        "id": "msis-q257-04",
+        "n": 160,
+        "m": 304,
+        "q": 257,
+        "s_unified": 56,
+        "rho_2": 2.1934668138789206,
+        "rho_4": 0.6084582702803638,
+        "log2_expected_solutions": 792.4344767031962,
+        "beta_q": 113,
+        "beta_sph": 113,
+        "in_qbarrier_regime": true
+      },
+      "export_command": "msis-bench export --spec challenges/ladder.toml --id msis-q257-04 --format fplll --out msis-q257-04.fplll",
+      "solved": false,
+      "best_record": null,
+      "submission_count": 0
+    },
+    {
+      "spec": {
+        "id": "msis-q257-05",
+        "suite": "challenge-q257",
+        "kind": {
+          "type": "negacyclic-module",
+          "ring_dim": 16,
+          "k": 12,
+          "l": 10
+        },
+        "q": 257,
+        "bound": {
+          "type": "symmetric",
+          "s": 56
+        },
+        "systematic": true,
+        "seed": 202605,
+        "source": "msis-bench Challenge Ladder v1 (Track A, Rung 5)",
+        "notes": "Frontier cluster / GPU / ring-rotation rung (d=16, k=12, l=10, n=192, m=352, s=56)"
+      },
+      "qbarrier": {
+        "id": "msis-q257-05",
+        "n": 192,
+        "m": 352,
+        "q": 257,
+        "s_unified": 56,
+        "rho_2": 2.3602913134091503,
+        "rho_4": 0.6311724998976597,
+        "log2_expected_solutions": 863.623081324921,
+        "beta_q": 159,
+        "beta_sph": 159,
+        "in_qbarrier_regime": true
+      },
+      "export_command": "msis-bench export --spec challenges/ladder.toml --id msis-q257-05 --format fplll --out msis-q257-05.fplll",
+      "solved": false,
+      "best_record": null,
+      "submission_count": 0
+    },
+    {
+      "spec": {
+        "id": "msis-mldsa-q-01",
+        "suite": "challenge-mldsa-q",
+        "kind": {
+          "type": "negacyclic-module",
+          "ring_dim": 32,
+          "k": 8,
+          "l": 7
+        },
+        "q": 8380417,
+        "bound": {
+          "type": "symmetric",
+          "s": 1048576
+        },
+        "systematic": true,
+        "seed": 2042601,
+        "source": "msis-bench Challenge Ladder v1 (Track B, Rung 1 - Scaled ML-DSA-87)",
+        "notes": "Exact FIPS 204 modulus q & SUF ratio s/q ~= 1/8 at d=32, (k,l)=(8,7) (n=256, m=480, beta_q=20)"
+      },
+      "qbarrier": {
+        "id": "msis-mldsa-q-01",
+        "n": 256,
+        "m": 480,
+        "q": 8380417,
+        "s_unified": 1048576,
+        "rho_2": 1.582684231483335,
+        "rho_4": 0.3916535725214932,
+        "log2_expected_solutions": 4192.361136121212,
+        "beta_q": 20,
+        "beta_sph": 20,
+        "in_qbarrier_regime": true
+      },
+      "export_command": "msis-bench export --spec challenges/ladder.toml --id msis-mldsa-q-01 --format fplll --out msis-mldsa-q-01.fplll",
+      "solved": false,
+      "best_record": null,
+      "submission_count": 0
+    },
+    {
+      "spec": {
+        "id": "msis-mldsa-q-02",
+        "suite": "challenge-mldsa-q",
+        "kind": {
+          "type": "negacyclic-module",
+          "ring_dim": 64,
+          "k": 6,
+          "l": 5
+        },
+        "q": 8380417,
+        "bound": {
+          "type": "symmetric",
+          "s": 1048576
+        },
+        "systematic": true,
+        "seed": 2042602,
+        "source": "msis-bench Challenge Ladder v1 (Track B, Rung 2 - Scaled ML-DSA-65)",
+        "notes": "Exact FIPS 204 modulus q & SUF ratio s/q ~= 1/8 at d=64, (k,l)=(6,5) (n=384, m=704, beta_q=78)"
+      },
+      "qbarrier": {
+        "id": "msis-mldsa-q-02",
+        "n": 384,
+        "m": 704,
+        "q": 8380417,
+        "s_unified": 1048576,
+        "rho_2": 1.9167257895500138,
+        "rho_4": 0.4310076194799698,
+        "log2_expected_solutions": 5952.541693174931,
+        "beta_q": 78,
+        "beta_sph": 78,
+        "in_qbarrier_regime": true
+      },
+      "export_command": "msis-bench export --spec challenges/ladder.toml --id msis-mldsa-q-02 --format fplll --out msis-mldsa-q-02.fplll",
+      "solved": false,
+      "best_record": null,
+      "submission_count": 0
+    },
+    {
+      "spec": {
+        "id": "msis-mldsa-q-03",
+        "suite": "challenge-mldsa-q",
+        "kind": {
+          "type": "negacyclic-module",
+          "ring_dim": 64,
+          "k": 8,
+          "l": 7
+        },
+        "q": 8380417,
+        "bound": {
+          "type": "symmetric",
+          "s": 1048576
+        },
+        "systematic": true,
+        "seed": 2042603,
+        "source": "msis-bench Challenge Ladder v1 (Track B, Rung 3 - Scaled ML-DSA-87)",
+        "notes": "Exact FIPS 204 modulus q & SUF ratio s/q ~= 1/8 at d=64, (k,l)=(8,7) (n=512, m=960, beta_q=139)"
+      },
+      "qbarrier": {
+        "id": "msis-mldsa-q-03",
+        "n": 512,
+        "m": 960,
+        "q": 8380417,
+        "s_unified": 1048576,
+        "rho_2": 2.238253505117771,
+        "rho_4": 0.4657572150587939,
+        "log2_expected_solutions": 8384.722272242425,
+        "beta_q": 139,
+        "beta_sph": 139,
+        "in_qbarrier_regime": true
+      },
+      "export_command": "msis-bench export --spec challenges/ladder.toml --id msis-mldsa-q-03 --format fplll --out msis-mldsa-q-03.fplll",
+      "solved": false,
+      "best_record": null,
+      "submission_count": 0
+    },
+    {
+      "spec": {
+        "id": "msis-mldsa-q-04",
+        "suite": "challenge-mldsa-q",
+        "kind": {
+          "type": "negacyclic-module",
+          "ring_dim": 128,
+          "k": 6,
+          "l": 5
+        },
+        "q": 8380417,
+        "bound": {
+          "type": "symmetric",
+          "s": 1048576
+        },
+        "systematic": true,
+        "seed": 2042604,
+        "source": "msis-bench Challenge Ladder v1 (Track B, Rung 4 - Half-Scale ML-DSA-65)",
+        "notes": "Half-scale ML-DSA-65 SUF: exact q & s at d=128, (k,l)=(6,5) (n=768, m=1408, beta_q=272)"
+      },
+      "qbarrier": {
+        "id": "msis-mldsa-q-04",
+        "n": 768,
+        "m": 1408,
+        "q": 8380417,
+        "s_unified": 1048576,
+        "rho_2": 2.7106596069319084,
+        "rho_4": 0.5125573277059655,
+        "log2_expected_solutions": 11905.083386349863,
+        "beta_q": 272,
+        "beta_sph": 272,
+        "in_qbarrier_regime": true
+      },
+      "export_command": "msis-bench export --spec challenges/ladder.toml --id msis-mldsa-q-04 --format fplll --out msis-mldsa-q-04.fplll",
+      "solved": false,
+      "best_record": null,
+      "submission_count": 0
+    }
+  ],
+  "submissions": [
+    {
+      "filename": "msis-q257-01_msis-bench-baseline.json",
+      "challenge_id": "msis-q257-01",
+      "author": "msis-bench (baseline)",
+      "date": "2026-12-15",
+      "solver": "passive-split-sieve",
+      "uses_ring_structure": false,
+      "code_url": "https://github.com/Praz314159/msis-bench/blob/main/crates/msis-lattice/src/solver.rs",
+      "repro_command": "cargo run --release -p msis-cli -- sweep --spec challenges/ladder.toml --filter msis-q257-01 --solvers passive-split-sieve --beta 10 --budget-ms 10000",
+      "blocksize_used": 10,
+      "wall_seconds": 1.187,
+      "hardware": "Apple Silicon (single-threaded pure Rust)",
+      "notes": "k1=11, beta_sub=33, |L0|=632, |L1|=1081, |L2|=88, R2/R0=1.368",
+      "achieved_linf": 56,
+      "achieved_l2": 269.12822222873615,
+      "target_s": 56,
+      "vector_sha256": "f0b7f51a216df584"
+    }
+  ]
+}

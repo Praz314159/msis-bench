@@ -1,0 +1,162 @@
+# Canonical MSIS_infty Scaled Challenge Ladder (`challenges/ladder.toml`).
+#
+# Every rung sits strictly in the authentic q-barrier regime (rho_2 > 1.5, rho_4 < 0.7,
+# beta_q >= 14) with a fixed deterministic ChaCha20 seed. Do NOT modify existing seeds
+# or parameters once published.
+
+# --- Track A: Compact-Modulus q-Barrier Ladder (q = 257, s = 56 ~= q/4.6, d = 16) ---
+
+[[targets]]
+id = "msis-q257-01"
+suite = "challenge-q257"
+source = "msis-bench Challenge Ladder v1 (Track A, Rung 1 - Starter)"
+q = 257
+systematic = true
+seed = 202601
+notes = "Starter rung (d=16, k=5, l=4, n=80, m=144, s=56); solvable on a laptop with Passive Split-Sieve"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 16
+k = 5
+l = 4
+[targets.bound]
+type = "symmetric"
+s = 56
+
+[[targets]]
+id = "msis-q257-02"
+suite = "challenge-q257"
+source = "msis-bench Challenge Ladder v1 (Track A, Rung 2)"
+q = 257
+systematic = true
+seed = 202602
+notes = "Desktop / fpylll rung (d=16, k=6, l=5, n=96, m=176, s=56)"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 16
+k = 6
+l = 5
+[targets.bound]
+type = "symmetric"
+s = 56
+
+[[targets]]
+id = "msis-q257-03"
+suite = "challenge-q257"
+source = "msis-bench Challenge Ladder v1 (Track A, Rung 3)"
+q = 257
+systematic = true
+seed = 202603
+notes = "G6K + Split-Sieve rung (d=16, k=8, l=7, n=128, m=240, s=56)"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 16
+k = 8
+l = 7
+[targets.bound]
+type = "symmetric"
+s = 56
+
+[[targets]]
+id = "msis-q257-04"
+suite = "challenge-q257"
+source = "msis-bench Challenge Ladder v1 (Track A, Rung 4)"
+q = 257
+systematic = true
+seed = 202604
+notes = "High-blocksize G6K / active-LSH rung (d=16, k=10, l=9, n=160, m=304, s=56)"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 16
+k = 10
+l = 9
+[targets.bound]
+type = "symmetric"
+s = 56
+
+[[targets]]
+id = "msis-q257-05"
+suite = "challenge-q257"
+source = "msis-bench Challenge Ladder v1 (Track A, Rung 5)"
+q = 257
+systematic = true
+seed = 202605
+notes = "Frontier cluster / GPU / ring-rotation rung (d=16, k=12, l=10, n=192, m=352, s=56)"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 16
+k = 12
+l = 10
+[targets.bound]
+type = "symmetric"
+s = 56
+
+# --- Track B: Scaled FIPS 204 Modulus Ladder (q = 8380417, s = 1048576 ~= q/8) ---
+
+[[targets]]
+id = "msis-mldsa-q-01"
+suite = "challenge-mldsa-q"
+source = "msis-bench Challenge Ladder v1 (Track B, Rung 1 - Scaled ML-DSA-87)"
+q = 8380417
+systematic = true
+seed = 2042601
+notes = "Exact FIPS 204 modulus q & SUF ratio s/q ~= 1/8 at d=32, (k,l)=(8,7) (n=256, m=480, beta_q=20)"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 32
+k = 8
+l = 7
+[targets.bound]
+type = "symmetric"
+s = 1048576
+
+[[targets]]
+id = "msis-mldsa-q-02"
+suite = "challenge-mldsa-q"
+source = "msis-bench Challenge Ladder v1 (Track B, Rung 2 - Scaled ML-DSA-65)"
+q = 8380417
+systematic = true
+seed = 2042602
+notes = "Exact FIPS 204 modulus q & SUF ratio s/q ~= 1/8 at d=64, (k,l)=(6,5) (n=384, m=704, beta_q=78)"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 64
+k = 6
+l = 5
+[targets.bound]
+type = "symmetric"
+s = 1048576
+
+[[targets]]
+id = "msis-mldsa-q-03"
+suite = "challenge-mldsa-q"
+source = "msis-bench Challenge Ladder v1 (Track B, Rung 3 - Scaled ML-DSA-87)"
+q = 8380417
+systematic = true
+seed = 2042603
+notes = "Exact FIPS 204 modulus q & SUF ratio s/q ~= 1/8 at d=64, (k,l)=(8,7) (n=512, m=960, beta_q=139)"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 64
+k = 8
+l = 7
+[targets.bound]
+type = "symmetric"
+s = 1048576
+
+[[targets]]
+id = "msis-mldsa-q-04"
+suite = "challenge-mldsa-q"
+source = "msis-bench Challenge Ladder v1 (Track B, Rung 4 - Half-Scale ML-DSA-65)"
+q = 8380417
+systematic = true
+seed = 2042604
+notes = "Half-scale ML-DSA-65 SUF: exact q & s at d=128, (k,l)=(6,5) (n=768, m=1408, beta_q=272)"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 128
+k = 6
+l = 5
+[targets.bound]
+type = "symmetric"
+s = 1048576

@@ -1,0 +1,33 @@
+# MSIS∞ Challenge Hall of Fame
+
+Every entry below is **independently verified in exact 128-bit arithmetic** (`H x ≡ 0 mod q`, `x != 0`, `||x||_∞ <= s`) against the canonical fixed-seed instances in [`ladder.toml`](ladder.toml), and must include a public `code_url` or `repro_command`.
+
+**Progress:** 1/9 rungs solved (1 verified submissions)
+
+> **Verify locally:** `cargo run --release -p msis-cli -- challenge verify --ladder challenges/ladder.toml --submissions challenges/submissions/ --check-leaderboard challenges/LEADERBOARD.md`
+
+## Track A: Compact-Modulus `q`-Barrier Ladder (`q = 257`, `s = 56 ≈ q/4.6`)
+
+| Challenge | `n` | `m` | `s` | `ρ₂` | `ρ₄` | Status | Best `||x||_∞` | `β` | Ring Struct? | Holder | Solver / Repro | Date |
+| :--- | ---: | ---: | ---: | ---: | ---: | :---: | ---: | ---: | :---: | :--- | :--- | :--- |
+| `msis-q257-01` | 80 | 144 | 56 | 1.51 | 0.50 | **SOLVED** | 56 | 10 | no | msis-bench (baseline) | [`passive-split-sieve`](https://github.com/Praz314159/msis-bench/blob/main/crates/msis-lattice/src/solver.rs) | 2026-12-15 |
+| `msis-q257-02` | 96 | 176 | 56 | 1.67 | 0.53 | OPEN | — | — | — | — | — | — |
+| `msis-q257-03` | 128 | 240 | 56 | 1.95 | 0.57 | OPEN | — | — | — | — | — | — |
+| `msis-q257-04` | 160 | 304 | 56 | 2.19 | 0.61 | OPEN | — | — | — | — | — | — |
+| `msis-q257-05` | 192 | 352 | 56 | 2.36 | 0.63 | OPEN | — | — | — | — | — | — |
+
+## Track B: Scaled FIPS 204 Modulus Ladder (`q = 8,380,417`, `s = 1,048,576 ≈ q/8`)
+
+| Challenge | `n` | `m` | `s` | `ρ₂` | `ρ₄` | Status | Best `||x||_∞` | `β` | Ring Struct? | Holder | Solver / Repro | Date |
+| :--- | ---: | ---: | ---: | ---: | ---: | :---: | ---: | ---: | :---: | :--- | :--- | :--- |
+| `msis-mldsa-q-01` | 256 | 480 | 1048576 | 1.58 | 0.39 | OPEN | — | — | — | — | — | — |
+| `msis-mldsa-q-02` | 384 | 704 | 1048576 | 1.92 | 0.43 | OPEN | — | — | — | — | — | — |
+| `msis-mldsa-q-03` | 512 | 960 | 1048576 | 2.24 | 0.47 | OPEN | — | — | — | — | — | — |
+| `msis-mldsa-q-04` | 768 | 1408 | 1048576 | 2.71 | 0.51 | OPEN | — | — | — | — | — | — |
+
+## Verified Submissions Archive
+
+| File | Challenge | `||x||_∞` / `s` | `||x||_2` | `β` | Ring? | Author | Solver | SHA-256 (prefix) | Date |
+| :--- | :--- | ---: | ---: | ---: | :---: | :--- | :--- | :--- | :--- |
+| [`msis-q257-01_msis-bench-baseline.json`](submissions/msis-q257-01_msis-bench-baseline.json) | `msis-q257-01` | 56 / 56 | 269.13 | 10 | no | msis-bench (baseline) | `passive-split-sieve` | `f0b7f51a216df584` | 2026-12-15 |
+

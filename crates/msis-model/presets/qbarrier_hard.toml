@@ -1,0 +1,189 @@
+# Dimensionless scale-model of FIPS 204's q-barrier regime (rho_2 > 1, rho_4 < 1)
+# suitable for desktop-scale empirical BKZ, GaussSieve, and Split-Sieve benchmarking.
+
+[[targets]]
+id = "qbar-sis-n48-m84-q61"
+suite = "qbarrier-hard"
+q = 61
+systematic = true
+seed = 5000
+notes = "unstruct n=48 m=84 q=61 s=15 (~q/4, beta_q~14)"
+[targets.kind]
+type = "unstructured"
+n = 48
+m = 84
+[targets.bound]
+type = "symmetric"
+s = 15
+
+[[targets]]
+id = "qbar-sis-n56-m98-q101"
+suite = "qbarrier-hard"
+q = 101
+systematic = true
+seed = 5001
+notes = "unstruct n=56 m=98 q=101 s=25 (~q/4, beta_q~18)"
+[targets.kind]
+type = "unstructured"
+n = 56
+m = 98
+[targets.bound]
+type = "symmetric"
+s = 25
+
+[[targets]]
+id = "qbar-sis-n64-m112-q127"
+suite = "qbarrier-hard"
+q = 127
+systematic = true
+seed = 5002
+notes = "unstruct n=64 m=112 q=127 s=31 (~q/4, beta_q~24)"
+[targets.kind]
+type = "unstructured"
+n = 64
+m = 112
+[targets.bound]
+type = "symmetric"
+s = 31
+
+[[targets]]
+id = "qbar-sis-n72-m126-q127"
+suite = "qbarrier-hard"
+q = 127
+systematic = true
+seed = 5003
+notes = "unstruct n=72 m=126 q=127 s=31 (~q/4, beta_q~32)"
+[targets.kind]
+type = "unstructured"
+n = 72
+m = 126
+[targets.bound]
+type = "symmetric"
+s = 31
+
+[[targets]]
+id = "qbar-sis-n80-m144-q257"
+suite = "qbarrier-hard"
+q = 257
+systematic = true
+seed = 5004
+notes = "unstruct n=80 m=144 q=257 s=64 (~q/4, beta_q~28)"
+[targets.kind]
+type = "unstructured"
+n = 80
+m = 144
+[targets.bound]
+type = "symmetric"
+s = 64
+
+[[targets]]
+id = "qbar-sis-n96-m176-q257"
+suite = "qbarrier-hard"
+q = 257
+systematic = true
+seed = 5005
+notes = "unstruct n=96 m=176 q=257 s=64 (~q/4, beta_q~42)"
+[targets.kind]
+type = "unstructured"
+n = 96
+m = 176
+[targets.bound]
+type = "symmetric"
+s = 64
+
+[[targets]]
+id = "qbar-mod-d8-k6-l5-q61"
+suite = "qbarrier-hard"
+q = 61
+systematic = true
+seed = 5100
+notes = "mod-sis d=8 k=6 l=5 n=48 m=88 q=61 s=15 (~q/4)"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 8
+k = 6
+l = 5
+[targets.bound]
+type = "symmetric"
+s = 15
+
+[[targets]]
+id = "qbar-mod-d8-k8-l6-q127"
+suite = "qbarrier-hard"
+q = 127
+systematic = true
+seed = 5101
+notes = "mod-sis d=8 k=8 l=6 n=64 m=112 q=127 s=31 (~q/4)"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 8
+k = 8
+l = 6
+[targets.bound]
+type = "symmetric"
+s = 31
+
+[[targets]]
+id = "qbar-mod-d16-k4-l3-q127"
+suite = "qbarrier-hard"
+q = 127
+systematic = true
+seed = 5102
+notes = "mod-sis d=16 k=4 l=3 n=64 m=112 q=127 s=31 (~q/4)"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 16
+k = 4
+l = 3
+[targets.bound]
+type = "symmetric"
+s = 31
+
+[[targets]]
+id = "qbar-mod-d16-k5-l4-q257"
+suite = "qbarrier-hard"
+q = 257
+systematic = true
+seed = 100
+notes = "mod-sis Section 6.3 E2E benchmark: d=16 k=5 l=4 n=80 m=144 q=257 s=56 (rho_2=1.51)"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 16
+k = 5
+l = 4
+[targets.bound]
+type = "symmetric"
+s = 56
+
+[[targets]]
+id = "qbar-mod-d16-k6-l5-q257"
+suite = "qbarrier-hard"
+q = 257
+systematic = true
+seed = 5103
+notes = "mod-sis Figure 7a Z-shape calibration: d=16 k=6 l=5 n=96 m=176 q=257 s=64 (~q/4)"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 16
+k = 6
+l = 5
+[targets.bound]
+type = "symmetric"
+s = 64
+
+[[targets]]
+id = "qbar-mod-d16-k6-l5-asym-q257"
+suite = "qbarrier-hard"
+q = 257
+systematic = true
+seed = 5104
+notes = "mod-sis EUF-asym d=16 k=6 l=5 n=96 m=176 q=257 s_z=46 s_r=64"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 16
+k = 6
+l = 5
+[targets.bound]
+type = "asymmetric"
+s_z = 46
+s_r = 64

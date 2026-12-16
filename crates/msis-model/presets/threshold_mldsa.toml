@@ -1,0 +1,66 @@
+# High-slack threshold ML-DSA / multi-signature regimes (s/q in [1/6, 1/4]),
+# illustrating deep q-plateaus where Split-Sieve advantages widen substantially.
+
+[[targets]]
+id = "thresh-mldsa-65-q6"
+suite = "threshold-mldsa"
+q = 8380417
+systematic = true
+seed = 304650
+notes = "Threshold ML-DSA-65 style regime: s = floor(q/6) = 1396736"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 256
+k = 6
+l = 5
+[targets.bound]
+type = "symmetric"
+s = 1396736
+
+[[targets]]
+id = "thresh-mldsa-65-q4"
+suite = "threshold-mldsa"
+q = 8380417
+systematic = true
+seed = 304651
+notes = "Threshold ML-DSA-65 style regime: s = floor(q/4) = 2095104"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 256
+k = 6
+l = 5
+[targets.bound]
+type = "symmetric"
+s = 2095104
+
+[[targets]]
+id = "thresh-mldsa-87-q6"
+suite = "threshold-mldsa"
+q = 8380417
+systematic = true
+seed = 304870
+notes = "Threshold ML-DSA-87 style regime: s = floor(q/6) = 1396736"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 256
+k = 8
+l = 7
+[targets.bound]
+type = "symmetric"
+s = 1396736
+
+[[targets]]
+id = "thresh-mldsa-87-q4"
+suite = "threshold-mldsa"
+q = 8380417
+systematic = true
+seed = 304871
+notes = "Threshold ML-DSA-87 style regime: s = floor(q/4) = 2095104"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 256
+k = 8
+l = 7
+[targets.bound]
+type = "symmetric"
+s = 2095104

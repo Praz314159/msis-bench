@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Unit & regression tests
+        run: cargo test --workspace
+      - name: CLI smoke test, scheme catalog & adapter bridge validation
+        run: |
+          cargo run --release -p msis-cli -- list --preset fips204
+          cargo run --release -p msis-cli -- list --spec schemes/
+          cargo run --release -p msis-cli -- qbarrier --spec schemes/
+          cargo run --release -p msis-cli -- estimate --preset fips204 --filter mldsa-87-suf --d4f none --slack 1.0
+          cargo run --release -p msis-cli -- compare --spec schemes/fips204.toml --filter mldsa-87-suf --format markdown
+          python3 -m py_compile adapters/run_fpylll.py adapters/cross_check_le.py
+          python3 adapters/cross_check_le.py --mode anchors --slack 1.0
+          python3 adapters/cross_check_le.py --mode anchors --slack physical
+          python3 adapters/run_fpylll.py --id qbar-mod-d8-k6-l5-q61 --backend dry-run --row-split-k1 6 --dump-pool /tmp/ci_pool.json --audit-pool --rust-split-sieve --out /tmp/ci_cert.json --verify
+          cargo run --release -p msis-cli -- challenge verify --ladder challenges/ladder.toml --submissions challenges/submissions/ --check-leaderboard challenges/LEADERBOARD.md

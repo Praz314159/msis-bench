@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>msis-bench · Post-Quantum Signature Security Ledger</title>
+  <meta name="description" content="Open public ledger tracking the concrete hardness of infinity-norm Module-SIS (MSIS∞) for FIPS 204 ML-DSA and post-quantum lattice signatures across competing Rust solvers and 128-bit verified challenges.">
+  <link rel="canonical" href="https://msis-bench.org/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://msis-bench.org/">
+  <meta property="og:title" content="msis-bench · Post-Quantum Signature Security Ledger">
+  <meta property="og:description" content="Open public ledger tracking the concrete hardness of infinity-norm Module-SIS (MSIS∞) for FIPS 204 ML-DSA across competing Rust solvers and 128-bit verified challenges.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- FULL-WIDTH EDITORIAL MASTHEAD -->
+  <header class="masthead" role="banner">
+    <div class="masthead-top">
+      <div class="container masthead-top-inner">
+        <span class="pub-line">Post-Quantum Lattice Security Observatory · Open Rust Solvers &amp; 128-Bit Verified Challenges</span>
+        <div class="pub-links">
+          <a href="https://github.com/Praz314159/msis-bench" target="_blank" rel="noopener">GitHub</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="masthead-main">
+      <div class="container masthead-main-inner">
+        <a class="wordmark" href="#standings" id="wordmark-link">
+          <span class="wordmark-title">msis-bench</span>
+          <span class="wordmark-sub">MSIS∞ Security Ledger</span>
+        </a>
+
+        <nav class="primary-nav" aria-label="Primary navigation">
+          <button type="button" class="nav-tab active" data-nav="standings" aria-current="page">
+            <span>Standings</span>
+          </button>
+          <button type="button" class="nav-tab" data-nav="schemes">
+            <span>Schemes</span>
+            <span class="nav-count" id="count-schemes">3</span>
+          </button>
+          <button type="button" class="nav-tab" data-nav="solvers">
+            <span>Solvers</span>
+            <span class="nav-count" id="count-solvers">5</span>
+          </button>
+          <button type="button" class="nav-tab" data-nav="challenges">
+            <span>Challenges</span>
+            <span class="nav-count" id="count-challenges">1/9</span>
+          </button>
+          <button type="button" class="nav-tab" data-nav="guide">
+            <span>Guide</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="page-main">
+    <div class="container">
+
+      <!-- VIEW 1: STANDINGS -->
+      <section id="view-standings" class="page-view active" aria-labelledby="standings-heading">
+        <div class="broadsheet-opener">
+          <div class="opener-lead">
+            <h1 id="standings-heading">Post-Quantum Signature Security Ledger</h1>
+            <p class="lead-copy">
+              Global infrastructure is migrating to post-quantum digital signatures led by NIST's standardized <strong>FIPS 204 ML-DSA</strong>. Forgery resistance for these schemes rests on the concrete hardness of infinity-norm Module-SIS (<span class="math-sym">MSIS∞</span>).
+            </p>
+            <p class="lead-copy">
+              This ledger pits open, runnable Rust attack solvers against every tracked parameter set. <strong>Lower bit cost means a stronger attack.</strong> Dashed vertical guides mark NIST's 128-, 192-, and 256-bit security tiers; because Core-SVP omits concrete gate and memory overheads, NIST's standardized security categories remain intact. <a href="#guide" class="inline-link">Read the primer →</a>
+            </p>
+          </div>
+
+          <aside class="state-of-play" aria-label="State of play summary">
+            <h2 class="summary-heading">State of Play <span class="summary-regime-tag" id="summary-regime-tag">Classical · Zero-D4f</span></h2>
+            <dl class="summary-dl" id="state-of-play-list">
+              <div class="summary-row">
+                <dt>FIPS 204 Categories</dt>
+                <dd class="status-intact">Intact (concrete cost)</dd>
+              </div>
+              <div class="summary-row">
+                <dt>Strongest Shift vs. Spec</dt>
+                <dd id="sop-best-shift" class="mono">Loading…</dd>
+              </div>
+              <div class="summary-row">
+                <dt>Tracked Schemes</dt>
+                <dd id="sop-schemes" class="mono">Loading…</dd>
+              </div>
+              <div class="summary-row">
+                <dt>Competing Solvers</dt>
+                <dd id="sop-solvers" class="mono">Loading…</dd>
+              </div>
+            </dl>
+          </aside>
+        </div>
+
+        <!-- Welded Attack Model & Filter Bar -->
+        <div class="welded-bar" role="region" aria-label="Attack cost model and table filters">
+          <div class="regime-strip" id="regime-strip" role="group" aria-label="Attack cost model"></div>
+          <div class="welded-right">
+            <label class="toggle-check" title="Include the secondary systematic [A|I] EUF formulation alongside NIST's primary [A|I|t] targets">
+              <input type="checkbox" id="toggle-ai-variants">
+              <span>Include [A|I] EUF variants (+2)</span>
+            </label>
+            <input type="search" id="standings-search" class="ledger-search" placeholder="Filter target or solver…" aria-label="Filter targets or solvers">
+          </div>
+        </div>
+
+        <div class="table-subbar">
+          <span class="regime-caption" id="regime-caption">Loading attack model description…</span>
+          <div class="spectrum-legend" aria-label="Security spectrum key">
+            <span><svg class="lg-svg" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="3.8" fill="#9e3b24"/></svg>Leading solver (beats spec)</span>
+            <span><svg class="lg-svg" viewBox="0 0 12 12" aria-hidden="true"><line x1="6" y1="1.5" x2="6" y2="10.5" stroke="#16181d" stroke-width="2"/></svg>Spec baseline</span>
+            <span><svg class="lg-svg" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="3.2" fill="#ffffff" stroke="#5b626f" stroke-width="1.5"/></svg>Other solver</span>
+            <span><svg class="lg-svg" viewBox="0 0 12 12" aria-hidden="true"><line x1="6" y1="1" x2="6" y2="11" stroke="#18304d" stroke-width="1.2" stroke-dasharray="2 2"/></svg>NIST 128 / 192 / 256 b</span>
+          </div>
+        </div>
+
+        <div class="table-sheet">
+          <div class="table-scroll">
+            <table class="ledger-table" id="standings-table">
+              <thead>
+                <tr>
+                  <th class="col-target">Target</th>
+                  <th class="col-tier">NIST Tier</th>
+                  <th class="num col-best">Best Attack</th>
+                  <th class="col-leader">Leading Solver</th>
+                  <th class="num col-delta" title="Change relative to the scheme's published single-vector design estimate (dilithium-rand)">vs. Spec Baseline</th>
+                  <th class="col-spectrum">
+                    <div class="spectrum-head">
+                      <span>Competing Solvers vs. NIST Reference Levels</span>
+                      <div class="axis-scale" aria-hidden="true">
+                        <span class="axis-mark" style="left:18.52%">128 <small>L1/2</small></span>
+                        <span class="axis-mark" style="left:48.15%">192 <small>L3</small></span>
+                        <span class="axis-mark" style="left:77.78%">256 <small>L5</small></span>
+                      </div>
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="standings-tbody">
+                <tr><td colspan="6" class="empty-cell">Loading standings data…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <p class="table-footnote">
+          Click any <strong>Target</strong> row to open its full Scheme/Target Dossier (all competing solvers ranked head-to-head, lattice parameters, and CLI command). Click any <strong>Leading Solver</strong> ID to inspect its strategy and complete scoreboard.
+        </p>
+      </section>
+
+      <!-- VIEW 2: SCHEMES DIRECTORY -->
+      <section id="view-schemes" class="page-view" aria-labelledby="schemes-heading">
+        <header class="view-header">
+          <div class="view-title-row">
+            <h1 id="schemes-heading">Tracked Cryptosystems</h1>
+            <div class="view-meta" id="schemes-meta">3 scheme families</div>
+          </div>
+          <p class="view-lead">
+            Every cryptosystem below is defined in a declarative TOML specification under <span class="mono-inline">schemes/</span>. Select a family or target to inspect its real-world role, parameter table, and head-to-head solver standings.
+          </p>
+        </header>
+
+        <div id="schemes-directory" class="directory-stack"></div>
+      </section>
+
+      <!-- VIEW 3: SOLVERS DIRECTORY -->
+      <section id="view-solvers" class="page-view" aria-labelledby="solvers-heading">
+        <header class="view-header">
+          <div class="view-title-row">
+            <h1 id="solvers-heading">Competing Solvers</h1>
+            <div class="view-meta" id="solvers-meta">5 registered estimators</div>
+          </div>
+          <p class="view-lead">
+            Every attack estimator registered in <span class="mono-inline">msis-estimate</span> competes on equal footing across all tracked targets. New solvers submitted via pull request enter this roster automatically. Click any solver ID to examine its methodology, assumptions, and full scoreboard.
+          </p>
+        </header>
+
+        <div class="welded-bar" role="region" aria-label="Solver ranking cost model">
+          <div class="regime-strip" id="solvers-regime-strip" role="group" aria-label="Attack cost model"></div>
+          <div class="welded-right">
+            <span class="meta-inline" id="solvers-regime-note">Primary 15 targets</span>
+          </div>
+        </div>
+
+        <div class="table-sheet">
+          <div class="table-scroll">
+            <table class="ledger-table" id="solvers-table">
+              <thead>
+                <tr>
+                  <th>Solver ID</th>
+                  <th>Approach</th>
+                  <th class="num">Targets Led</th>
+                  <th class="num">Best Shift vs. Spec</th>
+                  <th>Memory Model</th>
+                  <th>Source</th>
+                </tr>
+              </thead>
+              <tbody id="solvers-tbody">
+                <tr><td colspan="6" class="empty-cell">Loading solvers…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: DEDICATED DOSSIER (SCHEME / TARGET / SOLVER) -->
+      <section id="view-dossier" class="page-view" aria-live="polite">
+        <div id="dossier-root"></div>
+      </section>
+
+      <!-- VIEW 5: CHALLENGES -->
+      <section id="view-challenges" class="page-view" aria-labelledby="challenges-heading">
+        <header class="view-header">
+          <div class="view-title-row">
+            <h1 id="challenges-heading">Scaled MSIS∞ Challenge Hall of Fame</h1>
+            <div class="view-meta" id="challenges-meta">Loading challenges…</div>
+          </div>
+          <p class="view-lead">
+            Asymptotic cost estimators predict what an attack should cost at full cryptographic scale; scaled challenges prove that real, runnable code actually finds short vectors inside the <span class="math-sym">q</span>-barrier regime (<span class="math-sym">ρ₂ &gt; 1.5, ρ₄ &lt; 0.7, β_q ≥ 14</span>). Every record below is verified in exact 128-bit arithmetic (<span class="math-sym">H x ≡ 0 mod q, x ≠ 0, ‖x‖∞ ≤ s</span>) by GitHub Actions against <span class="mono-inline">challenges/ladder.toml</span>.
+          </p>
+        </header>
+
+        <div class="welded-bar" role="region" aria-label="Challenge filters">
+          <div class="regime-strip" id="track-strip" role="group" aria-label="Challenge track"></div>
+          <div class="welded-right">
+            <div class="regime-strip" id="status-strip" role="group" aria-label="Status filter">
+              <button type="button" class="seg-btn active" data-status="all" aria-pressed="true">All</button>
+              <button type="button" class="seg-btn" data-status="solved" aria-pressed="false">Solved</button>
+              <button type="button" class="seg-btn" data-status="open" aria-pressed="false">Open</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-sheet">
+          <div class="table-scroll">
+            <table class="ledger-table compact-table" id="challenges-table">
+              <thead>
+                <tr>
+                  <th>Challenge</th>
+                  <th class="num">n, m</th>
+                  <th class="num">q</th>
+                  <th class="num">s</th>
+                  <th class="num">ρ₂ / ρ₄</th>
+                  <th class="num">β_q</th>
+                  <th>Status</th>
+                  <th class="num">Best ‖x‖∞</th>
+                  <th class="num">β</th>
+                  <th>Solver &amp; Author</th>
+                  <th>Export</th>
+                </tr>
+              </thead>
+              <tbody id="challenges-tbody">
+                <tr><td colspan="11" class="empty-cell">Loading challenges…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="section-break" id="submissions-archive">
+          <div class="section-head-row">
+            <h2>Verified Submissions Archive</h2>
+            <span class="meta-inline">Exact 128-bit CI check</span>
+          </div>
+          <div class="table-sheet">
+            <div class="table-scroll">
+              <table class="ledger-table compact-table" id="submissions-table">
+                <thead>
+                  <tr>
+                    <th>Challenge</th>
+                    <th>Submission</th>
+                    <th>Author</th>
+                    <th>Solver</th>
+                    <th class="num">‖x‖∞ / s</th>
+                    <th class="num">β</th>
+                    <th class="num">Wall (s)</th>
+                    <th>SHA-256</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+                <tbody id="submissions-tbody">
+                  <tr><td colspan="9" class="empty-cell">Loading submissions…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 6: GUIDE & CONTRIBUTING -->
+      <section id="view-guide" class="page-view" aria-labelledby="guide-heading">
+        <header class="view-header">
+          <div class="view-title-row">
+            <h1 id="guide-heading">Guide to the Ledger &amp; Contributing</h1>
+            <div class="view-meta">Plain-English Primer &amp; Open PR Workflow</div>
+          </div>
+          <p class="view-lead">
+            A concise guide for engineers, policymakers, and researchers on interpreting post-quantum <span class="math-sym">MSIS∞</span> security estimates, followed by instructions for submitting new schemes, solvers, or challenge records.
+          </p>
+        </header>
+
+        <div class="guide-grid">
+          <article class="guide-block">
+            <h2>1. Why this matters right now</h2>
+            <p>
+              Public-key signatures today (RSA and ECDSA) authenticate software updates, TLS certificates, financial rails, and government identity systems. A sufficiently large fault-tolerant quantum computer would break both via Shor's algorithm. In August 2024, NIST finalized <strong>FIPS 204 (ML-DSA)</strong> as the primary post-quantum replacement.
+            </p>
+            <p>
+              Because global infrastructure is committing to these parameter sets for decades, their concrete security margins should be tracked openly and continuously, using reproducible code rather than static tables locked inside PDFs.
+            </p>
+          </article>
+
+          <article class="guide-block">
+            <h2>2. What is MSIS∞?</h2>
+            <p>
+              Forging an ML-DSA signature reduces to finding a nonzero vector <span class="math-sym">x</span> with very small entries (<span class="math-sym">‖x‖∞ ≤ s</span>) that satisfies a modular linear system <span class="math-sym">H x ≡ 0 mod q</span> over the polynomial ring <span class="math-sym">Z_q[X]/(X^256 + 1)</span>.
+            </p>
+            <p>
+              Classical lattice reduction algorithms (BKZ and lattice sieving) minimize Euclidean length (<span class="math-sym">ℓ₂</span>), whereas ML-DSA bounds the largest single coordinate (<span class="math-sym">ℓ∞</span>). Modern solvers compete on how tightly they bridge that gap.
+            </p>
+          </article>
+
+          <article class="guide-block">
+            <h2>3. What do Core-SVP bits mean?</h2>
+            <p>
+              Every number on the Standings page is a <strong>Core-SVP exponent</strong>: the base-2 logarithm of the leading sieve cost (<span class="math-sym">0.292 β</span> classically, or <span class="math-sym">0.265 β</span> with Grover-accelerated quantum sieving) for a single BKZ blocksize-<span class="math-sym">β</span> call. Lower numbers represent stronger attacks.
+            </p>
+            <p>
+              <strong>Why NIST categories remain intact:</strong> Core-SVP is intentionally conservative toward attackers. It omits polynomial repetitions, concrete gate counts, and massive RAM-access overheads (often +15 to +30+ additional bits in realistic hardware cost models). A Core-SVP estimate slightly below 128, 192, or 256 does <em>not</em> mean the standardized scheme is broken; shifts relative to the <em>Spec Baseline</em> show where cryptanalysis has tightened past what the original specification modeled.
+            </p>
+          </article>
+
+          <article class="guide-block">
+            <h2>4. Attack cost assumptions</h2>
+            <p>
+              Switching regimes on the Standings page changes only the modeling assumptions applied uniformly to every solver:
+            </p>
+            <ul class="clean-list">
+              <li><strong>Classical (Zero-D4f):</strong> Standard baseline (<span class="math-sym">0.292 β</span>) with zero dimensions-for-free and nominal slack 1.0.</li>
+              <li><strong>Physical Slack √(4/3):</strong> Accounts for the actual expected norm of lattice sieve outputs on the ball boundary rather than the unit-sphere idealization.</li>
+              <li><strong>ZZQ26 / Ducas18 D4f:</strong> Credits BKZ with "dimensions-for-free" (reducing the effective sieve dimension inside the block), a standard optimistic refinement in lattice cryptanalysis.</li>
+              <li><strong>Quantum (0.265β):</strong> Replaces classical sieving with the Laarhoven-style quantum Grover-accelerated sieve exponent.</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="section-break">
+          <div class="section-head-row">
+            <h2>How to Contribute via Pull Request</h2>
+            <span class="meta-inline">Zero custom UI edits required</span>
+          </div>
+
+          <div class="contrib-grid">
+            <article class="contrib-step">
+              <h3>Add a Scheme</h3>
+              <p>Drop a TOML specification into <span class="mono-inline">schemes/&lt;your-scheme&gt;.toml</span> and regenerate the ledger. Every registered solver evaluates it automatically.</p>
+              <pre><code>cargo run --release -p msis-cli -- compare --spec schemes/your-scheme.toml
+cargo run --release -p msis-cli -- standings --write</code></pre>
+            </article>
+
+            <article class="contrib-step">
+              <h3>Register a Competing Solver</h3>
+              <p>Implement <span class="mono-inline">CostEstimator</span> in <span class="mono-inline">crates/msis-estimate/src/registry.rs</span>. Your solver ID immediately enters Standings, Solvers, and every Target Dossier.</p>
+              <pre><code>cargo test --workspace
+cargo run --release -p msis-cli -- standings --write</code></pre>
+            </article>
+
+            <article class="contrib-step">
+              <h3>Solve a Scaled Challenge</h3>
+              <p>Export any open rung to FPLLL or JSON, run your solver (fpylll, G6K, CUDA, or Rust), verify locally in 128-bit arithmetic, and open a PR.</p>
+              <pre><code>msis-bench export --spec challenges/ladder.toml --id msis-q257-02 --format fplll --out rung2.fplll
+msis-bench challenge verify --spec challenges/ladder.toml --submission challenges/submissions/rung2_you.json</code></pre>
+            </article>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <strong>msis-bench</strong> · Open-source <span class="math-sym">MSIS∞</span> security observatory.
+        Companion to <em>Beyond the Randomized Basis: Split-Sieve Attacks on ML-DSA</em> (Ramakrishna, 2026). Dual-licensed MIT / Apache-2.0.
+      </div>
+      <div class="footer-right">
+        <a href="https://github.com/Praz314159/msis-bench" target="_blank" rel="noopener">GitHub Repository</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+[package]
+name = "msis-estimate"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+description = "Symbolic and numerical Core-SVP security estimators for SIS_infty and MSIS_infty (Z-shape, Dilithium randomized, Split-Sieve + two-stage D4f)"
+
+[dependencies]
+msis-model = { path = "../msis-model" }
+rayon = { workspace = true }
+serde = { workspace = true }

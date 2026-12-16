@@ -1,0 +1,16 @@
+[package]
+name = "msis-lattice"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+description = "Cache-friendly pure-Rust LLL, BKZ, Klein GaussSieve, Passive Split-Sieve solvers, and empirical assumption audit engine"
+
+[dependencies]
+msis-estimate = { path = "../msis-estimate" }
+msis-model = { path = "../msis-model" }
+rand = { workspace = true }
+rand_chacha = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true }

@@ -1,0 +1,149 @@
+# Canonical FIPS 204 (ML-DSA) MSIS_infty parameter sets.
+# Source: NIST FIPS 204 (August 2024), Section 4; Dilithium Round 3 Spec, Section 5.
+#   q = 8380417 = 2^23 - 2^13 + 1, d = 256, d_pkdrop = 13
+#   SUF: s_z = 2*gamma_1, s_r = 4*gamma_2 + 1
+#   EUF: s_z = gamma_1,   s_r = 2*gamma_2 + 1 + 2^12 * tau
+
+[[targets]]
+id = "mldsa-44-euf"
+suite = "fips204"
+source = "NIST FIPS 204 (2024), ML-DSA-44"
+q = 8380417
+systematic = true
+seed = 204440
+notes = "ML-DSA-44 EUF [A|I|t]: s_z=2^17 (~q/64), s_r=350209 (~q/23.9)"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 256
+k = 4
+l = 5
+[targets.bound]
+type = "asymmetric"
+s_z = 131072
+s_r = 350209
+
+[[targets]]
+id = "mldsa-44-suf"
+suite = "fips204"
+source = "NIST FIPS 204 (2024), ML-DSA-44"
+q = 8380417
+systematic = true
+seed = 204441
+notes = "ML-DSA-44 SUF [A|I]: s_z=2^18 (~q/32), s_r=380929 (~q/22.0)"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 256
+k = 4
+l = 4
+[targets.bound]
+type = "asymmetric"
+s_z = 262144
+s_r = 380929
+
+[[targets]]
+id = "mldsa-65-euf"
+suite = "fips204"
+source = "NIST FIPS 204 (2024), ML-DSA-65"
+q = 8380417
+systematic = true
+seed = 204650
+notes = "ML-DSA-65 EUF [A|I|t]: s_z=2^19 (~q/16), s_r=724481 (~q/11.6)"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 256
+k = 6
+l = 6
+[targets.bound]
+type = "asymmetric"
+s_z = 524288
+s_r = 724481
+
+[[targets]]
+id = "mldsa-65-euf-ai"
+suite = "fips204"
+source = "NIST FIPS 204 (2024), ML-DSA-65"
+q = 8380417
+systematic = true
+seed = 204652
+notes = "ML-DSA-65 EUF [A|I]: s_z=2^19, s_r=724481"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 256
+k = 6
+l = 5
+[targets.bound]
+type = "asymmetric"
+s_z = 524288
+s_r = 724481
+
+[[targets]]
+id = "mldsa-65-suf"
+suite = "fips204"
+source = "NIST FIPS 204 (2024), ML-DSA-65"
+q = 8380417
+systematic = true
+seed = 204651
+notes = "ML-DSA-65 SUF [A|I]: s_z=2^20 (~q/8), s_r=1047553 (~q/8)"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 256
+k = 6
+l = 5
+[targets.bound]
+type = "asymmetric"
+s_z = 1048576
+s_r = 1047553
+
+[[targets]]
+id = "mldsa-87-euf"
+suite = "fips204"
+source = "NIST FIPS 204 (2024), ML-DSA-87"
+q = 8380417
+systematic = true
+seed = 204870
+notes = "ML-DSA-87 EUF [A|I|t]: s_z=2^19 (~q/16), s_r=769537 (~q/10.9)"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 256
+k = 8
+l = 8
+[targets.bound]
+type = "asymmetric"
+s_z = 524288
+s_r = 769537
+
+[[targets]]
+id = "mldsa-87-euf-ai"
+suite = "fips204"
+source = "NIST FIPS 204 (2024), ML-DSA-87"
+q = 8380417
+systematic = true
+seed = 204872
+notes = "ML-DSA-87 EUF [A|I]: s_z=2^19, s_r=769537"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 256
+k = 8
+l = 7
+[targets.bound]
+type = "asymmetric"
+s_z = 524288
+s_r = 769537
+
+[[targets]]
+id = "mldsa-87-suf"
+suite = "fips204"
+source = "NIST FIPS 204 (2024), ML-DSA-87"
+q = 8380417
+systematic = true
+seed = 204871
+notes = "ML-DSA-87 SUF [A|I]: s_z=2^20 (~q/8), s_r=1047553 (~q/8)"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 256
+k = 8
+l = 7
+[targets.bound]
+type = "asymmetric"
+s_z = 1048576
+s_r = 1047553

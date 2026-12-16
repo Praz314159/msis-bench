@@ -1,0 +1,21 @@
+[package]
+name = "msis-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+description = "Command-line interface (`msis-bench`) for MSIS_infty estimation, empirical auditing, solver sweeps, and FPLLL/JSON export"
+
+[[bin]]
+name = "msis-bench"
+path = "src/main.rs"
+
+[dependencies]
+clap = { workspace = true }
+msis-estimate = { path = "../msis-estimate" }
+msis-lattice = { path = "../msis-lattice" }
+msis-model = { path = "../msis-model" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }

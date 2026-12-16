@@ -1,0 +1,54 @@
+# `msis-estimate`
+
+Symbolic and numerical Core-SVP security estimators for SIS∞ and MSIS∞.
+
+Depends only on `msis-model` and `rayon` (no BKZ or sieving code), making it lightweight to embed inside external parameter-selection tools or automated security estimators.
+
+## Modules & Models
+
+| Module | Contents |
+| :--- | :--- |
+| `geometry` | Core-SVP constants (`C_SVP_CLASSICAL`, `C_SVP_QUANTUM`, `C_MEM_SIEVE`), Chen's `delta_bkz` & small-β `delta_0`, Ducas D4f `f_ducas` & conservative `f_zzq_conservative`, exact Lemma 3.2 `p_ok(b, rho)`, exact Lemma 4.1 spherical cap `p_cap_exact_log2(tau, beta)`, iterated truncated-triangular Zone-1 survival `iterated_trunc_tri_surv`, Royen Gaussian proxy `p_z2_log2`, and piecewise-linear Z-shape profiles (`zshape_k1_l1`, `l1_after_peel`, `theoretical_zshape_log2_profile`). |
+| `qbarrier` | `analyze_qbarrier(&ProblemSpec) -> QBarrierReport` — computes `ρ₂ = (s/q) √(m/3)`, `ρ₄ = (s/q) (m/5)^(1/4)`, expected box solution count `log2(#sol)`, `β_q`, and `β_sph`. |
+| `baselines` | Orthogonal `CostMetric` (`ClassicalCoreSvp` `0.292 β`, `QuantumCoreSvp` `0.265 β`, `QuantumCl21` `0.257 β`, `Custom`), uniform `CostEstimator` trait, and `SecurityEstimate` struct implemented by `LatticeEstimatorModel` (`le-zgsa`, `L = 1`) and `DilithiumRandomizedModel` (`dilithium-rand`, Dilithium Appendix C.3 `k₁ = 0`, `L = 1`). |
+| `registry` | `EstimatorRegistry` and `ComparisonRow` — extensible model registry (`EstimatorRegistry::standard`, `.register(...)`, `.retain_models(...)`, `.evaluate_all(...)`) driving side-by-side comparisons across arbitrary `ProblemSpec` collections. |
+| `split_sieve` | `SplitSieveEstimator` — parallel step-1 β-optimizer over arbitrary `ProblemSpec` instances supporting Passive (Alg. 2) and BDGL-LSH (Alg. 3) filtering, `RamBudget::{Strict, Expanded, Unbounded}`, `SieveSlack::{Nominal, Physical, Custom}`, `CostMetric`, and `D4fModel::{None, Conservative, StandardDucas18}` via unprojected leading-sublattice sieving on `Λ_[1, β']`. |
+
+## Example
+
+```rust
+use msis_estimate::{
+    CostEstimator, DilithiumRandomizedModel, LatticeEstimatorModel, SplitSieveEstimator,
+};
+use msis_model::{load_preset, D4fModel, RamBudget, SieveSlack};
+
+let spec = load_preset("fips204")?
+    .into_iter()
+    .find(|s| s.id == "mldsa-87-suf")
+    .unwrap()
+    .with_unified_bound();
+
+let le = LatticeEstimatorModel::new(SieveSlack::Nominal, false).evaluate(&spec);
+let rand = DilithiumRandomizedModel::new(SieveSlack::Nominal, false).evaluate(&spec);
+let ss = SplitSieveEstimator {
+    slack: SieveSlack::Nominal,
+    ram_budget: RamBudget::DEFAULT_EXPANDED,
+    d4f: D4fModel::StandardDucas18,
+    ..Default::default()
+}
+.estimate(&spec)
+.unwrap();
+
+println!(
+    "LE={:.1}, Dilithium rand={:.1}, Split-Sieve+D4f={:.1}",
+    le.core_svp_bits, rand.core_svp_bits, ss.core_svp_bits
+);
+```
+
+## Tests
+
+```bash
+cargo test -p msis-estimate
+```
+
+Includes exact analytical checks for Lemma 3.2, Lemma 4.1 (`S^29` and `S^26`), iterated Zone-1 survival (`0.750 / 0.806 / 0.809`), Ducas D4f values (`f_ducas(619) = 49`, `f_ducas(892) = 64`), Table 3 `q`-barrier ratios, and ML-DSA-87 Tables 5 & 7 regression locks.

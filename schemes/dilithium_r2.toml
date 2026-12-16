@@ -1,0 +1,95 @@
+# CRYSTALS-Dilithium Round 2 (NIST PQC Round 2 Spec, March 2019, Table 1).
+#   q = 8380417 = 2^23 - 2^13 + 1, d = 256, d_pkdrop = 14, tau = 60
+#   gamma_1 = (q - 1)/16 = 523776, gamma_2 = gamma_1/2 = 261888
+#   SUF: s_z = 2*gamma_1 = 1047552, s_r = 4*gamma_2 + 1 = 1047553
+#   EUF [A|I|t]: s_z = gamma_1 = 523776, s_r = 2*gamma_2 + 1 + 2^13 * 60 = 1015297
+
+[[targets]]
+id = "dilithium-r2-ii-suf"
+suite = "dilithium-r2"
+source = "CRYSTALS-Dilithium Round 2 Spec (2019), Table 1 (Medium)"
+q = 8380417
+systematic = true
+seed = 2019021
+notes = "Dilithium-II (k=4, l=3) SUF [A|I]: s_z=1047552, s_r=1047553 (~q/8)"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 256
+k = 4
+l = 3
+[targets.bound]
+type = "asymmetric"
+s_z = 1047552
+s_r = 1047553
+
+[[targets]]
+id = "dilithium-r2-iii-euf"
+suite = "dilithium-r2"
+source = "CRYSTALS-Dilithium Round 2 Spec (2019), Table 1 (Recommended)"
+q = 8380417
+systematic = true
+seed = 2019030
+notes = "Dilithium-III (k=5, l=4) EUF [A|I|t]: s_z=523776, s_r=1015297 (~q/8.25)"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 256
+k = 5
+l = 5
+[targets.bound]
+type = "asymmetric"
+s_z = 523776
+s_r = 1015297
+
+[[targets]]
+id = "dilithium-r2-iii-suf"
+suite = "dilithium-r2"
+source = "CRYSTALS-Dilithium Round 2 Spec (2019), Table 1 (Recommended)"
+q = 8380417
+systematic = true
+seed = 2019031
+notes = "Dilithium-III (k=5, l=4) SUF [A|I]: s_z=1047552, s_r=1047553 (~q/8)"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 256
+k = 5
+l = 4
+[targets.bound]
+type = "asymmetric"
+s_z = 1047552
+s_r = 1047553
+
+[[targets]]
+id = "dilithium-r2-iv-euf"
+suite = "dilithium-r2"
+source = "CRYSTALS-Dilithium Round 2 Spec (2019), Table 1 (Very High)"
+q = 8380417
+systematic = true
+seed = 2019040
+notes = "Dilithium-IV (k=6, l=5) EUF [A|I|t]: s_z=523776, s_r=1015297 (~q/8.25)"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 256
+k = 6
+l = 6
+[targets.bound]
+type = "asymmetric"
+s_z = 523776
+s_r = 1015297
+
+[[targets]]
+id = "dilithium-r2-iv-suf"
+suite = "dilithium-r2"
+source = "CRYSTALS-Dilithium Round 2 Spec (2019), Table 1 (Very High)"
+q = 8380417
+systematic = true
+seed = 2019041
+notes = "Dilithium-IV (k=6, l=5) SUF [A|I]: s_z=1047552, s_r=1047553 (~q/8)"
+[targets.kind]
+type = "negacyclic-module"
+ring_dim = 256
+k = 6
+l = 5
+[targets.bound]
+type = "asymmetric"
+s_z = 1047552
+s_r = 1047553

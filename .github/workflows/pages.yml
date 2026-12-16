@@ -1,0 +1,57 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "schemes/**"
+      - "challenges/**"
+      - "STANDINGS.md"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+    inputs:
+      refresh_standings:
+        description: "Recompute site/data/standings.json from scratch (~5 min)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Verify challenges & refresh site/data/challenges.json
+        run: |
+          cargo run --release -p msis-cli -- challenge verify \
+            --ladder challenges/ladder.toml \
+            --submissions challenges/submissions/ \
+            --check-leaderboard challenges/LEADERBOARD.md \
+            --write-json site/data/challenges.json
+      - name: Optionally refresh site/data/standings.json
+        if: ${{ inputs.refresh_standings }}
+        run: |
+          cargo run --release -p msis-cli -- standings \
+            --spec schemes/ \
+            --write-json site/data/standings.json
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

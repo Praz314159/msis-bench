@@ -1,0 +1,19 @@
+/target
+Cargo.lock
+**/*.rs.bk
+*.pdb
+.DS_Store
+
+# Keep local reference papers, LaTeX drafts, and research notes out of git
+/papers/
+/paper/
+/paper_practice/
+/paper_theory/
+/notes/
+/reviews/
+
+# Ignore local scratch benchmark dumps (canonical outputs live in STANDINGS.md, challenges/, site/data/)
+/results/
+
+# Ignore local design-tool scratch artifacts (keep PRODUCT.md and DESIGN.md tracked)
+/.impeccable/

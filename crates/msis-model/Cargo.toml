@@ -1,0 +1,16 @@
+[package]
+name = "msis-model"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+description = "Core mathematical domain, typed modular vectors, TOML specs, presets, and FPLLL/JSON I/O for MSIS_infty cryptanalysis"
+
+[dependencies]
+rand = { workspace = true }
+rand_chacha = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+toml = { workspace = true }
