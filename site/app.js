@@ -33,11 +33,11 @@
     fips204: {
       title: "FIPS 204 ML-DSA",
       status: "NIST Federal Standard (August 2024)",
-      shortDesc: "NIST's primary standardized post-quantum digital signature (TLS, code signing, PKI)",
+      shortDesc: "NIST's standardized post-quantum signature (TLS, code signing, PKI)",
       summary:
-        "ML-DSA (Module-Lattice-Based Digital Signature Algorithm, formerly CRYSTALS-Dilithium) was finalized by NIST in August 2024 as FIPS 204. It is the primary post-quantum replacement for RSA and ECDSA signatures across web certificates, software supply chains, and government infrastructure.",
+        "ML-DSA (Module-Lattice-Based Digital Signature Algorithm, formerly CRYSTALS-Dilithium) was standardized by NIST in August 2024 as FIPS 204. It is the primary post-quantum replacement for RSA and ECDSA signatures.",
       securityNote:
-        "ML-DSA ships in three parameter sets targeting NIST Security Categories 2 (ML-DSA-44), 3 (ML-DSA-65), and 5 (ML-DSA-87). Forgery resistance rests on infinity-norm Module-SIS (MSIS∞) over R_q = Z_q[X]/(X^256 + 1) with q = 8,380,417. Although multi-vector Split-Sieve solvers tighten Core-SVP estimates below the original randomized-basis design benchmark on ML-DSA-65 and ML-DSA-87, NIST's concrete security categories remain intact once gate and RAM-access overheads are counted.",
+        "ML-DSA defines three parameter sets targeting NIST Security Categories 2 (ML-DSA-44), 3 (ML-DSA-65), and 5 (ML-DSA-87), with forgery resistance resting on MSIS∞ over R_q = Z_q[X]/(X^256 + 1) with q = 8,380,417. Multi-vector Split-Sieve estimators lower Core-SVP bit costs below the single-vector randomized-basis spec estimate on ML-DSA-65 and ML-DSA-87, while NIST security categories remain intact once gate and RAM-access overheads are counted.",
       specFile: "schemes/fips204.toml",
       order: [
         "mldsa-44-euf",
@@ -53,22 +53,22 @@
     "threshold-mldsa": {
       title: "Threshold ML-DSA",
       status: "Research / Multi-Party Signing Profiles",
-      shortDesc: "High-slack multi-party threshold signature parameterizations (s = ⌊q/6⌋, ⌊q/4⌋)",
+      shortDesc: "High-slack multi-party signing parameterizations (s = ⌊q/6⌋, ⌊q/4⌋)",
       summary:
-        "Threshold and multi-party variants of ML-DSA distribute a signing key across multiple servers or hardware modules so no single compromised party can forge a signature. Adding noise shares across participants enlarges the infinity-norm acceptance bound s.",
+        "Threshold and multi-party variants of ML-DSA split the signing key across multiple servers or hardware modules so no single compromised party can forge a signature. Combining noise shares across participants enlarges the infinity-norm acceptance bound s.",
       securityNote:
-        "Larger bounds (s ≈ q/6 or q/4) push these instances deeper into the q-barrier regime (higher ρ₂), making them a stress test for multi-vector lattice attacks that combine short sieve vectors instead of testing single candidates.",
+        "Wider bounds (s ≈ q/6 or q/4) push these instances deeper into the q-barrier regime (higher ρ₂), widening the gap between single-vector BKZ estimates and multi-vector Split-Sieve attacks.",
       specFile: "schemes/threshold_mldsa.toml",
       order: ["thresh-mldsa-65-q6", "thresh-mldsa-65-q4", "thresh-mldsa-87-q6", "thresh-mldsa-87-q4"],
     },
     "dilithium-r2": {
       title: "CRYSTALS-Dilithium Round 2",
       status: "Historical NIST PQC Round 2 (2019)",
-      shortDesc: "Historical Round 2 Table 1 parameter sets retained for comparison",
+      shortDesc: "Historical Round 2 Table 1 parameter sets",
       summary:
-        "Prior to standardization as FIPS 204, CRYSTALS-Dilithium evolved across three NIST competition rounds. Round 2 used slightly smaller module dimensions and wider rejection bounds before the Round 3 / FIPS 204 retuning.",
+        "Before standardization as FIPS 204, CRYSTALS-Dilithium went through three NIST rounds. Round 2 used smaller module dimensions and wider rejection bounds than the finalized Round 3 / FIPS 204 parameters.",
       securityNote:
-        "Included as a historical benchmark so researchers and implementers can compare solver performance across both legacy Round 2 parameters and the finalized FIPS 204 standard.",
+        "Retained from Table 1 of the 2019 Round 2 specification for side-by-side comparison against FIPS 204.",
       specFile: "schemes/dilithium_r2.toml",
       order: [
         "dilithium-r2-ii-suf",
@@ -107,10 +107,11 @@
       memory: "Expanded sieve pool (M > 2^0.2075β)",
       basis: "Structured q-plateau (k₁ > 0)",
       plainBrief:
-        "Splits the parity-check matrix into peeled modular rows and a reduced sublattice, runs a BKZ sieve, and combines multiple short vectors (L > 1) in an angularly pruned collision tree to cancel large coordinates. Allows a larger working memory budget than the leading sieve exponent while bounding total tree time below the BKZ sieve cost.",
+        "Splits the parity-check matrix into peeled modular rows and a reduced sublattice, runs a BKZ sieve, and combines multiple short vectors (L > 1) in an angularly pruned collision tree to cancel large coordinates. Permits a working memory pool larger than the sieve exponent while keeping total tree time below the BKZ sieve cost.",
       techNotes:
-        "Optimizes over peeled coordinates k₁, BKZ blocksize β, tree fan-in L ∈ {2, 4, 8, 16}, and working pool size M subject to t_tree ≤ t_sieve. Uses zero ring rotations.",
-      citation: "Ramakrishna (2026), Beyond the Randomized Basis: Split-Sieve Attacks on ML-DSA",
+        "Optimizes over peeled coordinates k₁, BKZ blocksize β, tree fan-in L ∈ {2, 4, 8, 16}, and working pool size M subject to t_tree ≤ t_sieve, with zero ring rotations.",
+      citation: "Ramakrishna (2026), Beyond the Randomized-Basis: Split-Sieve Attacks on ML-DSA (ePrint 2026/3399)",
+      citationUrl: "https://eprint.iacr.org/2026/3399",
       sourcePath: "crates/msis-estimate/src/split_sieve.rs",
     },
     "split-strict-bdgl": {
@@ -119,10 +120,11 @@
       memory: "Strict sieve RAM (M ≤ 2^0.2075β)",
       basis: "Structured q-plateau (k₁ > 0)",
       plainBrief:
-        "Runs the same peeled-coordinate Split-Sieve framework while keeping total memory strictly within the leading-exponent RAM of the BKZ sieve itself (no memory expansion). Uses BDGL spherical locality-sensitive hashing to accelerate angular pair-finding inside the merge tree.",
+        "Uses the same peeled-coordinate Split-Sieve framework while bounding total memory to the leading-exponent RAM of the BKZ sieve (no memory expansion). Uses BDGL spherical locality-sensitive hashing for angular pair-finding inside the merge tree.",
       techNotes:
-        "Strict memory regime (M_ℓ ≤ 2^0.2075β) with BDGL spherical-cap bucketing at merge levels. Improves on the randomized-basis spec benchmark on ML-DSA-65 SUF and both ML-DSA-87 targets.",
-      citation: "Ramakrishna (2026), Section 4–5 (Strict BDGL variant)",
+        "Strict memory regime (M_ℓ ≤ 2^0.2075β) with BDGL spherical-cap bucketing at merge levels.",
+      citation: "Ramakrishna (2026), Sections 4–5 (ePrint 2026/3399)",
+      citationUrl: "https://eprint.iacr.org/2026/3399",
       sourcePath: "crates/msis-estimate/src/split_sieve.rs",
     },
     "split-strict-passive": {
@@ -131,10 +133,11 @@
       memory: "Strict sieve RAM (M ≤ 2^0.2075β)",
       basis: "Structured q-plateau (k₁ > 0)",
       plainBrief:
-        "The most conservative Split-Sieve solver: strictly bounded to leading-exponent sieve memory and using only passive angular filtering (no spherical LSH data structures). Demonstrates that combining sieve outputs lowers Core-SVP cost even under minimal algorithmic assumptions.",
+        "Strict-memory Split-Sieve using only passive angular filtering—no spherical LSH data structures and no memory expansion beyond the BKZ sieve pool.",
       techNotes:
-        "Strict passive merge tree (no spherical LSH overhead, M_ℓ ≤ 2^0.2075β). Directly validated end-to-end on scaled MSIS∞ challenges via PassiveSplitSieveSolver.",
-      citation: "Ramakrishna (2026), Section 4–5 (Strict Passive variant)",
+        "Strict passive merge tree (M_ℓ ≤ 2^0.2075β). Validated end-to-end on scaled MSIS∞ challenges via PassiveSplitSieveSolver.",
+      citation: "Ramakrishna (2026), Sections 4–5 (ePrint 2026/3399)",
+      citationUrl: "https://eprint.iacr.org/2026/3399",
       sourcePath: "crates/msis-estimate/src/split_sieve.rs",
     },
     "dilithium-rand": {
@@ -143,9 +146,9 @@
       memory: "Standard sieve RAM (2^0.2075β)",
       basis: "Rerandomized basis (k₁ = 0)",
       plainBrief:
-        "The historical design-specification benchmark adopted by the CRYSTALS-Dilithium / ML-DSA authors. It rerandomizes the lattice basis to remove the leading q-vector plateau before running BKZ, then tests each output vector from the final sieve individually against the infinity-norm bound.",
+        "The single-vector design benchmark from the CRYSTALS-Dilithium / ML-DSA specification. Rerandomizes the lattice basis to remove the leading q-vector plateau before BKZ, then tests each sieve output vector individually against the ℓ∞ bound.",
       techNotes:
-        "Matches the reference Dilithium Round 3 Appendix C.3 estimator (construct_BKZ_shape_randomized, k₁ = 0, L = 1). Serves as the Spec Baseline comparator across this benchmark.",
+        "Matches Dilithium Round 3 Appendix C.3 (construct_BKZ_shape_randomized, k₁ = 0, L = 1). Serves as the Spec Baseline comparator across the standings (kept at zero-D4f across all classical regimes).",
       citation: "Ducas et al., CRYSTALS-Dilithium Round 3 Specification, Appendix C.3",
       sourcePath: "crates/msis-estimate/src/baselines.rs",
     },
@@ -155,10 +158,11 @@
       memory: "Standard sieve RAM (2^0.2075β)",
       basis: "Z-shaped GSA plateau (k₁ ≥ 0)",
       plainBrief:
-        "Models standard single-vector BKZ lattice reduction while preserving the Z-shaped Gram-Schmidt profile (including leading q-vectors and trailing unit vectors), cross-checked directly against the community Lattice Estimator.",
+        "Standard single-vector BKZ lattice reduction preserving the Z-shaped Gram-Schmidt profile (leading q-vectors and trailing unit vectors), cross-checked against the community Lattice Estimator.",
       techNotes:
-        "Cross-checked against Albrecht et al.'s Lattice Estimator (SIS.lattice with ZGSA profile). Optimal single-vector strategy when ρ₂ is small (such as ML-DSA-44 EUF).",
+        "Cross-checked against Albrecht et al.'s Lattice Estimator (SIS.lattice with ZGSA profile, zero-D4f). Optimal single-vector model when ρ₂ is small (such as ML-DSA-44 EUF).",
       citation: "Albrecht, Player & Scott, Lattice Estimator (SIS ZGSA)",
+      citationUrl: "https://github.com/malb/lattice-estimator",
       sourcePath: "crates/msis-estimate/src/baselines.rs",
     },
   };
@@ -167,32 +171,37 @@
     "classical-nod4f-nominal": {
       short: "Classical",
       tag: "Classical (Zero-D4f)",
+      asymmetricD4f: false,
       caption:
-        "Classical Core-SVP (0.292β) with zero dimensions-for-free and nominal slack 1.0, matching the Dilithium specification's concrete estimate convention.",
+        "Classical Core-SVP (0.292β), zero D4f, nominal slack 1.0, unified bound—matching the FIPS 204 / Dilithium specification convention.",
     },
     "classical-nod4f-physical": {
       short: "Physical Slack",
       tag: "Classical, Slack √(4/3)",
+      asymmetricD4f: false,
       caption:
-        "Classical Core-SVP (0.292β) accounting for physical sieve ball-boundary slack √(4/3) instead of unit-sphere idealization.",
+        "Classical Core-SVP (0.292β), zero D4f, applying the √(4/3) sieve-output norm factor over the Gaussian heuristic across all estimators.",
     },
     "classical-d4f-cons-nominal": {
       short: "ZZQ26 D4f",
       tag: "Classical, ZZQ26 D4f",
+      asymmetricD4f: true,
       caption:
-        "Classical Core-SVP crediting BKZ with conservative dimensions-for-free (Zhang–Zhou–Qu 2026 D4f convention).",
+        "Classical Core-SVP (0.292β) crediting Split-Sieve with conservative ZZQ26 D4f. Single-vector baselines (le-zgsa, dilithium-rand) remain at zero-D4f to match the published spec convention.",
     },
     "classical-d4f-std-nominal": {
       short: "Ducas18 D4f",
       tag: "Classical, Ducas18 D4f",
+      asymmetricD4f: true,
       caption:
-        "Classical Core-SVP crediting BKZ with standard asymptotic dimensions-for-free (Ducas 2018 convention).",
+        "Classical Core-SVP (0.292β) crediting Split-Sieve with standard Ducas18 D4f. Single-vector baselines (le-zgsa, dilithium-rand) remain at zero-D4f to match the published spec convention.",
     },
     "quantum-nod4f-nominal": {
       short: "Quantum",
       tag: "Quantum (0.265β)",
+      asymmetricD4f: false,
       caption:
-        "Quantum Core-SVP (0.265β, Grover-accelerated Laarhoven sieving) with zero dimensions-for-free and nominal slack 1.0.",
+        "Quantum Core-SVP (0.265β, Laarhoven Grover-accelerated sieving, classical merge tree), zero D4f, nominal slack 1.0.",
     },
   };
 
@@ -225,6 +234,53 @@
       node.appendChild(typeof child === "string" ? document.createTextNode(child) : child);
     }
     return node;
+  }
+
+  const MATH_TOKEN_RE =
+    /(MSIS∞|SIS∞|‖x‖∞|ℓ∞|ℓ₂|ℓ₄|ρ₂|ρ₄|k₁|log₂|2\^0\.2075β|X\^\d+|X\^d|R_q|Z_q|ℤ_q|β_q|M_ℓ|s_z|s_r|t_tree|t_sieve)/g;
+
+  function mathNodes(str) {
+    if (str === null || str === undefined) return [];
+    const text = String(str);
+    const out = [];
+    let last = 0;
+    MATH_TOKEN_RE.lastIndex = 0;
+    let m;
+    while ((m = MATH_TOKEN_RE.exec(text)) !== null) {
+      if (m.index > last) out.push(text.slice(last, m.index));
+      const tok = m[0];
+      if (tok === "MSIS∞") out.push("MSIS", el("sub", { text: "∞" }));
+      else if (tok === "SIS∞") out.push("SIS", el("sub", { text: "∞" }));
+      else if (tok === "‖x‖∞") out.push("‖x‖", el("sub", { text: "∞" }));
+      else if (tok === "ℓ∞") out.push("ℓ", el("sub", { text: "∞" }));
+      else if (tok === "ℓ₂") out.push("ℓ", el("sub", { text: "2" }));
+      else if (tok === "ℓ₄") out.push("ℓ", el("sub", { text: "4" }));
+      else if (tok === "ρ₂") out.push("ρ", el("sub", { text: "2" }));
+      else if (tok === "ρ₄") out.push("ρ", el("sub", { text: "4" }));
+      else if (tok === "k₁") out.push("k", el("sub", { text: "1" }));
+      else if (tok === "log₂") out.push("log", el("sub", { text: "2" }));
+      else if (tok === "2^0.2075β") out.push("2", el("sup", { text: "0.2075β" }));
+      else if (tok.startsWith("X^")) out.push("X", el("sup", { text: tok.slice(2) }));
+      else if (tok === "R_q") out.push("R", el("sub", { text: "q" }));
+      else if (tok === "Z_q" || tok === "ℤ_q") out.push("ℤ", el("sub", { text: "q" }));
+      else if (tok === "β_q") out.push("β", el("sub", { text: "q" }));
+      else if (tok === "M_ℓ") out.push("M", el("sub", { text: "ℓ" }));
+      else if (tok === "s_z") out.push("s", el("sub", { text: "z" }));
+      else if (tok === "s_r") out.push("s", el("sub", { text: "r" }));
+      else if (tok === "t_tree") out.push("t", el("sub", { text: "tree" }));
+      else if (tok === "t_sieve") out.push("t", el("sub", { text: "sieve" }));
+      else out.push(tok);
+      last = m.index + tok.length;
+    }
+    if (last < text.length) out.push(text.slice(last));
+    return out;
+  }
+
+  function renderRegimeCaption(node, regime) {
+    if (!node || !regime) return;
+    const info = REGIME_INFO[regime.id] || { caption: regime.label, asymmetricD4f: false };
+    node.textContent = info.caption;
+    node.classList.toggle("is-asymmetric", Boolean(info.asymmetricD4f));
   }
 
   function svgCopyIcon() {
@@ -426,7 +482,7 @@
           : "none";
     const slackArg = regime.slack === "physical" ? "physical" : "1.0";
     const metricArg = regime.metric === "quantum-core-svp" ? " --metric quantum" : "";
-    return `msis-bench estimate --spec schemes/ --filter ${targetId} --d4f ${d4fArg} --slack ${slackArg}${metricArg}`;
+    return `cargo run --release -p msis-cli -- estimate --spec schemes/ --filter ${targetId} --d4f ${d4fArg} --slack ${slackArg}${metricArg}`;
   }
 
   /* ---- ROUTING ---- */
@@ -610,6 +666,7 @@
 
     renderRegimeStrip($("#regime-strip"), renderStandings);
     $("#summary-regime-tag").textContent = rInfo.tag;
+    renderRegimeCaption($("#standings-regime-caption"), regime);
 
     const fipsRows = regime.rows.filter(
       (r) => r.suite === "fips204" && !HIDDEN_SECONDARY_TARGETS.has(r.target_id)
@@ -644,8 +701,9 @@
     $("#sop-schemes").textContent = `${suitesCount} families, ${primaryCount} targets`;
 
     const estCount = (state.standings.model_ids || []).length;
-    const chalSolved = state.challenges ? state.challenges.total_verified_submissions : 1;
-    $("#sop-solvers").textContent = `${estCount} estimators, ${chalSolved} challenge solver`;
+    const solvedRungs = state.challenges ? state.challenges.solved_rungs : 1;
+    const totalRungs = state.challenges ? state.challenges.total_rungs : 9;
+    $("#sop-solvers").textContent = `${estCount} estimators, ${solvedRungs}/${totalRungs} challenges solved`;
 
     const visiblePool = regime.rows.filter(
       (r) => state.showAiVariants || !HIDDEN_SECONDARY_TARGETS.has(r.target_id)
@@ -886,8 +944,8 @@
         ]),
         el("div", { class: "scheme-entry-grid" }, [
           el("div", { class: "scheme-entry-copy" }, [
-            el("p", { text: sMeta.summary }),
-            el("p", { text: sMeta.securityNote }),
+            el("p", {}, mathNodes(sMeta.summary)),
+            el("p", {}, mathNodes(sMeta.securityNote)),
             el(
               "div",
               { class: "scheme-target-links" },
@@ -935,6 +993,7 @@
     if (!state.standings) return;
     const regime = activeRegime();
     renderRegimeStrip($("#solvers-regime-strip"), renderSolversDirectory);
+    renderRegimeCaption($("#solvers-regime-caption"), regime);
 
     const primaryRows = regime.rows.filter((r) => !HIDDEN_SECONDARY_TARGETS.has(r.target_id));
     const modelIds = state.standings.model_ids || [];
@@ -1001,7 +1060,7 @@
               class: isShift ? "num val-shift" : "num val-muted",
               text: fmtDelta(s.bestShift),
             }),
-            el("td", { text: s.meta.memory }),
+            el("td", {}, mathNodes(s.meta.memory)),
             el("td", {}, [el("code", { class: "code-inline", text: s.meta.sourcePath.split("/").pop() })]),
           ]
         )
@@ -1051,8 +1110,8 @@
       el("div", { class: "dossier-brief-grid" }, [
         el("div", { class: "dossier-prose" }, [
           el("h2", { text: "Overview" }),
-          el("p", { text: sMeta.summary }),
-          el("p", { text: sMeta.securityNote }),
+          el("p", {}, mathNodes(sMeta.summary)),
+          el("p", {}, mathNodes(sMeta.securityNote)),
         ]),
         el("div", { class: "dossier-facts" }, [
           el("h2", { class: "facts-title", text: "Scheme profile" }),
@@ -1084,6 +1143,10 @@
     ]);
     root.appendChild(bar);
     renderRegimeStrip(bar.querySelector("#dossier-regime-strip"), () => renderSchemeDossier(suiteId));
+
+    const cap = el("p", { class: "regime-caption" });
+    renderRegimeCaption(cap, regime);
+    root.appendChild(cap);
 
     const table = el("table", { class: "data-table" }, [
       el("thead", {}, [
@@ -1163,24 +1226,38 @@
     root.appendChild(bar);
     renderRegimeStrip(bar.querySelector("#target-regime-strip"), () => renderTargetDossier(targetId));
 
-    const leadSentence =
-      leader && specEst
-        ? isShift
-          ? `Under ${(REGIME_INFO[regime.id] || { tag: regime.label }).tag}, the strongest competing solver is ${leader.model} at ${fmtNum(leader.core_svp_bits, 1)} Core-SVP bits (${fmtDelta(deltaVsSpec)} below the published ${fmtNum(specEst.core_svp_bits, 1)}-bit spec baseline).`
-          : `Under ${(REGIME_INFO[regime.id] || { tag: regime.label }).tag}, the published spec baseline (${specEst.model}) remains competitive at ${fmtNum(specEst.core_svp_bits, 1)} Core-SVP bits; ${leader.model} leads at ${fmtNum(leader.core_svp_bits, 1)} bits.`
-        : `Evaluated across ${ranked.length} competing Rust estimators.`;
+    const targetCap = el("p", { class: "regime-caption" });
+    renderRegimeCaption(targetCap, regime);
+    root.appendChild(targetCap);
+
+    const regTag = (REGIME_INFO[regime.id] || { tag: regime.label }).tag;
+    let leadSentence;
+    if (leader && specEst) {
+      if (isShift) {
+        leadSentence = `Under ${regTag}, ${leader.model} gives the lowest cost at ${fmtNum(leader.core_svp_bits, 1)} Core-SVP bits (${fmtDelta(deltaVsSpec)} below the ${fmtNum(specEst.core_svp_bits, 1)}-bit spec baseline).`;
+      } else if (leader.model === specEst.model) {
+        leadSentence = `Under ${regTag}, the published spec baseline (${specEst.model}) gives the lowest cost at ${fmtNum(specEst.core_svp_bits, 1)} Core-SVP bits; no competing solver improves on it.`;
+      } else {
+        leadSentence = `Under ${regTag}, ${leader.model} and the spec baseline (${specEst.model}) tie within 0.05 bits at ${fmtNum(leader.core_svp_bits, 1)} Core-SVP bits.`;
+      }
+      if (REGIME_INFO[regime.id] && REGIME_INFO[regime.id].asymmetricD4f) {
+        leadSentence += " Note: D4f is credited to the Split-Sieve estimators; le-zgsa and dilithium-rand remain at zero-D4f.";
+      }
+    } else {
+      leadSentence = `Evaluated across ${ranked.length} competing Rust estimators.`;
+    }
 
     const rolePhrase = tMeta.role.charAt(0).toLowerCase() + tMeta.role.slice(1);
     const safetySentence = tMeta.isFips
       ? `This target models ${rolePhrase} for ${sMeta.title} (${tMeta.tierShort}). Because Core-SVP omits concrete gate counts and large-RAM access overheads, NIST's concrete security category remains intact.`
-      : `This target models ${rolePhrase} in the ${sMeta.title} family (${tMeta.tierShort}), providing a benchmark point inside the q-barrier regime (ρ₂ = ${fmtNum(info.qbarrier.rho_2, 2)}).`;
+      : `This target models ${rolePhrase} in ${sMeta.title} (${tMeta.tierShort}), with q-barrier parameters ρ₂ = ${fmtNum(info.qbarrier.rho_2, 2)}, ρ₄ = ${fmtNum(info.qbarrier.rho_4, 2)}, β_q = ${info.qbarrier.beta_q}.`;
 
     root.appendChild(
       el("div", { class: "dossier-brief-grid" }, [
         el("div", { class: "dossier-prose" }, [
           el("h2", { text: "Security assessment" }),
-          el("p", { text: leadSentence }),
-          el("p", { text: safetySentence }),
+          el("p", {}, mathNodes(leadSentence)),
+          el("p", {}, mathNodes(safetySentence)),
         ]),
         el("div", { class: "dossier-facts" }, [
           el("h2", { class: "facts-title", text: "Current record" }),
@@ -1305,20 +1382,20 @@
         el("div", { class: "spec-grid" }, [
           el("table", { class: "kv-table" }, [
             el("tbody", {}, [
-              el("tr", {}, [el("th", { text: "Algebra" }), el("td", { text: algebra })]),
+              el("tr", {}, [el("th", { text: "Algebra" }), el("td", {}, mathNodes(algebra))]),
               el("tr", {}, [el("th", { text: "Modulus q" }), el("td", { text: fmtInt(sp.q) })]),
-              el("tr", {}, [el("th", { text: "ℓ∞ bound" }), el("td", { text: bound })]),
+              el("tr", {}, [el("th", {}, mathNodes("ℓ∞ bound")), el("td", {}, mathNodes(bound))]),
               el("tr", {}, [el("th", { text: "Dimensions (n, m)" }), el("td", { text: `${fmtInt(qb.n)}, ${fmtInt(qb.m)}` })]),
               el("tr", {}, [el("th", { text: "Source" }), el("td", { text: sp.source })]),
             ]),
           ]),
           el("table", { class: "kv-table" }, [
             el("tbody", {}, [
-              el("tr", {}, [el("th", { text: "q-barrier ratio ρ₂" }), el("td", { text: fmtNum(qb.rho_2, 3) })]),
-              el("tr", {}, [el("th", { text: "ρ₄" }), el("td", { text: fmtNum(qb.rho_4, 3) })]),
-              el("tr", {}, [el("th", { text: "q-plateau β_q" }), el("td", { text: String(qb.beta_q) })]),
-              el("tr", {}, [el("th", { text: "log₂ E[solutions]" }), el("td", { text: fmtNum(qb.log2_expected_solutions, 1) })]),
-              el("tr", {}, [el("th", { text: "Notes" }), el("td", { text: sp.notes || "—" })]),
+              el("tr", {}, [el("th", {}, mathNodes("q-barrier ratio ρ₂")), el("td", { text: fmtNum(qb.rho_2, 3) })]),
+              el("tr", {}, [el("th", {}, mathNodes("ρ₄")), el("td", { text: fmtNum(qb.rho_4, 3) })]),
+              el("tr", {}, [el("th", {}, mathNodes("q-plateau β_q")), el("td", { text: String(qb.beta_q) })]),
+              el("tr", {}, [el("th", {}, mathNodes("log₂ E[solutions]")), el("td", { text: fmtNum(qb.log2_expected_solutions, 1) })]),
+              el("tr", {}, [el("th", { text: "Notes" }), el("td", {}, mathNodes(sp.notes || "—"))]),
             ]),
           ]),
         ]),
@@ -1395,12 +1472,16 @@
     root.appendChild(bar);
     renderRegimeStrip(bar.querySelector("#solver-regime-strip"), () => renderSolverDossier(solverId));
 
+    const solverCap = el("p", { class: "regime-caption" });
+    renderRegimeCaption(solverCap, regime);
+    root.appendChild(solverCap);
+
     root.appendChild(
       el("div", { class: "dossier-brief-grid" }, [
         el("div", { class: "dossier-prose" }, [
           el("h2", { text: "How this solver works" }),
-          el("p", { text: sMeta.plainBrief }),
-          el("p", { text: sMeta.techNotes }),
+          el("p", {}, mathNodes(sMeta.plainBrief)),
+          el("p", {}, mathNodes(sMeta.techNotes)),
         ]),
         el("div", { class: "dossier-facts" }, [
           el("h2", { class: "facts-title", text: "Solver profile" }),
@@ -1418,11 +1499,11 @@
             ]),
             el("div", { class: "facts-row" }, [
               el("dt", { text: "Memory model" }),
-              el("dd", { text: sMeta.memory }),
+              el("dd", {}, mathNodes(sMeta.memory)),
             ]),
             el("div", { class: "facts-row" }, [
               el("dt", { text: "Basis strategy" }),
-              el("dd", { text: sMeta.basis }),
+              el("dd", {}, mathNodes(sMeta.basis)),
             ]),
             el("div", { class: "facts-row" }, [
               el("dt", { text: "Implementation" }),
@@ -1486,7 +1567,18 @@
             ]),
           ]),
         ]),
-        el("p", { class: "table-footnote", text: `Reference: ${sMeta.citation}.` }),
+        el("p", { class: "table-footnote" }, [
+          "Reference: ",
+          sMeta.citationUrl
+            ? el("a", {
+                href: sMeta.citationUrl,
+                target: "_blank",
+                rel: "noopener",
+                text: sMeta.citation,
+              })
+            : document.createTextNode(sMeta.citation),
+          ".",
+        ]),
       ])
     );
   }
@@ -1536,22 +1628,28 @@
 
     if (!rungs.length) {
       tbody.appendChild(
-        el("tr", {}, [el("td", { colspan: "11", class: "empty-cell", text: "No challenge rungs match the selected filters." })])
+        el("tr", {}, [el("td", { colspan: "12", class: "empty-cell", text: "No challenge rungs match the selected filters." })])
       );
     } else {
       const tracks = ["challenge-q257", "challenge-mldsa-q"].filter((tid) =>
         rungs.some((r) => r.spec.suite === tid)
       );
       const trackInfo = {
-        "challenge-q257": { title: "Track A (q = 257, d = 16, s = 56)", sub: "Fast experimentation and Split-Sieve scaling" },
-        "challenge-mldsa-q": { title: "Track B (q = 8,380,417, d = 16, s = 1,048,576)", sub: "FIPS 204 modulus scaled ladder (s ≈ q/8)" },
+        "challenge-q257": {
+          title: "Track A (q = 257, d = 16, s = 56)",
+          sub: "Compact-modulus ladder for fast solver iteration",
+        },
+        "challenge-mldsa-q": {
+          title: "Track B (q = 8,380,417, d ∈ {32, 64, 128}, s = 1,048,576)",
+          sub: "FIPS 204 modulus and SUF ratio (s ≈ q/8) at scaled ring dimensions",
+        },
       };
 
       for (const tid of tracks) {
         const tm = trackInfo[tid];
         tbody.appendChild(
           el("tr", { class: "group-row" }, [
-            el("td", { colspan: "11" }, [
+            el("td", { colspan: "12" }, [
               el("div", { class: "group-flex" }, [
                 el("div", { class: "group-left" }, [
                   el("strong", { text: tm.title }),
@@ -1564,6 +1662,8 @@
 
         for (const r of rungs.filter((x) => x.spec.suite === tid)) {
           const rec = r.best_record;
+          const ringDim = r.spec.kind && r.spec.kind.ring_dim ? String(r.spec.kind.ring_dim) : "—";
+          const exportCmd = r.export_command.replace(/^msis-bench\s+/, "cargo run --release -p msis-cli -- ");
           const statusCell = r.solved
             ? el("span", { class: "status-cell" }, [el("span", { class: "led-ok", "aria-hidden": "true" }), "Solved"])
             : el("span", { class: "status-cell val-muted" }, [el("span", { class: "led-open", "aria-hidden": "true" }), "Open"]);
@@ -1579,6 +1679,7 @@
           tbody.appendChild(
             el("tr", {}, [
               el("td", {}, [el("strong", { text: r.spec.id })]),
+              el("td", { class: "num", text: ringDim }),
               el("td", { class: "num", text: `${r.qbarrier.n}, ${r.qbarrier.m}` }),
               el("td", { class: "num", text: fmtInt(r.spec.q) }),
               el("td", { class: "num", text: fmtInt(r.qbarrier.s_unified) }),
@@ -1595,7 +1696,7 @@
                     type: "button",
                     class: "action-btn",
                     title: `Copy FPLLL export command for ${r.spec.id}`,
-                    onclick: () => copyText(r.export_command, `Copied export command for ${r.spec.id}`),
+                    onclick: () => copyText(exportCmd, `Copied export command for ${r.spec.id}`),
                   },
                   [svgCopyIcon(), "Copy"]
                 ),

@@ -92,6 +92,21 @@
   box-sizing: border-box;
 }
 
+sub, sup {
+  font-size: 0.72em;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+
+sup {
+  top: -0.45em;
+}
+
+sub {
+  bottom: -0.22em;
+}
+
 html, body {
   margin: 0;
   padding: 0;
@@ -188,6 +203,17 @@ tr[tabindex]:focus-visible {
 
 .pub-domain {
   letter-spacing: 0.01em;
+}
+
+.pub-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pub-sep {
+  color: var(--rule);
+  user-select: none;
 }
 
 .pub-link {
@@ -487,6 +513,17 @@ tr[tabindex]:focus-visible {
 
 .search-input:focus {
   border-color: var(--ink);
+}
+
+.regime-caption {
+  margin: -2px 0 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.regime-caption.is-asymmetric {
+  color: var(--ink-secondary);
 }
 
 .table-meta-bar {
@@ -1406,6 +1443,39 @@ tr[tabindex]:focus-visible {
   max-width: 65ch;
 }
 
+.manual-subnote {
+  margin-top: 16px !important;
+  font-size: 14px !important;
+  color: var(--ink-secondary);
+}
+
+.notation-dl {
+  margin: 16px 0;
+  padding: 14px 18px;
+  background: var(--ground);
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 65ch;
+}
+
+.notation-dl dt {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+
+.notation-dl dd {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
 .manual-table-wrap {
   margin-top: 14px;
 }
@@ -1462,12 +1532,37 @@ tr[tabindex]:focus-visible {
   color: var(--ink-muted);
 }
 
-/* Quiet License-Only Footer */
+/* Quiet Footer */
 .site-footer {
   border-top: 1px solid var(--hairline);
   padding: 18px 0 32px;
   font-size: 12px;
   color: var(--ink-muted);
+}
+
+.site-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 20px;
+}
+
+.footer-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.site-footer a {
+  color: var(--ink-secondary);
+  text-decoration: none;
+}
+
+.site-footer a:hover {
+  color: var(--signal);
+  text-decoration: underline;
 }
 
 /* Toast */

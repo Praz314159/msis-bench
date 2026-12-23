@@ -3,13 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>msis-bench — MSIS∞ Concrete Security</title>
-  <meta name="description" content="Open benchmark tracking the concrete hardness of infinity-norm Module-SIS (MSIS∞) across NIST FIPS 204 ML-DSA, threshold signatures, and lattice-based schemes using competing Rust solvers and 128-bit verified challenges.">
+  <title>msis-bench — MSIS∞ Security Standings</title>
+  <meta name="description" content="Open benchmark tracking concrete attack costs for infinity-norm Module-SIS (MSIS∞) across FIPS 204 ML-DSA, threshold signatures, and lattice schemes, with competing Rust estimators and exact-arithmetic verified challenges.">
   <link rel="canonical" href="https://msis-bench.org/">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="msis-bench">
   <meta property="og:url" content="https://msis-bench.org/">
-  <meta property="og:title" content="msis-bench — MSIS∞ Concrete Security">
-  <meta property="og:description" content="Open benchmark tracking the concrete hardness of infinity-norm Module-SIS (MSIS∞) across NIST FIPS 204 ML-DSA, threshold signatures, and lattice schemes using competing Rust solvers.">
+  <meta property="og:title" content="msis-bench — MSIS∞ Security Standings">
+  <meta property="og:description" content="Open benchmark comparing Rust attack estimators and scaled challenges for infinity-norm Module-SIS (MSIS∞) across FIPS 204 ML-DSA, threshold signatures, and lattice schemes.">
+  <meta property="og:image" content="https://msis-bench.org/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="msis-bench — MSIS∞ security standings for FIPS 204 ML-DSA and lattice schemes">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:creator" content="@PrazRama">
+  <meta name="twitter:title" content="msis-bench — MSIS∞ Security Standings">
+  <meta name="twitter:description" content="Open benchmark comparing Rust attack estimators and scaled challenges for infinity-norm Module-SIS (MSIS∞) across FIPS 204 ML-DSA and lattice schemes.">
+  <meta name="twitter:image" content="https://msis-bench.org/og-card.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -19,7 +30,11 @@
     <div class="masthead-top">
       <div class="container masthead-top-inner">
         <span class="pub-domain">msis-bench.org</span>
-        <a class="pub-link" href="https://github.com/Praz314159/msis-bench" target="_blank" rel="noopener">GitHub</a>
+        <div class="pub-links">
+          <a class="pub-link" href="https://eprint.iacr.org/2026/3399" target="_blank" rel="noopener">Paper (ePrint 2026/3399)</a>
+          <span class="pub-sep" aria-hidden="true">·</span>
+          <a class="pub-link" href="https://github.com/Praz314159/msis-bench" target="_blank" rel="noopener">GitHub</a>
+        </div>
       </div>
     </div>
 
@@ -58,12 +73,12 @@
       <section id="view-standings" class="page-view active" aria-labelledby="standings-heading">
         <div class="page-opener">
           <div class="page-intro">
-            <h1 id="standings-heading">MSIS∞ Concrete Security</h1>
+            <h1 id="standings-heading">MSIS<sub>∞</sub> Security Standings</h1>
             <p class="intro-copy">
-              Infinity-norm Module-SIS (<strong>MSIS∞</strong>) is a core post-quantum hardness assumption underpinning NIST's <strong>FIPS 204 (ML-DSA)</strong> signature standard, threshold signing protocols, and lattice-based commitments and proof systems.
+              <strong>msis-bench</strong> tracks concrete attack costs for infinity-norm Module-SIS (<strong>MSIS<sub>∞</sub></strong>)—the hardness assumption behind <strong>FIPS 204 (ML-DSA)</strong>, threshold lattice signatures, and ℓ<sub>∞</sub> commitments and proof systems.
             </p>
             <p class="intro-copy">
-              This benchmark evaluates open, reproducible Rust attack estimators across registered parameter sets. Values report Core-SVP bit costs: <strong>lower means a stronger attack.</strong> Dashed guides mark 128, 192, and 256 bits; because Core-SVP omits concrete gate and memory overheads, FIPS 204 security categories remain intact. <a href="#guide" class="text-link">Read the guide</a>
+              Every figure below comes directly from runnable Rust estimators in the repository, paired with a <a href="#challenges" class="text-link">scaled challenge ladder</a>. Costs are reported in Core-SVP bits (<strong>lower is a stronger attack</strong>) against NIST's 128-, 192-, and 256-bit guides; FIPS 204 security categories remain intact once concrete gate and memory overheads are counted. <a href="#guide" class="text-link">Read the guide</a>
             </p>
           </div>
 
@@ -78,7 +93,7 @@
                 <dd><span class="led-ok" aria-hidden="true"></span>Categories intact</dd>
               </div>
               <div class="facts-row">
-                <dt>Largest shift vs. spec</dt>
+                <dt>Largest FIPS 204 shift</dt>
                 <dd id="sop-best-shift">Loading…</dd>
               </div>
               <div class="facts-row">
@@ -86,7 +101,7 @@
                 <dd id="sop-schemes">Loading…</dd>
               </div>
               <div class="facts-row">
-                <dt>Registered solvers</dt>
+                <dt>Estimators &amp; challenges</dt>
                 <dd id="sop-solvers">Loading…</dd>
               </div>
             </dl>
@@ -104,6 +119,8 @@
             <input type="search" id="standings-search" class="search-input" placeholder="Filter target or solver…" aria-label="Filter targets or solvers">
           </div>
         </div>
+
+        <p class="regime-caption" id="standings-regime-caption" aria-live="polite"></p>
 
         <div class="table-meta-bar">
           <div class="category-strip" id="category-strip" role="group" aria-label="Scheme category filter"></div>
@@ -124,7 +141,7 @@
                   <th class="col-tier">NIST Tier</th>
                   <th class="num col-best">Best Attack</th>
                   <th class="col-leader">Leading Solver</th>
-                  <th class="num col-delta" title="Change relative to the scheme's published single-vector design estimate (dilithium-rand)">vs. Spec</th>
+                  <th class="num col-delta" title="Change relative to the scheme's published single-vector design estimate (dilithium-rand, zero-D4f)">vs. Spec</th>
                   <th class="col-dial">
                     <div class="dial-head">
                       <span>Core-SVP Scale (bits)</span>
@@ -145,7 +162,7 @@
         </div>
 
         <p class="table-footnote">
-          Select any target row for ranked solver details and lattice parameters, or select a solver ID for its assumptions and full scoreboard.
+          Click any target row for per-solver operating points and lattice parameters, or click a solver ID for its assumptions and full scoreboard.
         </p>
       </section>
 
@@ -157,7 +174,7 @@
             <span class="view-meta" id="schemes-meta">3 scheme families</span>
           </div>
           <p class="intro-copy">
-            Any cryptosystem whose security reduces to MSIS∞ or SIS∞ (standardized signatures, threshold protocols, commitments, or proof systems) can be added via a TOML specification under <code class="code-inline">schemes/</code>. Select a family or target for background, parameters, and head-to-head solver rankings.
+            Any scheme whose security reduces to MSIS<sub>∞</sub> or SIS<sub>∞</sub> (standardized signatures, threshold protocols, commitments, or proof systems) can be added via a TOML specification in <code class="code-inline">schemes/</code>.
           </p>
         </header>
 
@@ -172,7 +189,7 @@
             <span class="view-meta" id="solvers-meta">5 registered estimators</span>
           </div>
           <p class="intro-copy">
-            Registered estimators in <code class="code-inline">msis-estimate</code> are evaluated uniformly across all tracked targets. Solvers added via pull request appear here automatically. Select any solver ID for its assumptions and full scoreboard.
+            Registered estimators in <code class="code-inline">msis-estimate</code> are evaluated across all tracked targets. New solvers submitted by pull request enter Standings and every target view automatically.
           </p>
         </header>
 
@@ -182,6 +199,8 @@
             <span class="meta-inline" id="solvers-regime-note">15 primary targets</span>
           </div>
         </div>
+
+        <p class="regime-caption" id="solvers-regime-caption" aria-live="polite"></p>
 
         <div class="surface-panel">
           <div class="table-scroll">
@@ -213,11 +232,11 @@
       <section id="view-challenges" class="page-view" aria-labelledby="challenges-heading">
         <header class="view-header">
           <div class="view-title-row">
-            <h1 id="challenges-heading">Scaled MSIS∞ Challenges</h1>
+            <h1 id="challenges-heading">Scaled MSIS<sub>∞</sub> Challenges</h1>
             <span class="view-meta" id="challenges-meta">Loading challenges…</span>
           </div>
           <p class="intro-copy">
-            Cost estimators model full-scale attacks; scaled challenges test working implementations on concrete q-barrier instances (ρ₂ &gt; 1.5, ρ₄ &lt; 0.7, β_q ≥ 14). Every record is verified in exact 128-bit arithmetic (H x ≡ 0 mod q, x ≠ 0, ‖x‖∞ ≤ s) by CI against <code class="code-inline">challenges/ladder.toml</code>.
+            Cost estimators model full-scale attacks; scaled challenges test working solvers on concrete q-barrier instances (ρ<sub>2</sub> &gt; 1.5, ρ<sub>4</sub> &lt; 0.7, β<sub>q</sub> ≥ 14; see <a href="#guide" class="text-link">notation in the guide</a>). Every witness is verified by CI in exact 128-bit integer arithmetic (H x ≡ 0 mod q, x ≠ 0, ‖x‖<sub>∞</sub> ≤ s) against <code class="code-inline">challenges/ladder.toml</code>.
           </p>
         </header>
 
@@ -238,20 +257,21 @@
               <thead>
                 <tr>
                   <th>Challenge</th>
-                  <th class="num">n, m</th>
+                  <th class="num" title="Polynomial ring degree d in ℤq[X]/(X^d + 1)">d</th>
+                  <th class="num" title="Parity-check rows n = k·d and columns m = (k+ℓ)·d">n, m</th>
                   <th class="num">q</th>
                   <th class="num">s</th>
-                  <th class="num">ρ₂ / ρ₄</th>
-                  <th class="num">β_q</th>
+                  <th class="num" title="Euclidean and ℓ4 q-barrier ratios: ρ₂ = (s/q)√(m/3), ρ₄ = (s/q)(m/5)^(1/4)">ρ<sub>2</sub> / ρ<sub>4</sub></th>
+                  <th class="num" title="Smallest BKZ blocksize clearing the q-vector plateau (k₁ = 0)">β<sub>q</sub></th>
                   <th>Status</th>
-                  <th class="num">Best ‖x‖∞</th>
+                  <th class="num">Best ‖x‖<sub>∞</sub></th>
                   <th class="num">β</th>
                   <th>Solver &amp; Author</th>
                   <th>Export</th>
                 </tr>
               </thead>
               <tbody id="challenges-tbody">
-                <tr><td colspan="11" class="empty-cell">Loading challenges…</td></tr>
+                <tr><td colspan="12" class="empty-cell">Loading challenges…</td></tr>
               </tbody>
             </table>
           </div>
@@ -260,7 +280,7 @@
         <div class="section-block" id="submissions-archive">
           <div class="section-head">
             <h2>Verified Submissions</h2>
-            <span class="meta-inline">Exact 128-bit CI check</span>
+            <span class="meta-inline">Verified in exact i128 arithmetic by CI</span>
           </div>
           <div class="surface-panel">
             <div class="table-scroll">
@@ -271,7 +291,7 @@
                     <th>Submission</th>
                     <th>Author</th>
                     <th>Solver</th>
-                    <th class="num">‖x‖∞ / s</th>
+                    <th class="num">‖x‖<sub>∞</sub> / s</th>
                     <th class="num">β</th>
                     <th class="num">Wall (s)</th>
                     <th>SHA-256</th>
@@ -295,7 +315,7 @@
             <span class="view-meta">Reference Manual &amp; Contributing</span>
           </div>
           <p class="intro-copy">
-            How to read MSIS∞ security estimates, how attack cost models relate to NIST security categories, and how to submit new schemes, solvers, or challenge records.
+            How to read MSIS<sub>∞</sub> security standings, what each regime and q-barrier metric measures, and how to submit schemes, estimators, or challenge records.
           </p>
         </header>
 
@@ -303,10 +323,10 @@
           <aside class="manual-toc" aria-label="Guide sections">
             <div class="toc-label">Sections</div>
             <ul class="toc-list">
-              <li><button type="button" class="toc-link" data-jump="guide-transition">Why track MSIS∞</button></li>
+              <li><button type="button" class="toc-link" data-jump="guide-transition">Why track MSIS<sub>∞</sub></button></li>
               <li><button type="button" class="toc-link" data-jump="guide-row">Reading a table row</button></li>
               <li><button type="button" class="toc-link" data-jump="guide-coresvp">Core-SVP vs. real cost</button></li>
-              <li><button type="button" class="toc-link" data-jump="guide-msis">The MSIS∞ problem</button></li>
+              <li><button type="button" class="toc-link" data-jump="guide-msis">MSIS<sub>∞</sub> &amp; q-barrier notation</button></li>
               <li><button type="button" class="toc-link" data-jump="guide-regimes">Cost-model regimes</button></li>
               <li><button type="button" class="toc-link" data-jump="guide-contrib">Contributing via PR</button></li>
             </ul>
@@ -314,19 +334,19 @@
 
           <div class="manual-sheet">
             <article class="manual-section" id="guide-transition">
-              <h2>Why track MSIS∞ security</h2>
+              <h2>Why track MSIS<sub>∞</sub> security</h2>
               <p>
-                Infinity-norm Module-SIS (<strong>MSIS∞</strong>) is one of the primary mathematical assumptions behind post-quantum cryptography. It protects NIST's standardized digital signature (<strong>FIPS 204 ML-DSA</strong>, replacing RSA and ECDSA across TLS, software updates, and public-key infrastructure), as well as threshold and masked signature schemes, lattice commitments, and post-quantum proof systems.
+                Infinity-norm Module-SIS (<strong>MSIS<sub>∞</sub></strong>) underpins NIST's standardized post-quantum signature (<strong>FIPS 204 ML-DSA</strong>), threshold and masked signing protocols, lattice commitments, and post-quantum proof systems.
               </p>
               <p>
-                Because infrastructure and protocol specifications commit to concrete parameter sets for years, security margins against MSIS∞ should be tracked openly using reproducible, competing attack estimators rather than static tables frozen at publication time.
+                Standardized parameter sets remain deployed for decades while lattice cryptanalysis moves continuously. Keeping competing attack estimators in one runnable codebase makes it straightforward to compare new attacks against published baselines under explicit, reproducible conventions.
               </p>
             </article>
 
             <article class="manual-section" id="guide-row">
               <h2>Reading a row on the Standings table</h2>
               <p>
-                Each row on the <a href="#standings">Standings</a> page reports the lowest-cost attack found across all registered Rust estimators for a single forgery target. Take <a href="#target/mldsa-87-suf">mldsa-87-suf</a> under the default Classical (Zero-D4f) model:
+                Each row on <a href="#standings">Standings</a> reports the lowest Core-SVP cost across all registered estimators for a single forgery target. Take <a href="#target/mldsa-87-suf">mldsa-87-suf</a> under the default Classical (Zero-D4f) model:
               </p>
 
               <figure class="specimen-box" aria-label="Worked example row for mldsa-87-suf">
@@ -375,45 +395,63 @@
                 </div>
                 <figcaption class="specimen-caption">
                   <dl class="specimen-dl">
-                    <div><dt>Best Attack (247.5 b)</dt><dd>Lowest Core-SVP bit cost among all competing solvers. Lower means a stronger attack.</dd></div>
-                    <div><dt>Leading Solver</dt><dd>Canonical ID of the winning estimator. Select any solver ID for its assumptions and full scoreboard.</dd></div>
-                    <div><dt>vs. Spec (−6.4 b)</dt><dd>Change relative to the published single-vector design estimate (dilithium-rand, 253.9 b), marked in vermilion when a solver improves on the spec baseline.</dd></div>
-                    <div><dt>Core-SVP Scale</dt><dd>Every registered solver plotted on a fixed 88–304 bit axis against NIST's 128, 192, and 256-bit guides.</dd></div>
+                    <div><dt>Best Attack (247.5 b)</dt><dd>Lowest Core-SVP bit cost among all competing solvers. Lower is a stronger attack.</dd></div>
+                    <div><dt>Leading Solver</dt><dd>Canonical ID of the winning estimator in <code class="code-inline">msis-estimate</code>.</dd></div>
+                    <div><dt>vs. Spec (−6.4 b)</dt><dd>Difference from the published single-vector design estimate (<code class="code-inline">dilithium-rand</code>, 253.9 b), shown in vermilion when a solver beats the spec baseline.</dd></div>
+                    <div><dt>Core-SVP Scale</dt><dd>Every registered solver plotted on a fixed 88–304 bit axis against NIST's 128-, 192-, and 256-bit guides.</dd></div>
                   </dl>
                 </figcaption>
               </figure>
+
+              <p class="manual-subnote">
+                <strong>Formulations &amp; bounds.</strong> For ML-DSA existential forgery (EUF-CMA), the primary target uses the <code class="code-inline">[A|I|t]</code> parity-check matrix from the NIST specification; toggling <em>Include [A|I] EUF variants</em> adds the narrower <code class="code-inline">[A|I]</code> formulation without the public-key column <code class="code-inline">t</code>. Standings use the unified infinity bound <code class="code-inline">ζ = max(s<sub>z</sub>, s<sub>r</sub>)</code> (<code class="code-inline">wz = 1.000</code>), matching the Dilithium specification; asymmetric diagonal rescaling is available in the CLI via <code class="code-inline">--asymmetric</code>.
+              </p>
             </article>
 
             <article class="manual-section" id="guide-coresvp">
               <h2>Core-SVP bits vs. real-world attack cost</h2>
               <p>
-                Lattice cryptanalysis summarizes attack hardness using the <strong>Core-SVP exponent</strong>: the base-2 logarithm of the leading lattice-sieving cost for a single BKZ blocksize-β call (0.292 β classically, or 0.265 β with Grover-accelerated quantum sieving).
+                Lattice cryptanalysis summarizes attack hardness using the <strong>Core-SVP exponent</strong>: the base-2 logarithm of the leading lattice-sieving cost for a single BKZ blocksize-β call (0.292β classically, or 0.265β with Grover-accelerated quantum sieving).
               </p>
               <div class="manual-note">
-                <strong>Why FIPS 204 security categories remain intact.</strong> Core-SVP is intentionally conservative in favor of the attacker. It drops polynomial repetitions, concrete logic-gate counts, and RAM-access overheads across exponential memory tables (typically adding 15 to 30+ bits in realistic hardware cost models). A Core-SVP figure slightly below 128, 192, or 256 does <em>not</em> mean the standardized scheme is broken.
+                <strong>Why FIPS 204 security categories remain intact.</strong> Core-SVP is deliberately conservative in favor of the attacker. It omits polynomial repetitions, concrete logic-gate counts, and RAM-access overheads across exponential memory tables (typically adding 15 to 30+ bits in concrete hardware models). A Core-SVP figure slightly below 128, 192, or 256 does <em>not</em> mean the standardized scheme is broken.
               </div>
               <p>
-                A shift below the Spec Baseline shows genuine cryptanalytic tightening: a competing solver reduces the modeled attack cost below what the scheme's original single-vector specification benchmark assumed. Tracking those shifts closely matters for long-term confidence, threshold signing profiles (where larger bounds amplify the gap), and future parameter revisions.
+                A negative <strong>vs. Spec</strong> figure means a solver lowers the modeled Core-SVP cost below the single-vector estimate used during standardization. On FIPS 204 the shift is modest; on high-slack threshold profiles it widens considerably and is worth measuring directly before choosing parameters.
               </p>
             </article>
 
             <article class="manual-section" id="guide-msis">
-              <h2>The MSIS∞ problem and scaled challenges</h2>
+              <h2>MSIS<sub>∞</sub>, q-barrier geometry, and scaled challenges</h2>
               <p>
-                An MSIS∞ instance asks for a nonzero integer vector x with small coordinates (‖x‖∞ ≤ s) satisfying a modular linear system H x ≡ 0 mod q over a polynomial ring such as Z_q[X]/(X^d + 1). Breaking unforgeability in ML-DSA or threshold signatures, or breaking binding in ℓ∞ lattice commitments and folding proofs, reduces directly to finding such a vector.
+                An MSIS<sub>∞</sub> instance asks for a nonzero integer vector x with small coordinates (‖x‖<sub>∞</sub> ≤ s) satisfying H x ≡ 0 mod q over a polynomial ring such as ℤ<sub>q</sub>[X]/(X<sup>d</sup> + 1). Forging ML-DSA or threshold signatures, or breaking binding in ℓ<sub>∞</sub> lattice commitments and folding proofs, reduces directly to finding such a vector.
               </p>
               <p>
-                Standard lattice reduction (BKZ and lattice sieving) minimizes Euclidean length (ℓ₂, a sphere), whereas MSIS∞ bounds the largest single entry (ℓ∞, a hypercube). Single-vector estimators test sieve outputs individually; multi-vector solvers such as Split-Sieve retain structured modular rows and combine several short vectors in a collision tree to cancel large coordinates.
+                Standard lattice reduction (BKZ and sieving) minimizes Euclidean length (ℓ<sub>2</sub>), whereas MSIS<sub>∞</sub> bounds the largest single coordinate (ℓ<sub>∞</sub>). Single-vector estimators test sieve outputs individually; multi-vector solvers such as Split-Sieve retain peeled modular rows (k<sub>1</sub> &gt; 0) and combine short vectors in a collision tree of fan-in L to cancel large coordinates.
               </p>
+              <dl class="notation-dl">
+                <div>
+                  <dt>ρ<sub>2</sub> = (s/q)√(m/3)</dt>
+                  <dd>Euclidean q-barrier ratio. When ρ<sub>2</sub> &gt; 1, the expected ℓ<sub>2</sub> norm of a uniform solution exceeds q, creating a leading q-vector plateau in the Z-shaped Gram-Schmidt profile.</dd>
+                </div>
+                <div>
+                  <dt>ρ<sub>4</sub> = (s/q)(m/5)<sup>1/4</sup></dt>
+                  <dd>Fourth-moment ratio measuring coordinate concentration inside the q-barrier regime; lower values indicate sharper ℓ<sub>2</sub>-to-ℓ<sub>∞</sub> tension.</dd>
+                </div>
+                <div>
+                  <dt>β<sub>q</sub></dt>
+                  <dd>Smallest BKZ blocksize at which the natural Z-shaped profile clears the q-vector plateau completely (k<sub>1</sub> = 0).</dd>
+                </div>
+              </dl>
               <p>
-                Because full-scale estimators rely on geometric heuristics, this benchmark pairs them with the <a href="#challenges">Scaled Challenges</a>: fixed-seed, smaller MSIS∞ instances inside the same q-barrier regime where working implementations submit witness vectors verified in exact 128-bit arithmetic.
+                Because full-scale estimators rely on geometric heuristics, this benchmark pairs them with the <a href="#challenges">Scaled Challenges</a>: fixed-seed, smaller MSIS<sub>∞</sub> instances in the same q-barrier regime where working implementations submit witness vectors verified in exact 128-bit integer arithmetic. For full derivations of the Split-Sieve model and empirical audits, see Ramakrishna (2026), <a href="https://eprint.iacr.org/2026/3399" target="_blank" rel="noopener">Beyond the Randomized-Basis: Split-Sieve Attacks on ML-DSA</a>.
               </p>
             </article>
 
             <article class="manual-section" id="guide-regimes">
               <h2>The five attack cost regimes</h2>
               <p>
-                Switching regimes applies the same modeling convention uniformly across every competing solver, making assumption sensitivity explicit:
+                In the <strong>Classical</strong>, <strong>Physical Slack</strong>, and <strong>Quantum</strong> regimes, every estimator uses the same sieve slope and slack convention. In the two D4f regimes (<strong>ZZQ26 D4f</strong> and <strong>Ducas18 D4f</strong>), dimensions-for-free are credited to the Split-Sieve estimators while <code class="code-inline">le-zgsa</code> and <code class="code-inline">dilithium-rand</code> remain at zero-D4f, keeping <strong>vs. Spec</strong> anchored to the published FIPS 204 specification convention.
               </p>
 
               <div class="table-scroll manual-table-wrap">
@@ -430,38 +468,38 @@
                   <tbody>
                     <tr>
                       <td><strong>Classical</strong></td>
-                      <td>0.292 β</td>
+                      <td>0.292β</td>
                       <td>1.0</td>
                       <td>None</td>
                       <td class="wrap-cell">Zero-D4f baseline matching the Dilithium specification's concrete estimate convention.</td>
                     </tr>
                     <tr>
                       <td><strong>Physical Slack</strong></td>
-                      <td>0.292 β</td>
+                      <td>0.292β</td>
                       <td>√(4/3)</td>
                       <td>None</td>
-                      <td class="wrap-cell">Accounts for the expected norm of lattice sieve outputs on the ball boundary rather than unit-sphere idealization.</td>
+                      <td class="wrap-cell">Applies the √(4/3) sieve-output norm factor over the Gaussian heuristic instead of assuming unit-slack outputs.</td>
                     </tr>
                     <tr>
                       <td><strong>ZZQ26 D4f</strong></td>
-                      <td>0.292 β</td>
+                      <td>0.292β</td>
                       <td>1.0</td>
-                      <td>Cons.</td>
-                      <td class="wrap-cell">Credits BKZ with conservative dimensions-for-free following Zhang–Zhou–Qu (2026).</td>
+                      <td>Cons. (Split-Sieve)</td>
+                      <td class="wrap-cell">Credits Split-Sieve BKZ and sieving with conservative dimensions-for-free following Zhang–Zhou–Qu (2026); single-vector baselines remain at zero-D4f.</td>
                     </tr>
                     <tr>
                       <td><strong>Ducas18 D4f</strong></td>
-                      <td>0.292 β</td>
+                      <td>0.292β</td>
                       <td>1.0</td>
-                      <td>Std.</td>
-                      <td class="wrap-cell">Credits BKZ with standard asymptotic dimensions-for-free (Ducas 2018).</td>
+                      <td>Std. (Split-Sieve)</td>
+                      <td class="wrap-cell">Credits Split-Sieve BKZ and sieving with standard asymptotic dimensions-for-free (Ducas 2018); single-vector baselines remain at zero-D4f.</td>
                     </tr>
                     <tr>
                       <td><strong>Quantum</strong></td>
-                      <td>0.265 β</td>
+                      <td>0.265β</td>
                       <td>1.0</td>
                       <td>None</td>
-                      <td class="wrap-cell">Grover-accelerated quantum lattice sieving (Laarhoven exponent) with zero dimensions-for-free.</td>
+                      <td class="wrap-cell">Grover-accelerated quantum lattice sieving (Laarhoven exponent, classical merge tree) with zero dimensions-for-free.</td>
                     </tr>
                   </tbody>
                 </table>
@@ -471,7 +509,7 @@
             <article class="manual-section" id="guide-contrib">
               <h2>Contributing via pull request</h2>
               <p>
-                All standings and challenge records are generated from the Rust workspace and verified by CI. New schemes, competing estimators, and challenge solutions appear automatically once merged.
+                All standings and challenge records are generated from the Rust workspace and verified by CI. Run commands from the repository root (or run <code class="code-inline">cargo install --path crates/msis-cli</code> to invoke <code class="code-inline">msis-bench</code> directly).
               </p>
 
               <div class="contrib-list">
@@ -482,8 +520,8 @@
                   </div>
                   <p>Add a TOML specification with your ring dimension, modulus, dimensions, and infinity-norm bounds, then regenerate standings across all registered solvers:</p>
                   <div class="cli-box">
-                    <code>msis-bench compare --spec schemes/your-scheme.toml &amp;&amp; msis-bench standings --write</code>
-                    <button type="button" class="action-btn copy-cmd-btn" data-copy="msis-bench compare --spec schemes/your-scheme.toml && msis-bench standings --write">Copy</button>
+                    <code>cargo run --release -p msis-cli -- compare --spec schemes/your-scheme.toml &amp;&amp; cargo run --release -p msis-cli -- standings --write</code>
+                    <button type="button" class="action-btn copy-cmd-btn" data-copy="cargo run --release -p msis-cli -- compare --spec schemes/your-scheme.toml && cargo run --release -p msis-cli -- standings --write">Copy</button>
                   </div>
                 </div>
 
@@ -504,10 +542,10 @@
                     <h3>Submit a Verified Challenge Solution</h3>
                     <code class="code-inline">challenges/submissions/*.json</code>
                   </div>
-                  <p>Export any open rung to FPLLL or JSON, run your solver (Rust, fpylll, G6K, or CUDA), verify the witness locally in exact 128-bit arithmetic, and open a PR:</p>
+                  <p>Export any open rung to FPLLL or JSON, run your solver (Rust, fpylll, G6K, or CUDA), verify the witness locally in exact 128-bit integer arithmetic, and open a PR:</p>
                   <div class="cli-box">
-                    <code>msis-bench export --spec challenges/ladder.toml --id msis-q257-02 --format fplll --out rung2.fplll</code>
-                    <button type="button" class="action-btn copy-cmd-btn" data-copy="msis-bench export --spec challenges/ladder.toml --id msis-q257-02 --format fplll --out rung2.fplll">Copy</button>
+                    <code>cargo run --release -p msis-cli -- export --spec challenges/ladder.toml --id msis-q257-02 --format fplll --out rung2.fplll</code>
+                    <button type="button" class="action-btn copy-cmd-btn" data-copy="cargo run --release -p msis-cli -- export --spec challenges/ladder.toml --id msis-q257-02 --format fplll --out rung2.fplll">Copy</button>
                   </div>
                 </div>
               </div>
@@ -520,8 +558,15 @@
   </main>
 
   <footer class="site-footer" role="contentinfo">
-    <div class="container">
-      <span>MIT / Apache-2.0</span>
+    <div class="container site-footer-inner">
+      <span>msis-bench · Maintained by <a href="https://praz314159.github.io" target="_blank" rel="noopener">Prashanth Ramakrishna</a></span>
+      <span class="footer-links">
+        <a href="https://eprint.iacr.org/2026/3399" target="_blank" rel="noopener">Paper (ePrint 2026/3399)</a>
+        <span class="pub-sep" aria-hidden="true">·</span>
+        <a href="https://github.com/Praz314159/msis-bench" target="_blank" rel="noopener">GitHub</a>
+        <span class="pub-sep" aria-hidden="true">·</span>
+        <span>MIT / Apache-2.0</span>
+      </span>
     </div>
   </footer>
 

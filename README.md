@@ -2,11 +2,12 @@
 
 An open, pure-Rust **benchmark suite, cost estimator, empirical assumption auditor, and scaled challenge ladder** for infinity-norm Module-SIS (`MSIS∞`) and `SIS∞` lattice assumptions — powering **[msis-bench.org](https://msis-bench.org/)**.
 
-`msis-bench` evaluates the concrete hardness of `MSIS∞` and `SIS∞` across any cryptosystem whose security reduces to infinity-norm lattice assumptions — including NIST's standardized **FIPS 204 ML-DSA** digital signature, **Threshold ML-DSA**, historical **Dilithium Round 2** parameter sets, and community-submitted `.toml` specifications (signatures, threshold protocols, commitments, or proof systems). Competing Rust attack estimators are evaluated uniformly across explicit cost-model regimes, alongside a scaled challenge ladder verified in exact 128-bit arithmetic.
+`msis-bench` tracks the concrete hardness of `MSIS∞` and `SIS∞` across cryptosystems whose security reduces to infinity-norm lattice assumptions — including NIST's standardized **FIPS 204 ML-DSA** digital signature, **Threshold ML-DSA**, historical **Dilithium Round 2** parameter sets, and community-submitted `.toml` specifications (signatures, threshold protocols, commitments, or proof systems). Competing Rust attack estimators are evaluated under explicit cost-model regimes alongside a scaled challenge ladder verified in exact 128-bit integer arithmetic.
 
 - **Live Tracker:** [msis-bench.org](https://msis-bench.org/)
-- **Full-Size Standings:** [`STANDINGS.md`](STANDINGS.md) — auto-generated Core-SVP standings across [`schemes/`](schemes/README.md) (classical zero-D4f, physical slack `√(4/3)`, conservative/standard D4f, and quantum `0.265β`)
-- **Scaled Challenge Leaderboard:** [`challenges/LEADERBOARD.md`](challenges/LEADERBOARD.md) ([rules & how to submit](challenges/README.md)) — fixed-seed `q`-barrier instances (`q = 257` and `q = 8,380,417`) verified in exact 128-bit arithmetic by CI
+- **Accompanying Paper:** [Beyond the Randomized-Basis: Split-Sieve Attacks on ML-DSA (ePrint 2026/3399)](https://eprint.iacr.org/2026/3399)
+- **Full-Size Standings:** [`STANDINGS.md`](STANDINGS.md) — auto-generated Core-SVP standings across [`schemes/`](schemes/README.md) (classical zero-D4f, physical slack `√(4/3)`, conservative/standard D4f for Split-Sieve against zero-D4f baselines, and quantum `0.265β`)
+- **Scaled Challenge Leaderboard:** [`challenges/LEADERBOARD.md`](challenges/LEADERBOARD.md) ([rules & how to submit](challenges/README.md)) — fixed-seed `q`-barrier instances (`q = 257` and `q = 8,380,417`) verified in exact 128-bit integer arithmetic by CI
 
 ## Current FIPS 204 ML-DSA Standings (Snapshot)
 
@@ -29,6 +30,8 @@ Requires Rust 1.87+ (pure Rust, no C/C++ dependencies):
 
 ```bash
 cargo test --workspace
+# Optional: install the `msis-bench` binary onto your PATH
+cargo install --path crates/msis-cli
 ```
 
 ### 1. Evaluate Schemes & Compare Competing Solvers
@@ -47,7 +50,7 @@ cargo run --release -p msis-cli -- standings --spec schemes/ --write
 
 ### 2. Scaled Concrete Challenges & External Toolchains
 
-Export any rung from `challenges/ladder.toml` to `.fplll` or JSON for `fpylll`, `G6K`, `flatter`, CUDA, or Rust solvers, and verify witness vectors locally in exact 128-bit arithmetic (`H x ≡ 0 mod q`, `x != 0`, `‖x‖∞ <= s`):
+Export any rung from `challenges/ladder.toml` to `.fplll` or JSON for `fpylll`, `G6K`, `flatter`, CUDA, or Rust solvers, and verify witness vectors locally in exact 128-bit integer arithmetic (`H x ≡ 0 mod q`, `x != 0`, `‖x‖∞ <= s`):
 
 ```bash
 # Export an open challenge rung to FPLLL
@@ -100,8 +103,8 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md) for guidelines and [`AGENTS.md`](AGENTS
 
 The initial Split-Sieve estimators and empirical assumption audits shipped in `msis-bench` originate from:
 
-> **Beyond the Randomized Basis: Split-Sieve Attacks on ML-DSA**
-> Prashanth Ramakrishna (2026)
+> **[Beyond the Randomized-Basis: Split-Sieve Attacks on ML-DSA](https://eprint.iacr.org/2026/3399)**
+> Prashanth Ramakrishna (IACR Cryptology ePrint Archive, Paper 2026/3399, 2026)
 
 To reproduce all tables and empirical audits reported in that paper end-to-end:
 
@@ -123,9 +126,10 @@ cargo run --release -p msis-cli -- audit e2e --id qbar-mod-d16-k5-l4-q257 --beta
 ```bibtex
 @misc{Ramakrishna26,
   author       = {Prashanth Ramakrishna},
-  title        = {Beyond the Randomized Basis: Split-Sieve Attacks on {ML-DSA}},
-  howpublished = {Cryptology ePrint Archive},
+  title        = {Beyond the Randomized-Basis: Split-Sieve Attacks on {ML-DSA}},
+  howpublished = {Cryptology {ePrint} Archive, Paper 2026/3399},
   year         = {2026},
+  url          = {https://eprint.iacr.org/2026/3399},
   note         = {Software: \url{https://github.com/Praz314159/msis-bench}}
 }
 ```
