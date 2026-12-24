@@ -452,9 +452,76 @@ pub struct TorusBallRate {
     pub tau_torus: f64,
 }
 
-/// Precomputed lookup table for [`TorusBallRate`] over `sigma / q in [0.015, 0.295]`.
+/// Shared KKT marginal-slope grid `lambda = d(-lp)/d(-lq)` for Product-BDGL LSH optimization.
+pub const KKT_LAMBDAS: [f64; 16] = [
+    0.0, 0.04, 0.09, 0.16, 0.25, 0.36, 0.50, 0.68, 0.92, 1.25, 1.70, 2.35, 3.30, 4.80, 7.20, 12.0,
+];
+
+fn bessel_cos_rate_table() -> &'static [(f64, f64)] {
+    static IZ_TABLE: OnceLock<Vec<(f64, f64)>> = OnceLock::new();
+    IZ_TABLE.get_or_init(|| {
+        let n_th = 128usize;
+        let cos_t: Vec<f64> = (0..n_th)
+            .map(|i| (PI * (i as f64 + 0.5) / (n_th as f64)).cos())
+            .collect();
+        let n_t = 240usize;
+        let mut out = Vec::with_capacity(n_t + 1);
+        out.push((0.0_f64, 0.0_f64));
+        for i in 0..n_t {
+            let t = 1e-3 * (800.0 / 1e-3_f64).powf((i as f64) / ((n_t - 1) as f64));
+            let mx = t;
+            let (mut m0, mut m1) = (0.0, 0.0);
+            for &ct in &cos_t {
+                let ew = (t * ct - mx).exp();
+                m0 += ew;
+                m1 += ew * ct;
+            }
+            let ln_i0 = (m0 / (n_th as f64)).ln() + mx;
+            let z = m1 / m0;
+            out.push((z, (t * z - ln_i0).max(0.0)));
+        }
+        out
+    })
+}
+
+/// Exact Fubini-corrected `log2` collision-filtering exponent per coordinate for BDGL
+/// spherical-cap LSH on the Torus-to-Sphere submanifold
+/// `Phi_1(T^g) = (S^1)^g / sqrt(g) subset S^{2g - 1}` at cap squared-threshold `u = alpha^2 in [0, 1)`.
+///
+/// For `x, y ~ Unif(T^g)` and `K = (1 - u)^{-g}` random spherical caps on `S^{2g - 1}`,
+/// Fubini's theorem gives
+/// `E_u[Pr_x[u . Phi_1(x) >= alpha]^2] = E_{x,y}[(1 - 2u / (1 + Z))^g]`
+/// where `Z = (1/g) sum_j cos(2 pi (x_j - y_j))` obeys the `g`-dimensional Bessel Cramér rate
+/// `I_cos(z) = sup_{t >= 0} (t z - ln I_0(t))`. Thus the true collision-reduction rate per
+/// coordinate is `lq_fubini(u) = sup_z (ln(1 - 2u/(1+z)) - I_cos(z)) / ln 2 - log2(1 - u)`,
+/// which stays strictly `>= log2(1 - u)` and corrects the deep-`u` overcount of the naive
+/// `2g`-dimensional uniform-sphere proxy.
+pub fn torus_s2g_fubini_lq_per_coord(u: f64) -> f64 {
+    if u <= 0.0 {
+        return 0.0;
+    }
+    if u >= 0.999_999 {
+        return f64::NEG_INFINITY;
+    }
+    let lq_ideal = (1.0 - u).log2();
+    let mut best_true2 = f64::NEG_INFINITY;
+    for &(z, iz) in bessel_cos_rate_table() {
+        let arg = 1.0 - 2.0 * u / (1.0 + z);
+        if arg > 1e-15 {
+            let v = (arg.ln() - iz) / LN_2;
+            if v > best_true2 {
+                best_true2 = v;
+            }
+        }
+    }
+    (best_true2 - lq_ideal).clamp(lq_ideal, 0.0)
+}
+
+/// Precomputed lookup table for [`TorusBallRate`] over `sigma / q in [0.015, 0.295]`,
+/// together with Fubini-corrected `S^{2g - 1}` BDGL KKT curves `[(lq_per_coord, lp_per_coord); 16]`.
 pub struct TorusBallTable {
     entries: Vec<TorusBallRate>,
+    fubini_curves: Vec<[(f64, f64); 16]>,
 }
 
 impl TorusBallTable {
@@ -530,7 +597,60 @@ impl TorusBallTable {
                 tau_torus: scos / sw,
             });
         }
-        Self { entries }
+
+        // Precompute exact Fubini-corrected S^{2g-1} collision exponent lq_fubini(u) once across a
+        // dense grid of u = alpha^2 in [0, 0.996], then solve exact KKT points for every table entry.
+        let n_u = 240usize;
+        let u_lq_grid: Vec<(f64, f64)> = (1..=n_u)
+            .map(|i| {
+                let alpha = 0.04 + 0.956 * (i as f64) / (n_u as f64);
+                let u = alpha * alpha;
+                (u, torus_s2g_fubini_lq_per_coord(u))
+            })
+            .collect();
+
+        let fubini_curves: Vec<[(f64, f64); 16]> = entries
+            .iter()
+            .map(|entry| {
+                let mut by_lam = [(0.0_f64, 0.0_f64); 16];
+                if entry.tau_torus <= 1e-6 {
+                    return by_lam;
+                }
+                let c = 2.0 / (1.0 + entry.tau_torus);
+                let mut pts = Vec::with_capacity(n_u + 1);
+                pts.push((0.0_f64, 0.0_f64));
+                for &(u, lq_fub) in &u_lq_grid {
+                    if c * u >= 0.999_5 {
+                        break;
+                    }
+                    let lp = (((1.0 - c * u) / (1.0 - u)).log2()).min(0.0);
+                    if lq_fub.is_finite() && lp.is_finite() {
+                        pts.push((lq_fub, lp));
+                    }
+                }
+                for (li, &lam) in KKT_LAMBDAS.iter().enumerate() {
+                    if lam <= 0.0 {
+                        continue;
+                    }
+                    let mut best_obj = f64::INFINITY;
+                    let mut best_pt = (0.0, 0.0);
+                    for &(lq, lp) in &pts {
+                        let obj = -lp + lam * lq;
+                        if obj < best_obj {
+                            best_obj = obj;
+                            best_pt = (lq, lp);
+                        }
+                    }
+                    by_lam[li] = best_pt;
+                }
+                by_lam
+            })
+            .collect();
+
+        Self {
+            entries,
+            fubini_curves,
+        }
     }
 
     /// Interpolated lookup of [`TorusBallRate`] at relative RMS `sig_q = sigma / q`.
@@ -546,6 +666,23 @@ impl TorusBallTable {
             c0: a.c0 + frac * (b.c0 - a.c0),
             tau_torus: a.tau_torus + frac * (b.tau_torus - a.tau_torus),
         }
+    }
+
+    /// Interpolated lookup of Fubini-corrected `S^{2g - 1}` BDGL `(lq_per_coord, lp_per_coord)`
+    /// across [`KKT_LAMBDAS`] at relative RMS `sig_q = sigma / q`.
+    #[inline]
+    pub fn fubini_s2g_kkt(&self, sig_q: f64) -> [(f64, f64); 16] {
+        let idx_f = ((sig_q - 0.015) / 0.002).clamp(0.0, (self.fubini_curves.len() - 2) as f64);
+        let idx = idx_f.floor() as usize;
+        let frac = idx_f - (idx as f64);
+        let a = self.fubini_curves[idx];
+        let b = self.fubini_curves[idx + 1];
+        std::array::from_fn(|i| {
+            (
+                a[i].0 + frac * (b[i].0 - a[i].0),
+                a[i].1 + frac * (b[i].1 - a[i].1),
+            )
+        })
     }
 
     /// Exact `log2` probability and induced `S^{2g - 1}` cosine for `g` newly entered torus coordinates.

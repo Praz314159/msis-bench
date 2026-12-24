@@ -737,6 +737,7 @@ impl CoprimeCodeSplitSieveEstimator {
                                     n_req_z2,
                                     log_avail,
                                     &facs[..nf],
+                                    None,
                                     Some((k1, rho_r)),
                                     t_base_min - 8.0,
                                 );
@@ -1002,23 +1003,17 @@ impl CoprimeCodeSplitSieveEstimator {
                                                         } else {
                                                             0.0
                                                         };
-                                                        let (lp_new, tau_t_new) = if j < depth - 1 {
+                                                        let lp_new = if j < depth - 1 {
                                                             if gt[j] == 0 {
-                                                                (0.0, 0.0)
+                                                                0.0
                                                             } else {
-                                                                (
-                                                                    ((gt[j] as f64)
-                                                                        * sc.tr_rate[j]
-                                                                        - 0.5
-                                                                            * (gt[j] as f64)
-                                                                                .log2()
-                                                                        - sc.tr_c0[j])
-                                                                        .min(0.0),
-                                                                    sc.tr_tau[j],
-                                                                )
+                                                                ((gt[j] as f64) * sc.tr_rate[j]
+                                                                    - 0.5 * (gt[j] as f64).log2()
+                                                                    - sc.tr_c0[j])
+                                                                    .min(0.0)
                                                             }
                                                         } else {
-                                                            (-(gt[j] as f64) * c_last, 0.0)
+                                                            -(gt[j] as f64) * c_last
                                                         };
                                                         let log_avail = 2.0 * m_list[j]
                                                             + lp_prev
@@ -1028,14 +1023,10 @@ impl CoprimeCodeSplitSieveEstimator {
                                                             ok_run = false;
                                                             break;
                                                         }
-                                                        let mut facs = [(0usize, 0.0_f64); 3];
+                                                        let mut facs = [(0usize, 0.0_f64); 2];
                                                         let mut nf = 0usize;
                                                         if gp > 0 {
                                                             facs[nf] = (gp, sc.taus_z1[j]);
-                                                            nf += 1;
-                                                        }
-                                                        if j < depth - 1 && gt[j] > 0 {
-                                                            facs[nf] = (2 * gt[j], tau_t_new);
                                                             nf += 1;
                                                         }
                                                         if tau_z2_vals[tidxs[j]] > 0.0 {
@@ -1043,6 +1034,11 @@ impl CoprimeCodeSplitSieveEstimator {
                                                                 (beta_s, tau_z2_vals[tidxs[j]]);
                                                             nf += 1;
                                                         }
+                                                        let tf = if j < depth - 1 && gt[j] > 0 {
+                                                            Some((gt[j], &sc.tr_fubini[j]))
+                                                        } else {
+                                                            None
+                                                        };
                                                         let bl = if j == depth - 1 && gt[j] > 0 {
                                                             Some((gt[j], rho_r))
                                                         } else {
@@ -1053,6 +1049,7 @@ impl CoprimeCodeSplitSieveEstimator {
                                                             m_list[j + 1],
                                                             log_avail,
                                                             &facs[..nf],
+                                                            tf,
                                                             bl,
                                                             t_base_min - 8.0,
                                                         );
