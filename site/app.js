@@ -1808,8 +1808,8 @@
     wireControls();
     try {
       const [stRes, chRes] = await Promise.all([
-        fetch("data/standings.json"),
-        fetch("data/challenges.json"),
+        fetch("data/standings.json", { cache: "no-cache" }),
+        fetch("data/challenges.json", { cache: "no-cache" }),
       ]);
       if (!stRes.ok || !chRes.ok) {
         throw new Error(`HTTP ${stRes.status} / ${chRes.status}`);
