@@ -227,6 +227,12 @@ enum Command {
         /// Optional substring filter on target ID.
         #[arg(long)]
         filter: Option<String>,
+        /// Optional path to an existing `standings.json` whose unchanged `(regime, target, model)` cells are reused.
+        #[arg(long)]
+        merge_from: Option<PathBuf>,
+        /// Optional comma-separated model IDs to force-recompute when `--merge-from` is supplied.
+        #[arg(long)]
+        recompute_models: Option<String>,
         /// Optional path to write Markdown standings (e.g. `STANDINGS.md`).
         #[arg(long)]
         write_md: Option<PathBuf>,
@@ -1217,12 +1223,25 @@ fn main() {
         Command::Standings {
             spec,
             filter,
+            merge_from,
+            recompute_models,
             write_md,
             check_md,
             write_json,
         } => {
             let specs = load_specs("fips204", Some(&spec), filter.as_deref());
-            let export = standings::compute_standings(&specs);
+            let recomp: Vec<&str> = recompute_models
+                .as_deref()
+                .map(|s| {
+                    s.split(',')
+                        .map(str::trim)
+                        .filter(|m| !m.is_empty())
+                        .collect()
+                })
+                .unwrap_or_default();
+            let export =
+                standings::compute_standings_incremental(&specs, merge_from.as_deref(), &recomp)
+                    .unwrap_or_else(|e| die(&e));
             let md = standings::render_standings_markdown(&export);
 
             if let Some(ref path) = write_md {

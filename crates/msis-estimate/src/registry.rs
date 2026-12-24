@@ -1,4 +1,7 @@
+use std::collections::BTreeMap;
+
 use msis_model::{D4fModel, ProblemSpec, RamBudget, SieveSlack};
+use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::baselines::{
@@ -126,16 +129,31 @@ impl EstimatorRegistry {
         self.estimators.iter().map(|e| e.display_name()).collect()
     }
 
-    /// Evaluate every registered estimator on `raw_spec` (applying unified-bound collapse when `!asymmetric`).
-    pub fn evaluate_target(&self, raw_spec: &ProblemSpec) -> ComparisonRow {
+    /// Evaluate every registered estimator on `raw_spec`, optionally reusing precomputed
+    /// `(target_id, model_name)` entries from `cached` (only computing missing entries).
+    pub fn evaluate_target_with_cache(
+        &self,
+        raw_spec: &ProblemSpec,
+        cached: Option<&BTreeMap<(String, String), Option<SecurityEstimate>>>,
+    ) -> ComparisonRow {
         let spec = if self.asymmetric {
             raw_spec.clone()
         } else {
             raw_spec.with_unified_bound()
         };
 
-        let estimates: Vec<Option<SecurityEstimate>> =
-            self.estimators.iter().map(|e| e.estimate(&spec)).collect();
+        let estimates: Vec<Option<SecurityEstimate>> = self
+            .estimators
+            .iter()
+            .map(|e| {
+                if let Some(map) = cached {
+                    if let Some(hit) = map.get(&(spec.id.clone(), e.model_name().to_string())) {
+                        return hit.clone();
+                    }
+                }
+                e.estimate(&spec)
+            })
+            .collect();
 
         let rand_bits = estimates
             .iter()
@@ -168,8 +186,25 @@ impl EstimatorRegistry {
         }
     }
 
-    /// Evaluate every registered estimator across a slice of specs.
+    /// Evaluate every registered estimator on `raw_spec` (applying unified-bound collapse when `!asymmetric`).
+    pub fn evaluate_target(&self, raw_spec: &ProblemSpec) -> ComparisonRow {
+        self.evaluate_target_with_cache(raw_spec, None)
+    }
+
+    /// Evaluate every registered estimator across a slice of specs in parallel (preserving spec order).
     pub fn evaluate_all(&self, specs: &[ProblemSpec]) -> Vec<ComparisonRow> {
-        specs.iter().map(|s| self.evaluate_target(s)).collect()
+        specs.par_iter().map(|s| self.evaluate_target(s)).collect()
+    }
+
+    /// Evaluate across specs in parallel while reusing cached `(target_id, model_name)` entries.
+    pub fn evaluate_all_with_cache(
+        &self,
+        specs: &[ProblemSpec],
+        cached: &BTreeMap<(String, String), Option<SecurityEstimate>>,
+    ) -> Vec<ComparisonRow> {
+        specs
+            .par_iter()
+            .map(|s| self.evaluate_target_with_cache(s, Some(cached)))
+            .collect()
     }
 }

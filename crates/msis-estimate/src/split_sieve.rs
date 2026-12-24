@@ -1,4 +1,5 @@
-use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::OnceLock;
 
 use msis_model::{D4fModel, ProblemSpec, RamBudget, SieveSlack};
 use rayon::prelude::*;
@@ -11,6 +12,104 @@ use crate::geometry::{
     delta_bkz, f_ducas, f_zzq_conservative, iterated_trunc_tri_surv, l1_after_peel,
     p_cap_exact_log2, p_z2_log2, zshape_k1_l1, C_MEM_SIEVE,
 };
+
+const ALL_TAUS: [f64; 15] = [
+    0.06, 0.10, 0.12, 0.14, 0.16, 0.18, 0.20, 0.22, 0.24, 0.26, 0.28, 0.30, 0.32, 0.34, 0.36,
+];
+
+/// Globally cached `log2` survival tables for `r_step in {0.85, 1.00}`.
+fn cached_log_survs() -> &'static ([f64; 4], [f64; 4]) {
+    static SURVS: OnceLock<([f64; 4], [f64; 4])> = OnceLock::new();
+    SURVS.get_or_init(|| {
+        let s85 = iterated_trunc_tri_surv(0.85, 4, 400);
+        let s100 = iterated_trunc_tri_surv(1.00, 4, 400);
+        (
+            [s85[0].log2(), s85[1].log2(), s85[2].log2(), s85[3].log2()],
+            [
+                s100[0].log2(),
+                s100[1].log2(),
+                s100[2].log2(),
+                s100[3].log2(),
+            ],
+        )
+    })
+}
+
+type TauSchedules = (Vec<[usize; 3]>, Vec<[usize; 4]>);
+
+/// Globally cached `(tau_idx)` schedules for depth 3 and depth 4.
+fn cached_tau_schedules() -> &'static TauSchedules {
+    static SCHED: OnceLock<TauSchedules> = OnceLock::new();
+    SCHED.get_or_init(|| {
+        let idx_of = |t: f64| -> usize {
+            ALL_TAUS
+                .iter()
+                .position(|&x| (x - t).abs() < 1e-9)
+                .expect("tau in ALL_TAUS")
+        };
+        let mut tau3 = Vec::new();
+        for &t1 in &[0.16, 0.20, 0.24, 0.28, 0.32, 0.36] {
+            for &t2 in &[0.12, 0.16, 0.20, 0.24, 0.28] {
+                if t2 <= t1 + 1e-9 {
+                    for &t3 in &[0.06, 0.10, 0.14, 0.18, 0.22] {
+                        if t3 <= t2 + 1e-9 {
+                            tau3.push([idx_of(t1), idx_of(t2), idx_of(t3)]);
+                        }
+                    }
+                }
+            }
+        }
+        let mut tau4 = Vec::new();
+        for &t1 in &[0.18, 0.22, 0.26, 0.30, 0.34] {
+            for &t2 in &[0.14, 0.18, 0.22, 0.26] {
+                if t2 <= t1 + 1e-9 {
+                    for &t3 in &[0.10, 0.14, 0.18, 0.22] {
+                        if t3 <= t2 + 1e-9 {
+                            for &t4 in &[0.06, 0.10, 0.14] {
+                                if t4 <= t3 + 1e-9 {
+                                    tau4.push([idx_of(t1), idx_of(t2), idx_of(t3), idx_of(t4)]);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        (tau3, tau4)
+    })
+}
+
+/// Precomputed BDGL spherical-cap `(q2_log, p2_log)` table for one `(tau_idx, beta_s)`.
+#[derive(Clone, Copy)]
+struct GamTable {
+    entries: [(f64, f64); 28],
+    len: usize,
+}
+
+impl GamTable {
+    fn build(tau: f64, beta_ang: usize, passive_only: bool) -> Self {
+        let mut entries = [(0.0_f64, 0.0_f64); 28];
+        let mut len = 1usize;
+        if !passive_only && tau > 1e-6 {
+            let g_max = (0.5 * (1.0 + tau)).sqrt() * 0.995;
+            let bf = beta_ang as f64;
+            for idx in 1..28 {
+                let gam = g_max * (idx as f64) / 28.0;
+                let g2 = gam * gam;
+                let one_m_g2 = 1.0 - g2;
+                let num = 1.0 - 2.0 * g2 / (1.0 + tau);
+                if num <= 0.0 {
+                    continue;
+                }
+                let q2_log = 0.5 * bf * one_m_g2.log2();
+                let p2_log = (0.5 * bf * (num.log2() - one_m_g2.log2())).min(0.0);
+                entries[len] = (q2_log, p2_log);
+                len += 1;
+            }
+        }
+        Self { entries, len }
+    }
+}
 
 /// Optimal Split-Sieve operating point and full Core-SVP cost breakdown.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -32,8 +131,10 @@ pub struct SplitSieveOperatingPoint {
     pub gh_ratio: f64,
 }
 
-/// Exact `log2` runtime of one Split-Sieve merge level (Algorithms 2 & 3).
+/// Exact `log2` runtime of one Split-Sieve merge level (Algorithms 2 & 3),
+/// allocation-free using stack arrays and precomputed BDGL cap tables.
 #[allow(clippy::too_many_arguments)]
+#[inline]
 fn level_bdgl_time_log2(
     log_m_in: f64,
     log_m_out: f64,
@@ -42,10 +143,8 @@ fn level_bdgl_time_log2(
     rho_l: f64,
     r_step: f64,
     log_p_ex: f64,
-    tau: f64,
-    beta_ang: usize,
     log_p_cap: f64,
-    passive_only: bool,
+    gam_table: &GamTable,
     log_rot: f64,
 ) -> f64 {
     let log_p_new = if g_new > 0 {
@@ -59,27 +158,32 @@ fn level_bdgl_time_log2(
         return 1e9;
     }
 
-    let mut b_cands = Vec::with_capacity(16);
+    let mut b_cands = [1usize; 32];
+    let mut b_len = 0usize;
+    let mut push_b = |cand: usize| {
+        if b_len < b_cands.len() && !b_cands[..b_len].contains(&cand) {
+            b_cands[b_len] = cand;
+            b_len += 1;
+        }
+    };
     if g_new == 0 {
-        b_cands.push(1usize);
+        push_b(1);
     } else {
         let max_b = (1.0 / rho_l).floor().max(1.0) as usize;
-        for &cand in &[
+        for cand in [
             1usize,
             max_b,
             ((0.5 / rho_l) as usize).max(1),
             ((0.75 / rho_l) as usize).max(1),
             ((0.25 / rho_l) as usize).max(1),
         ] {
-            if cand <= max_b && !b_cands.contains(&cand) {
-                b_cands.push(cand);
+            if cand <= max_b {
+                push_b(cand);
             }
         }
         let mut cur = 1usize;
         while cur <= max_b {
-            if !b_cands.contains(&cur) {
-                b_cands.push(cur);
-            }
+            push_b(cur);
             cur = ((cur as f64) * 1.5) as usize + 1;
         }
     }
@@ -91,27 +195,10 @@ fn level_bdgl_time_log2(
     };
     let log_phit_ex = (-1.0 - avg_log_psurv).min(0.0);
 
-    let mut gam_cands = Vec::with_capacity(30);
-    gam_cands.push((0.0_f64, 0.0_f64));
-    if !passive_only && tau > 1e-6 {
-        let g_max = (0.5 * (1.0 + tau)).sqrt() * 0.995;
-        let bf = beta_ang as f64;
-        for idx in 1..28 {
-            let gam = g_max * (idx as f64) / 28.0;
-            let q2_log = 0.5 * bf * (1.0 - gam * gam).log2();
-            let num = 1.0 - 2.0 * gam * gam / (1.0 + tau);
-            if num <= 0.0 {
-                continue;
-            }
-            let p2_log = (0.5 * bf * (num.log2() - (1.0 - gam * gam).log2())).min(0.0);
-            gam_cands.push((q2_log, p2_log));
-        }
-    }
-
     let log_lin = log_m_in + log_rot;
     let mut best_t = 1e9_f64;
 
-    for &b in &b_cands {
+    for &b in &b_cands[..b_len] {
         let (log_q1_new, log_p1_new) = if g_new > 0 {
             let hit_1d = 1.0 - 0.5 * (b as f64) * rho_l;
             if hit_1d <= 0.0 {
@@ -125,7 +212,7 @@ fn level_bdgl_time_log2(
             (0.0, 0.0)
         };
 
-        for &(log_q2, log_p2) in &gam_cands {
+        for &(log_q2, log_p2) in &gam_table.entries[..gam_table.len] {
             let mut k_cands = [0usize; 8];
             let mut k_len = 0usize;
             let mut push_k = |k: usize| {
@@ -180,75 +267,54 @@ fn level_bdgl_time_log2(
 }
 
 #[allow(clippy::too_many_arguments)]
+#[inline]
 fn evaluate_tree(
-    spec: &ProblemSpec,
-    use_rescaling: bool,
+    s_z: f64,
+    s_r: f64,
+    q: f64,
+    m_z: usize,
+    m_r2: usize,
+    wz: f64,
+    l1: f64,
     beta: usize,
+    beta_s: usize,
+    gh_ratio: f64,
     k1: usize,
-    taus: &[f64],
+    tau_idxs: &[usize],
     r_step: f64,
-    log_survs: &[f64],
+    log_survs: &[f64; 4],
     slack: f64,
     eta_max: f64,
     ram_cap: f64,
-    passive_only: bool,
-    allow_rot: bool,
+    log_rot_1: f64,
     f_bkz: usize,
     f_sieve: usize,
-    svp_slope: f64,
-    pcap_cache: &BTreeMap<u32, f64>,
+    t_bkz: f64,
+    t_sieve: f64,
+    pcap_arr: &[f64; 15],
+    gam_tables: &[GamTable; 15],
+    cur_cut: f64,
 ) -> Option<SplitSieveOperatingPoint> {
-    let depth = taus.len();
-    let n = spec.n();
-    let m = spec.m();
-    let m_z = spec.a_cols();
-    if k1 >= n {
-        return None;
-    }
-    let m_r2 = n - k1;
+    let depth = tau_idxs.len();
     let m2 = m_z + m_r2;
-    let q = spec.q.as_f64();
-    let wz = if use_rescaling {
-        spec.bound.diagonal_weight()
-    } else {
-        1.0
-    };
-
-    let (k1_rem, l1) = l1_after_peel(n, m, q, k1, beta, wz, m_z);
-    if k1_rem > 0 {
-        return None;
-    }
-    if beta <= f_sieve + 60 {
-        return None;
-    }
-    let beta_s = beta - f_sieve;
-    let gh_ratio = if f_sieve > 0 {
-        ((beta_s as f64) / (beta as f64)).sqrt() * delta_bkz(beta).powi(f_sieve as i32)
-    } else {
-        1.0
-    };
 
     let r0 = slack * l1 * gh_ratio;
     let mut r_list = [0.0_f64; 5];
     r_list[0] = r0;
-    for (i, &tau) in taus.iter().enumerate() {
-        r_list[i + 1] = r_list[i] * (2.0 * (1.0 - tau)).sqrt();
+    for (i, &ti) in tau_idxs.iter().enumerate() {
+        r_list[i + 1] = r_list[i] * (2.0 * (1.0 - ALL_TAUS[ti])).sqrt();
     }
     let r_fin = r_list[depth];
 
     let sig_fin = r_fin / (m2 as f64).sqrt();
-    let lp_z2 = p_z2_log2(
-        sig_fin,
-        spec.bound.bound_z() as f64,
-        m_z,
-        spec.bound.bound_r() as f64,
-        m_r2,
-        wz,
-    );
+    let lp_z2 = p_z2_log2(sig_fin, s_z, m_z, s_r, m_r2, wz);
     if lp_z2 <= -1e8 {
         return None;
     }
     let n_req_log2 = -lp_z2;
+    if n_req_log2 >= cur_cut {
+        return None;
+    }
 
     let m0_log = C_MEM_SIEVE * (beta_s as f64);
     let mut m_list = [0.0_f64; 5];
@@ -259,36 +325,25 @@ fn evaluate_tree(
             let mink_l = (beta_s as f64) * (r_list[l] / (l1 * gh_ratio)).log2();
             cap_l = cap_l.min(m0_log.max(mink_l));
         }
+        if cap_l >= cur_cut {
+            return None;
+        }
         m_list[l] = cap_l;
     }
     m_list[depth] = n_req_log2;
 
-    let ring_dim = spec.ring_dim().unwrap_or(1);
-    let log_rot_1 = if allow_rot && ring_dim > 1 && k1 == ring_dim {
-        (ring_dim as f64).log2()
-    } else {
-        0.0
-    };
-
     let mut log_pcaps = [0.0_f64; 4];
-    for (i, &tau) in taus.iter().enumerate() {
-        let key = (tau * 1000.0).round() as u32;
-        log_pcaps[i] = *pcap_cache.get(&key)?;
-    }
-
-    let s_r = spec.bound.bound_r() as f64;
     let mut rhos = [0.0_f64; 4];
-    for (j, slot) in rhos.iter_mut().enumerate().take(depth) {
-        *slot = s_r * r_step.powi((depth - 1 - j) as i32) / q;
-    }
-
     let mut b_rhs = [0.0_f64; 4];
     let mut c_cost = [0.0_f64; 4];
     for j in 0..depth {
+        log_pcaps[j] = pcap_arr[tau_idxs[j]];
+        rhos[j] = s_r * r_step.powi((depth - 1 - j) as i32) / q;
         let rot_j = if j == 0 { log_rot_1 } else { 0.0 };
         b_rhs[j] = 2.0 * m_list[j] + rot_j + log_pcaps[j] - m_list[j + 1] - 0.05;
         c_cost[j] = -(2.0 * rhos[j]).log2();
     }
+
     let mut g_max = [0.0_f64; 4];
     for j in 0..depth {
         let mut used = 0.0;
@@ -339,7 +394,7 @@ fn evaluate_tree(
         for i in 0..j {
             log_pex += (g[i] as f64) * log_survs[j - i - 1];
         }
-        t_levels[j] = level_bdgl_time_log2(
+        let tj = level_bdgl_time_log2(
             m_list[j],
             m_list[j + 1],
             g[j],
@@ -347,20 +402,16 @@ fn evaluate_tree(
             rhos[j],
             r_step,
             log_pex,
-            taus[j],
-            beta_s,
             log_pcaps[j],
-            passive_only,
+            &gam_tables[tau_idxs[j]],
             rot_j,
         );
-        if t_levels[j] >= 1e8 {
+        if tj >= 1e8 || tj >= cur_cut + 0.05 {
             return None;
         }
+        t_levels[j] = tj;
         g_prev += g[j];
     }
-
-    let t_bkz = svp_slope * ((beta - f_bkz) as f64);
-    let t_sieve = svp_slope * (beta_s as f64);
 
     let t_tree_max = t_levels[..depth]
         .iter()
@@ -382,6 +433,10 @@ fn evaluate_tree(
             .log2()
     };
 
+    if t_tot >= cur_cut {
+        return None;
+    }
+
     let ram_used = m_list[..=depth].iter().copied().fold(0.0_f64, f64::max);
 
     Some(SplitSieveOperatingPoint {
@@ -397,7 +452,7 @@ fn evaluate_tree(
         k1,
         depth,
         r_step,
-        taus: taus.to_vec(),
+        taus: tau_idxs.iter().map(|&i| ALL_TAUS[i]).collect(),
         g_sched: g[..depth].to_vec(),
         gh_ratio,
     })
@@ -435,7 +490,8 @@ impl Default for SplitSieveEstimator {
 }
 
 impl SplitSieveEstimator {
-    /// Run full step-1 parallel optimization over `beta` and return the optimal operating point.
+    /// Run full step-1 parallel optimization over `beta` with exact branch-and-bound pruning
+    /// (`AtomicU64` shared cutoff across threads) and return the optimal operating point.
     pub fn optimize(&self, spec: &ProblemSpec) -> Option<SplitSieveOperatingPoint> {
         let le = LatticeEstimatorModel::new(self.slack, self.use_rescaling)
             .with_metric(self.metric)
@@ -466,49 +522,14 @@ impl SplitSieveEstimator {
             RamBudget::Unbounded => (1e9, vec![C_MEM_SIEVE, 0.220, 0.230, 0.238, 0.250]),
         };
 
-        let surv_085: Vec<f64> = iterated_trunc_tri_surv(0.85, 4, 400)
-            .into_iter()
-            .map(f64::log2)
-            .collect();
-        let surv_100: Vec<f64> = iterated_trunc_tri_surv(1.00, 4, 400)
-            .into_iter()
-            .map(f64::log2)
-            .collect();
+        let (surv_085, surv_100) = cached_log_survs();
+        let (tau3_list, tau4_list) = cached_tau_schedules();
 
-        let mut tau3_list = Vec::new();
-        for &t1 in &[0.16, 0.20, 0.24, 0.28, 0.32, 0.36] {
-            for &t2 in &[0.12, 0.16, 0.20, 0.24, 0.28] {
-                if t2 <= t1 + 1e-9 {
-                    for &t3 in &[0.06, 0.10, 0.14, 0.18, 0.22] {
-                        if t3 <= t2 + 1e-9 {
-                            tau3_list.push([t1, t2, t3]);
-                        }
-                    }
-                }
-            }
-        }
-        let mut tau4_list = Vec::new();
-        for &t1 in &[0.18, 0.22, 0.26, 0.30, 0.34] {
-            for &t2 in &[0.14, 0.18, 0.22, 0.26] {
-                if t2 <= t1 + 1e-9 {
-                    for &t3 in &[0.10, 0.14, 0.18, 0.22] {
-                        if t3 <= t2 + 1e-9 {
-                            for &t4 in &[0.06, 0.10, 0.14] {
-                                if t4 <= t3 + 1e-9 {
-                                    tau4_list.push([t1, t2, t3, t4]);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        let all_taus: [f64; 15] = [
-            0.06, 0.10, 0.12, 0.14, 0.16, 0.18, 0.20, 0.22, 0.24, 0.26, 0.28, 0.30, 0.32, 0.34,
-            0.36,
-        ];
         let q = spec.q.as_f64();
+        let s_z = spec.bound.bound_z() as f64;
+        let s_r = spec.bound.bound_r() as f64;
+        let n = spec.n();
+        let m = spec.m();
         let m_z = spec.a_cols();
         let wz = if self.use_rescaling {
             spec.bound.diagonal_weight()
@@ -517,6 +538,11 @@ impl SplitSieveEstimator {
         };
         let slack = self.slack.factor();
         let ring_dim = spec.ring_dim().unwrap_or(1);
+        let logq = q.log2();
+        let vol_logq = n as f64 + (m_z as f64) * wz.log2() / logq;
+
+        // Shared cross-thread branch-and-bound cutoff (monotonically decreasing upper bound).
+        let global_cut = AtomicU64::new(f64::INFINITY.to_bits());
 
         (beta_lo..=beta_hi)
             .into_par_iter()
@@ -539,18 +565,34 @@ impl SplitSieveEstimator {
                     }
                 };
 
-                let logq = q.log2();
-                let vol_logq = spec.n() as f64 + (m_z as f64) * wz.log2() / logq;
-                let (k1_nat, _) = zshape_k1_l1(spec.m(), q, vol_logq, beta);
-                let k1_max = (k1_nat + 120).min(spec.n().saturating_sub(50));
-                let mut k1_cands: Vec<usize> = (k1_nat..=k1_max).step_by(4).collect();
+                let t_bkz = svp_slope * ((beta - f_bkz) as f64);
+                let mut cur_cut = f64::from_bits(global_cut.load(Ordering::Relaxed));
+                if t_bkz >= cur_cut {
+                    return None;
+                }
+
+                let (k1_nat, _) = zshape_k1_l1(m, q, vol_logq, beta);
+                let k1_max = (k1_nat + 120).min(n.saturating_sub(50));
+                let mut k1_cands: Vec<(usize, f64)> = Vec::new();
+                let mut k1_raw: Vec<usize> = (k1_nat..=k1_max).step_by(4).collect();
                 if self.allow_rotations
                     && ring_dim > 1
                     && k1_nat <= ring_dim
-                    && ring_dim < spec.n()
-                    && !k1_cands.contains(&ring_dim)
+                    && ring_dim < n
+                    && !k1_raw.contains(&ring_dim)
                 {
-                    k1_cands.push(ring_dim);
+                    k1_raw.push(ring_dim);
+                }
+                for k1 in k1_raw {
+                    if k1 < n {
+                        let (k1_rem, l1) = l1_after_peel(n, m, q, k1, beta, wz, m_z);
+                        if k1_rem == 0 {
+                            k1_cands.push((k1, l1));
+                        }
+                    }
+                }
+                if k1_cands.is_empty() {
+                    return None;
                 }
 
                 let mut best: Option<SplitSieveOperatingPoint> = None;
@@ -560,20 +602,52 @@ impl SplitSieveEstimator {
                         continue;
                     }
                     let beta_s = beta - f_sieve;
-                    let mut pcap_cache = BTreeMap::new();
-                    for &tau in &all_taus {
-                        let key = (tau * 1000.0).round() as u32;
-                        pcap_cache.insert(key, p_cap_exact_log2(tau, beta_s));
+                    let t_sieve = svp_slope * (beta_s as f64);
+                    let t_base_min = if f_bkz == 0 && f_sieve == 0 {
+                        t_bkz
+                    } else {
+                        let mx = t_bkz.max(t_sieve);
+                        mx + (2.0_f64.powf(t_bkz - mx) + 2.0_f64.powf(t_sieve - mx)).log2()
+                    };
+                    cur_cut = cur_cut.min(f64::from_bits(global_cut.load(Ordering::Relaxed)));
+                    if t_base_min >= cur_cut {
+                        continue;
                     }
 
-                    for &eta_max in &eta_cands {
-                        for &k1 in &k1_cands {
-                            for &(r_step, log_survs) in &[(0.85, &surv_085), (1.00, &surv_100)] {
-                                for taus in &tau3_list {
+                    let gh_ratio = if f_sieve > 0 {
+                        ((beta_s as f64) / (beta as f64)).sqrt()
+                            * delta_bkz(beta).powi(f_sieve as i32)
+                    } else {
+                        1.0
+                    };
+
+                    let pcap_arr: [f64; 15] =
+                        std::array::from_fn(|i| p_cap_exact_log2(ALL_TAUS[i], beta_s));
+                    let gam_tables: [GamTable; 15] = std::array::from_fn(|i| {
+                        GamTable::build(ALL_TAUS[i], beta_s, self.passive_only)
+                    });
+
+                    for &(k1, l1) in &k1_cands {
+                        let m_r2 = n - k1;
+                        let log_rot_1 = if self.allow_rotations && ring_dim > 1 && k1 == ring_dim {
+                            (ring_dim as f64).log2()
+                        } else {
+                            0.0
+                        };
+                        for &(r_step, log_survs) in &[(0.85_f64, surv_085), (1.00_f64, surv_100)] {
+                            for &eta_max in &eta_cands {
+                                for taus in tau3_list {
                                     if let Some(res) = evaluate_tree(
-                                        spec,
-                                        self.use_rescaling,
+                                        s_z,
+                                        s_r,
+                                        q,
+                                        m_z,
+                                        m_r2,
+                                        wz,
+                                        l1,
                                         beta,
+                                        beta_s,
+                                        gh_ratio,
                                         k1,
                                         taus,
                                         r_step,
@@ -581,23 +655,42 @@ impl SplitSieveEstimator {
                                         slack,
                                         eta_max,
                                         ram_cap,
-                                        self.passive_only,
-                                        self.allow_rotations,
+                                        log_rot_1,
                                         f_bkz,
                                         f_sieve,
-                                        svp_slope,
-                                        &pcap_cache,
+                                        t_bkz,
+                                        t_sieve,
+                                        &pcap_arr,
+                                        &gam_tables,
+                                        cur_cut,
                                     ) {
-                                        if best.as_ref().is_none_or(|b| res.t_tot < b.t_tot) {
-                                            best = Some(res);
-                                        }
+                                        cur_cut = res.t_tot;
+                                        let _ = global_cut.fetch_update(
+                                            Ordering::Relaxed,
+                                            Ordering::Relaxed,
+                                            |old| {
+                                                if res.t_tot < f64::from_bits(old) {
+                                                    Some(res.t_tot.to_bits())
+                                                } else {
+                                                    None
+                                                }
+                                            },
+                                        );
+                                        best = Some(res);
                                     }
                                 }
-                                for taus in &tau4_list {
+                                for taus in tau4_list {
                                     if let Some(res) = evaluate_tree(
-                                        spec,
-                                        self.use_rescaling,
+                                        s_z,
+                                        s_r,
+                                        q,
+                                        m_z,
+                                        m_r2,
+                                        wz,
+                                        l1,
                                         beta,
+                                        beta_s,
+                                        gh_ratio,
                                         k1,
                                         taus,
                                         r_step,
@@ -605,16 +698,28 @@ impl SplitSieveEstimator {
                                         slack,
                                         eta_max,
                                         ram_cap,
-                                        self.passive_only,
-                                        self.allow_rotations,
+                                        log_rot_1,
                                         f_bkz,
                                         f_sieve,
-                                        svp_slope,
-                                        &pcap_cache,
+                                        t_bkz,
+                                        t_sieve,
+                                        &pcap_arr,
+                                        &gam_tables,
+                                        cur_cut,
                                     ) {
-                                        if best.as_ref().is_none_or(|b| res.t_tot < b.t_tot) {
-                                            best = Some(res);
-                                        }
+                                        cur_cut = res.t_tot;
+                                        let _ = global_cut.fetch_update(
+                                            Ordering::Relaxed,
+                                            Ordering::Relaxed,
+                                            |old| {
+                                                if res.t_tot < f64::from_bits(old) {
+                                                    Some(res.t_tot.to_bits())
+                                                } else {
+                                                    None
+                                                }
+                                            },
+                                        );
+                                        best = Some(res);
                                     }
                                 }
                             }
@@ -623,7 +728,15 @@ impl SplitSieveEstimator {
                 }
                 best
             })
-            .reduce_with(|a, b| if a.t_tot <= b.t_tot { a } else { b })
+            .reduce_with(|a, b| {
+                if a.t_tot < b.t_tot - 1e-12
+                    || ((a.t_tot - b.t_tot).abs() <= 1e-12 && a.beta < b.beta)
+                {
+                    a
+                } else {
+                    b
+                }
+            })
     }
 }
 
