@@ -18,8 +18,8 @@ pub use coprime_code::{
 pub use geometry::{
     delta_0, delta_bkz, exact_sphere_box_rate, f_ducas, f_zzq_conservative,
     iterated_trunc_tri_surv, l1_after_peel, p_cap_exact, p_cap_exact_log2, p_cap_fast_log2, p_ok,
-    p_z2_log2, theoretical_zshape_log2_profile, zshape_k1_l1, TorusBallRate, TorusBallTable,
-    C_MEM_SIEVE, C_SVP_CLASSICAL, C_SVP_QUANTUM,
+    p_z2_log2, theoretical_zshape_log2_profile, torus_s2g_fubini_lq_per_coord, zshape_k1_l1,
+    TorusBallRate, TorusBallTable, C_MEM_SIEVE, C_SVP_CLASSICAL, C_SVP_QUANTUM, KKT_LAMBDAS,
 };
 pub use qbarrier::{analyze_qbarrier, QBarrierReport};
 pub use registry::{ComparisonRow, EstimatorRegistry};
@@ -218,13 +218,13 @@ mod tests {
             d4f: D4fModel::None,
             metric: CostMetric::ClassicalCoreSvp,
             use_rescaling: false,
-            beta_range: Some((818, 830)),
+            beta_range: Some((826, 838)),
         }
         .optimize(&suf87)
         .expect("Spherical Exp feasible on ML-DSA-87 SUF");
         assert!(
-            sph_exp.t_tot < 242.5 && sph_exp.t_tot > 240.0,
-            "ML-DSA-87 SUF Spherical Exp: {}",
+            sph_exp.t_tot < 245.0 && sph_exp.t_tot > 242.5,
+            "ML-DSA-87 SUF Spherical Exp (Fubini-corrected): {}",
             sph_exp.t_tot
         );
 
@@ -234,13 +234,13 @@ mod tests {
             d4f: D4fModel::StandardDucas18,
             metric: CostMetric::ClassicalCoreSvp,
             use_rescaling: false,
-            beta_range: Some((845, 860)),
+            beta_range: Some((850, 865)),
         }
         .optimize(&suf87)
         .expect("Spherical StdD4f feasible on ML-DSA-87 SUF");
         assert!(
-            sph_d4f.t_tot < 233.5 && sph_d4f.t_tot > 230.0,
-            "ML-DSA-87 SUF Spherical StdD4f: {}",
+            sph_d4f.t_tot < 234.5 && sph_d4f.t_tot > 231.5,
+            "ML-DSA-87 SUF Spherical StdD4f (Fubini-corrected): {}",
             sph_d4f.t_tot
         );
 
@@ -256,15 +256,52 @@ mod tests {
             d4f: D4fModel::None,
             metric: CostMetric::ClassicalCoreSvp,
             use_rescaling: false,
-            beta_range: Some((702, 714)),
+            beta_range: Some((702, 718)),
         }
         .optimize(&t87_q4)
         .expect("Spherical Strict feasible on Thresh-87 q/4");
         assert!(
-            sph_q4.t_tot < 208.5 && sph_q4.t_tot > 205.5,
-            "Thresh-87 q/4 Spherical Strict: {}",
+            sph_q4.t_tot < 209.5 && sph_q4.t_tot > 206.0,
+            "Thresh-87 q/4 Spherical Strict (Fubini-corrected): {}",
             sph_q4.t_tot
         );
+    }
+
+    #[test]
+    fn torus_s2g_fubini_collision_invariants() {
+        // Small-u regime: Fubini collision exponent agrees with naive log2(1 - u) to < 1e-3.
+        let u_small = 0.09_f64; // alpha = 0.30
+        let lq_small = torus_s2g_fubini_lq_per_coord(u_small);
+        assert!(
+            (lq_small - (1.0 - u_small).log2()).abs() < 1e-3,
+            "small-u mismatch: {lq_small} vs {}",
+            (1.0 - u_small).log2()
+        );
+
+        // Deep-u regime: Fubini collision exponent is strictly above (less negative than)
+        // naive log2(1 - u) because Phi_1(T^g) is a g-dimensional submanifold of S^{2g - 1}.
+        let u_85 = 0.85_f64 * 0.85;
+        let gap_85 = torus_s2g_fubini_lq_per_coord(u_85) - (1.0 - u_85).log2();
+        assert!(
+            (gap_85 - 0.194).abs() < 0.01,
+            "alpha=0.85 Fubini gap={gap_85:.4}"
+        );
+
+        let u_91 = 0.91_f64 * 0.91;
+        let gap_91 = torus_s2g_fubini_lq_per_coord(u_91) - (1.0 - u_91).log2();
+        assert!(
+            (gap_91 - 0.429).abs() < 0.01,
+            "alpha=0.91 Fubini gap={gap_91:.4}"
+        );
+
+        // Monotonicity: lq_fubini(u) >= log2(1 - u) and decreasing in u.
+        let mut prev = 0.0_f64;
+        for i in 1..20 {
+            let u = 0.045 * (i as f64);
+            let lq = torus_s2g_fubini_lq_per_coord(u);
+            assert!(lq >= (1.0 - u).log2() - 1e-9 && lq <= prev + 1e-9);
+            prev = lq;
+        }
     }
 
     #[test]

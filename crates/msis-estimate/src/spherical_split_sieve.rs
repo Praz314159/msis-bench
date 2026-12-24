@@ -10,7 +10,7 @@ use crate::baselines::{
 };
 use crate::geometry::{
     delta_0, exact_sphere_box_rate, f_ducas, f_zzq_conservative, l1_after_peel, p_cap_fast_log2,
-    p_z2_log2, zshape_k1_l1, TorusBallTable, C_MEM_SIEVE,
+    p_z2_log2, zshape_k1_l1, TorusBallTable, C_MEM_SIEVE, KKT_LAMBDAS,
 };
 
 /// Optimal operating point for Staggered Spherical Zone-1 Split-Sieve.
@@ -47,7 +47,7 @@ pub(crate) struct Z1Schedule {
     pub(crate) c_prev: [f64; 9],
     pub(crate) tr_rate: [f64; 9],
     pub(crate) tr_c0: [f64; 9],
-    pub(crate) tr_tau: [f64; 9],
+    pub(crate) tr_fubini: [[(f64, f64); 16]; 9],
 }
 
 pub(crate) fn precompute_z1_schedules(
@@ -78,7 +78,7 @@ pub(crate) fn precompute_z1_schedules(
                     let mut c_prev = [0.0_f64; 9];
                     let mut tr_rate = [0.0_f64; 9];
                     let mut tr_c0 = [0.0_f64; 9];
-                    let mut tr_tau = [0.0_f64; 9];
+                    let mut tr_fubini = [[(0.0_f64, 0.0_f64); 16]; 9];
                     let mut ok = true;
                     for j in 0..depth {
                         let frac = ((depth - 1 - j) as f64) / ((depth - 1) as f64);
@@ -98,7 +98,7 @@ pub(crate) fn precompute_z1_schedules(
                             c_new[j] = (-tr.rate).max(0.05);
                             tr_rate[j] = tr.rate;
                             tr_c0[j] = tr.c0;
-                            tr_tau[j] = tr.tau_torus;
+                            tr_fubini[j] = torus_tab.fubini_s2g_kkt(sigs[j]);
                         } else {
                             c_new[j] = c_last;
                         }
@@ -114,7 +114,7 @@ pub(crate) fn precompute_z1_schedules(
                             c_prev,
                             tr_rate,
                             tr_c0,
-                            tr_tau,
+                            tr_fubini,
                         });
                     }
                 }
@@ -125,13 +125,19 @@ pub(crate) fn precompute_z1_schedules(
 }
 
 /// Closed-form KKT 3-factor Product-BDGL LSH runtime across
-/// `(S^{G_{l-1}-1}, S^{2g_l-1}, S^{beta_s-1})` plus optional shifted `B`-bin final-level box.
+/// `(S^{G_{l-1}-1}, Phi_1(T^{g_l}) subset S^{2g_l-1}, S^{beta_s-1})` plus optional shifted `B`-bin
+/// final-level box.
+///
+/// Full-dimensional spherical factors (`S^{G_{l-1}-1}` and `S^{beta_s-1}`) use exact spherical
+/// cap BDGL, while the `g_l`-dimensional torus submanifold `Phi_1(T^{g_l}) subset S^{2g_l-1}` uses
+/// the exact Fubini-corrected collision exponent `torus_s2g_fubini_lq_per_coord`.
 #[inline]
 pub(crate) fn kkt_product_bdgl_time_log2(
     log_m_in: f64,
     log_m_out: f64,
     log_avail: f64,
     factors: &[(usize, f64)],
+    torus_factor: Option<(usize, &[(f64, f64); 16])>,
     box_last: Option<(usize, f64)>,
     skip_below: f64,
 ) -> f64 {
@@ -168,10 +174,6 @@ pub(crate) fn kkt_product_bdgl_time_log2(
         }
     }
 
-    const LAMBDAS: [f64; 16] = [
-        0.0, 0.04, 0.09, 0.16, 0.25, 0.36, 0.50, 0.68, 0.92, 1.25, 1.70, 2.35, 3.30, 4.80, 7.20,
-        12.0,
-    ];
     let mut best_t = 1e9_f64;
 
     for &b_val in &b_cands[..b_len] {
@@ -190,7 +192,7 @@ pub(crate) fn kkt_product_bdgl_time_log2(
             (0.0, 0.0)
         };
 
-        for &lam in &LAMBDAS {
+        for (li, &lam) in KKT_LAMBDAS.iter().enumerate() {
             let (mut lq_sum, mut lp_sum) = (lq_box, lp_box);
             if lam > 0.0 {
                 for &(dim, tau) in factors {
@@ -208,6 +210,13 @@ pub(crate) fn kkt_product_bdgl_time_log2(
                     let df = dim as f64;
                     lq_sum += 0.5 * df * one_m_u.ln() / LN_2;
                     lp_sum += (0.5 * df * (one_m_cu.ln() - one_m_u.ln()) / LN_2).min(0.0);
+                }
+                if let Some((g_torus, curve)) = torus_factor {
+                    if g_torus > 0 {
+                        let (lq_t, lp_t) = curve[li];
+                        lq_sum += (g_torus as f64) * lq_t;
+                        lp_sum += (g_torus as f64) * lp_t;
+                    }
                 }
             }
             let lcoll = log_npair + lq_sum;
@@ -643,23 +652,17 @@ impl SphericalSplitSieveEstimator {
                                                         } else {
                                                             0.0
                                                         };
-                                                        let (lp_new, tau_t_new) = if j < depth - 1 {
+                                                        let lp_new = if j < depth - 1 {
                                                             if gt[j] == 0 {
-                                                                (0.0, 0.0)
+                                                                0.0
                                                             } else {
-                                                                (
-                                                                    ((gt[j] as f64)
-                                                                        * sc.tr_rate[j]
-                                                                        - 0.5
-                                                                            * (gt[j] as f64)
-                                                                                .log2()
-                                                                        - sc.tr_c0[j])
-                                                                        .min(0.0),
-                                                                    sc.tr_tau[j],
-                                                                )
+                                                                ((gt[j] as f64) * sc.tr_rate[j]
+                                                                    - 0.5 * (gt[j] as f64).log2()
+                                                                    - sc.tr_c0[j])
+                                                                    .min(0.0)
                                                             }
                                                         } else {
-                                                            (-(gt[j] as f64) * c_last, 0.0)
+                                                            -(gt[j] as f64) * c_last
                                                         };
                                                         let log_avail = 2.0 * m_list[j]
                                                             + lp_prev
@@ -669,14 +672,10 @@ impl SphericalSplitSieveEstimator {
                                                             ok_run = false;
                                                             break;
                                                         }
-                                                        let mut facs = [(0usize, 0.0_f64); 3];
+                                                        let mut facs = [(0usize, 0.0_f64); 2];
                                                         let mut nf = 0usize;
                                                         if gp > 0 {
                                                             facs[nf] = (gp, sc.taus_z1[j]);
-                                                            nf += 1;
-                                                        }
-                                                        if j < depth - 1 && gt[j] > 0 {
-                                                            facs[nf] = (2 * gt[j], tau_t_new);
                                                             nf += 1;
                                                         }
                                                         if tau_z2_vals[tidxs[j]] > 0.0 {
@@ -684,6 +683,11 @@ impl SphericalSplitSieveEstimator {
                                                                 (beta_s, tau_z2_vals[tidxs[j]]);
                                                             nf += 1;
                                                         }
+                                                        let tf = if j < depth - 1 && gt[j] > 0 {
+                                                            Some((gt[j], &sc.tr_fubini[j]))
+                                                        } else {
+                                                            None
+                                                        };
                                                         let bl = if j == depth - 1 && gt[j] > 0 {
                                                             Some((gt[j], rho_r))
                                                         } else {
@@ -694,6 +698,7 @@ impl SphericalSplitSieveEstimator {
                                                             m_list[j + 1],
                                                             log_avail,
                                                             &facs[..nf],
+                                                            tf,
                                                             bl,
                                                             t_base_min - 8.0,
                                                         );
