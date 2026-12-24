@@ -9,11 +9,12 @@ use crate::baselines::{
     CostEstimator, CostMetric, DilithiumRandomizedModel, LatticeEstimatorModel, SecurityEstimate,
 };
 use crate::geometry::{
-    delta_0, f_ducas, f_zzq_conservative, l1_after_peel, p_cap_fast_log2, p_z2_log2, zshape_k1_l1,
-    TorusBallTable, C_MEM_SIEVE,
+    delta_0, f_ducas, f_zzq_conservative, l1_after_peel, p_cap_fast_log2, p_z2_log2,
+    quenched_torus_kkt_curve, zshape_k1_l1, TorusBallTable, C_MEM_SIEVE,
 };
 use crate::spherical_split_sieve::{
-    kkt_product_bdgl_time_log2, precompute_z1_schedules, SphericalSplitSieveEstimator,
+    eta_profiles, eval_tree_allocation, kkt_product_bdgl_time_log2, polish_minimax_g,
+    precompute_z1_schedules, SphericalSplitSieveEstimator, TAU_Z2_VALS,
 };
 
 /// Rankin-safe Coprime-Code sublattice parameters for
@@ -430,42 +431,6 @@ impl CoprimeCodeSplitSieveEstimator {
     pub const DEFAULT_EXPANDED_BUDGET: RamBudget =
         SphericalSplitSieveEstimator::DEFAULT_EXPANDED_BUDGET;
 
-    fn eta_pairs(&self) -> Vec<(f64, f64)> {
-        match self.ram_budget {
-            RamBudget::Strict => vec![(C_MEM_SIEVE, C_MEM_SIEVE)],
-            RamBudget::Expanded { max_eta } => {
-                let raw = [
-                    (C_MEM_SIEVE, C_MEM_SIEVE),
-                    (C_MEM_SIEVE, 0.235),
-                    (C_MEM_SIEVE, 0.250),
-                    (0.222, 0.235),
-                    (0.225, 0.248),
-                    (0.235, 0.235),
-                    (0.245, 0.245),
-                    (0.255, 0.255),
-                ];
-                let mut pairs: Vec<(f64, f64)> = raw
-                    .into_iter()
-                    .filter(|&(e1, eh)| e1 <= max_eta + 1e-9 && eh <= max_eta + 1e-9)
-                    .collect();
-                if pairs.is_empty() {
-                    pairs.push((C_MEM_SIEVE, C_MEM_SIEVE));
-                }
-                pairs
-            }
-            RamBudget::Unbounded => vec![
-                (C_MEM_SIEVE, C_MEM_SIEVE),
-                (C_MEM_SIEVE, 0.245),
-                (C_MEM_SIEVE, 0.265),
-                (0.225, 0.248),
-                (0.235, 0.235),
-                (0.245, 0.245),
-                (0.255, 0.255),
-                (0.270, 0.270),
-            ],
-        }
-    }
-
     pub fn optimize(&self, spec: &ProblemSpec) -> Option<CoprimeCodeSplitSieveOperatingPoint> {
         let q = spec.q.as_f64();
         let s_z = spec.bound.bound_z() as f64;
@@ -500,7 +465,7 @@ impl CoprimeCodeSplitSieveEstimator {
             RamBudget::Strict | RamBudget::Unbounded => f64::INFINITY,
             RamBudget::Expanded { .. } => le.ram_bits,
         };
-        let eta_pairs = self.eta_pairs();
+        let eta_triples = eta_profiles(self.ram_budget);
 
         let f_ref = match self.d4f {
             D4fModel::None => 0,
@@ -516,15 +481,58 @@ impl CoprimeCodeSplitSieveEstimator {
 
         let torus_tab = TorusBallTable::global();
         let z1_by_depth = precompute_z1_schedules(rho_r, torus_tab);
-        let tau_z2_vals: [f64; 10] = [0.0, 0.04, 0.08, 0.12, 0.16, 0.20, 0.24, 0.28, 0.32, 0.36];
+        let final_box_curve = quenched_torus_kkt_curve(true, rho_r);
         let depths: [usize; 6] = [2, 3, 4, 5, 6, 7];
+
+        // Exact depth-0 (L = 1) constructive Coprime-Code baseline guarantees strict
+        // monotonicity `code-split-* <= code-l1` regardless of coarse beta/k1 striding.
+        let l1_floor: Option<CoprimeCodeSplitSieveOperatingPoint> =
+            CoprimeCodeSingleVectorEstimator {
+                slack: self.slack,
+                d4f: self.d4f,
+                metric: self.metric,
+                use_rescaling: self.use_rescaling,
+                beta_range: self.beta_range,
+            }
+            .optimize(spec)
+            .map(|op| {
+                let (k1_nat, _) = zshape_k1_l1(m, q, vol_logq, op.beta);
+                let t_bkz = svp_slope * ((op.beta - op.f_bkz) as f64);
+                CoprimeCodeSplitSieveOperatingPoint {
+                    t_tot: op.t_tot,
+                    t_bkz,
+                    t_sieve: if self.d4f == D4fModel::None {
+                        0.0
+                    } else {
+                        t_bkz
+                    },
+                    t_tree: 0.0,
+                    ram: op.ram,
+                    beta: op.beta,
+                    beta_sieve: op.beta_sieve,
+                    f_bkz: op.f_bkz,
+                    f_sieve: op.f_bkz,
+                    k1: 0,
+                    k1_nat,
+                    depth: 0,
+                    l1_over_q: op.l1_over_q,
+                    code: op.code,
+                    gh_ratio: op.gh_ratio,
+                }
+            });
 
         let eval_betas = |betas: &[usize],
                           step_k: usize,
-                          k1_center: Option<usize>|
+                          k1_center: Option<usize>,
+                          extra_cut: f64,
+                          is_fine: bool|
          -> Option<CoprimeCodeSplitSieveOperatingPoint> {
-            let global_cut = AtomicU64::new(f64::INFINITY.to_bits());
-            betas
+            let init_cut = l1_floor
+                .as_ref()
+                .map_or(f64::INFINITY, |p| p.t_tot)
+                .min(extra_cut);
+            let global_cut = AtomicU64::new(init_cut.to_bits());
+            let tree_best = betas
                 .par_iter()
                 .filter_map(|&beta| {
                     let f_bkz = match self.d4f {
@@ -554,13 +562,20 @@ impl CoprimeCodeSplitSieveEstimator {
 
                     // Build compact candidate k1 grid once per beta and precompute smooth_l1_with_code
                     // outside the f_sieve loop (depends only on beta and k1).
-                    let mut k1_grid = Vec::with_capacity(32);
+                    let mut k1_grid = Vec::with_capacity(64);
                     k1_grid.push(0usize);
                     if let Some(kc) = k1_center {
-                        let lo = kc.saturating_sub(48);
-                        let hi = (kc + 48).min(k1_hi);
-                        let mut k = lo;
-                        while k <= hi {
+                        // Seed incumbent `kc` and `k1_no_plat` first so early-exit triggers immediately
+                        // at suboptimal betas, then sweep the full `0..=k1_hi` range so a small coarse
+                        // `L=2` `cr.k1` can never blind-spot larger `L=4/8` `k1` values at lower beta.
+                        if kc <= k1_hi && !k1_grid.contains(&kc) {
+                            k1_grid.push(kc);
+                        }
+                        if k1_no_plat <= k1_hi && !k1_grid.contains(&k1_no_plat) {
+                            k1_grid.push(k1_no_plat);
+                        }
+                        let mut k = step_k;
+                        while k <= k1_hi {
                             if !k1_grid.contains(&k) {
                                 k1_grid.push(k);
                             }
@@ -628,9 +643,13 @@ impl CoprimeCodeSplitSieveEstimator {
                             mx + (2.0_f64.powf(t_bkz - mx) + 2.0_f64.powf(t_sieve - mx)).log2()
                         };
                         cur_cut = cur_cut.min(f64::from_bits(global_cut.load(Ordering::Relaxed)));
-                        if t_base_min > cur_cut + 1e-9 {
+                        // Note: Depth 0 (L = 1 single-vector) uses `t_sieve.max(t_bkz)` (no separate
+                        // Stage-2 sieve), so prune by `t_bkz.max(t_sieve)` first, check `k1 == 0`,
+                        // then prune tree depths >= 1 by `t_base_min`.
+                        if t_bkz.max(t_sieve) > cur_cut + 1e-9 {
                             continue;
                         }
+                        let mut fs_best = f64::INFINITY;
 
                         let gh_ratio = if f_sieve > 0 {
                             ((beta_s as f64) / (beta as f64)).sqrt()
@@ -640,80 +659,91 @@ impl CoprimeCodeSplitSieveEstimator {
                         };
 
                         let m0 = C_MEM_SIEVE * (beta_s as f64);
-                        let pcap_z2: [f64; 10] = std::array::from_fn(|i| {
-                            if tau_z2_vals[i] == 0.0 {
+                        if let Some(&(_, l1_0, mze_0, mr2e_0, code_0)) = k1_precomp.first() {
+                            let (l1_sm, mze_sm, mr2e_sm, code_sm) =
+                                smooth_l1_with_code(n, m, m_z, q, beta, wz);
+                            let cands_d0 = [
+                                (l1_0, mze_0, mr2e_0, code_0),
+                                (l1_sm, mze_sm, mr2e_sm, code_sm),
+                            ];
+                            for (l1_c, mze_c, mr2e_c, code_c) in cands_d0 {
+                                let m2_c = mze_c + mr2e_c;
+                                let r0_c = slack * l1_c * gh_ratio;
+                                let lp_z2 = p_z2_log2(
+                                    r0_c / (m2_c as f64).sqrt(),
+                                    s_z,
+                                    mze_c,
+                                    s_r,
+                                    mr2e_c,
+                                    wz,
+                                );
+                                if lp_z2 > -1e8 {
+                                    let t_single = if self.d4f == D4fModel::None {
+                                        t_bkz + (-lp_z2 - m0).max(0.0)
+                                    } else {
+                                        t_sieve.max(t_bkz) + (-lp_z2 - m0).max(0.0)
+                                    };
+                                    if t_single < fs_best {
+                                        fs_best = t_single;
+                                    }
+                                    if t_single < cur_cut {
+                                        cur_cut = t_single;
+                                        if t_single >= 0.0 {
+                                            global_cut
+                                                .fetch_min(t_single.to_bits(), Ordering::Relaxed);
+                                        }
+                                        local_best = Some(CoprimeCodeSplitSieveOperatingPoint {
+                                            t_tot: t_single,
+                                            t_bkz,
+                                            t_sieve: if self.d4f == D4fModel::None {
+                                                0.0
+                                            } else {
+                                                t_sieve
+                                            },
+                                            t_tree: 0.0,
+                                            ram: m0,
+                                            beta,
+                                            beta_sieve: beta_s,
+                                            f_bkz,
+                                            f_sieve,
+                                            k1: 0,
+                                            k1_nat,
+                                            depth: 0,
+                                            l1_over_q: l1_c / q,
+                                            code: code_c,
+                                            gh_ratio,
+                                        });
+                                    }
+                                }
+                            }
+                        }
+
+                        if t_base_min > cur_cut + 1e-9 {
+                            continue;
+                        }
+
+                        let pcap_z2: [f64; 12] = std::array::from_fn(|i| {
+                            if TAU_Z2_VALS[i] == 0.0 {
                                 0.0
                             } else {
-                                p_cap_fast_log2(tau_z2_vals[i], beta_s)
+                                p_cap_fast_log2(TAU_Z2_VALS[i], beta_s)
                             }
                         });
 
-                        for &(k1, l1, mze, mr2e, code) in &k1_precomp {
+                        'k1_loop: for &(k1, l1, mze, mr2e, code) in &k1_precomp {
+                            if k1 == 0 {
+                                continue;
+                            }
+                            cur_cut =
+                                cur_cut.min(f64::from_bits(global_cut.load(Ordering::Relaxed)));
+                            if t_base_min > cur_cut + 1e-9 || fs_best <= t_base_min + 0.02 {
+                                break 'k1_loop;
+                            }
                             let m2 = mze + mr2e;
                             let r0 = slack * l1 * gh_ratio;
 
-                            // --- Depth 0 (L = 1 single-vector check when k1 == 0) ---
-                            if k1 == 0 {
-                                // Check both the ZGSA unpeeled lattice and optimal column-dropped smooth GSA.
-                                let (l1_sm, mze_sm, mr2e_sm, code_sm) =
-                                    smooth_l1_with_code(n, m, m_z, q, beta, wz);
-                                let cands_d0 =
-                                    [(l1, mze, mr2e, code), (l1_sm, mze_sm, mr2e_sm, code_sm)];
-                                for (l1_c, mze_c, mr2e_c, code_c) in cands_d0 {
-                                    let m2_c = mze_c + mr2e_c;
-                                    let r0_c = slack * l1_c * gh_ratio;
-                                    let lp_z2 = p_z2_log2(
-                                        r0_c / (m2_c as f64).sqrt(),
-                                        s_z,
-                                        mze_c,
-                                        s_r,
-                                        mr2e_c,
-                                        wz,
-                                    );
-                                    if lp_z2 > -1e8 {
-                                        let t_single = if self.d4f == D4fModel::None {
-                                            t_bkz + (-lp_z2 - m0).max(0.0)
-                                        } else {
-                                            t_sieve.max(t_bkz) + (-lp_z2 - m0).max(0.0)
-                                        };
-                                        if t_single < cur_cut {
-                                            cur_cut = t_single;
-                                            if t_single >= 0.0 {
-                                                global_cut.fetch_min(
-                                                    t_single.to_bits(),
-                                                    Ordering::Relaxed,
-                                                );
-                                            }
-                                            local_best =
-                                                Some(CoprimeCodeSplitSieveOperatingPoint {
-                                                    t_tot: t_single,
-                                                    t_bkz,
-                                                    t_sieve: if self.d4f == D4fModel::None {
-                                                        0.0
-                                                    } else {
-                                                        t_sieve
-                                                    },
-                                                    t_tree: 0.0,
-                                                    ram: m0,
-                                                    beta,
-                                                    beta_sieve: beta_s,
-                                                    f_bkz,
-                                                    f_sieve,
-                                                    k1: 0,
-                                                    k1_nat,
-                                                    depth: 0,
-                                                    l1_over_q: l1_c / q,
-                                                    code: code_c,
-                                                    gh_ratio,
-                                                });
-                                        }
-                                    }
-                                }
-                                continue;
-                            }
-
-                            // --- Depth 1 (L = 2 direct 2-sums with exact Zone-1 box + Z2 angle) ---
-                            for (tidx, &tau) in tau_z2_vals.iter().enumerate() {
+                            // --- Depth 1 (L = 2 direct 2-sums with Quenched Torus-Ball Carving + Z2 angle) ---
+                            for (tidx, &tau) in TAU_Z2_VALS.iter().enumerate() {
                                 let r1 = r0 * (2.0 * (1.0 - tau)).sqrt();
                                 let lp_z2 =
                                     p_z2_log2(r1 / (m2 as f64).sqrt(), s_z, mze, s_r, mr2e, wz);
@@ -737,7 +767,7 @@ impl CoprimeCodeSplitSieveEstimator {
                                     n_req_z2,
                                     log_avail,
                                     &facs[..nf],
-                                    None,
+                                    Some((k1, &final_box_curve)),
                                     Some((k1, rho_r)),
                                     t_base_min - 8.0,
                                 );
@@ -754,6 +784,9 @@ impl CoprimeCodeSplitSieveEstimator {
                                         + 2.0_f64.powf(t1 - mx))
                                     .log2()
                                 };
+                                if t_tot < fs_best {
+                                    fs_best = t_tot;
+                                }
                                 if t_tot < cur_cut {
                                     cur_cut = t_tot;
                                     if t_tot >= 0.0 {
@@ -783,28 +816,41 @@ impl CoprimeCodeSplitSieveEstimator {
                                 }
                             }
 
-                            // --- Depth 2..=7 (Staggered Spherical Zone-1 + 3-factor Product-BDGL) ---
+                            // --- Depth 2..=7 (Staggered Spherical Zone-1 + Quenched Torus-Ball Carving) ---
                             for &depth in &depths {
+                                cur_cut =
+                                    cur_cut.min(f64::from_bits(global_cut.load(Ordering::Relaxed)));
+                                if t_base_min > cur_cut + 1e-9 || fs_best <= t_base_min + 0.02 {
+                                    break 'k1_loop;
+                                }
                                 let scheds = &z1_by_depth[depth];
                                 if scheds.is_empty() {
                                     continue;
                                 }
-                                for hi_idx in 0..tau_z2_vals.len() {
-                                    for lo_idx in 0..=hi_idx {
-                                        if (hi_idx - lo_idx) % 2 == 1 && depth >= 6 {
+                                for (start_idx, &t_st) in TAU_Z2_VALS.iter().enumerate() {
+                                    for (end_idx, &t_en) in TAU_Z2_VALS.iter().enumerate() {
+                                        if end_idx > start_idx
+                                            && !(is_fine
+                                                && matches!(start_idx, 4 | 6)
+                                                && matches!(end_idx, 6 | 8 | 10 | 11))
+                                        {
                                             continue;
                                         }
-                                        let t_hi = tau_z2_vals[hi_idx];
-                                        let t_lo = tau_z2_vals[lo_idx];
+                                        if start_idx >= end_idx
+                                            && (start_idx - end_idx) % 2 == 1
+                                            && depth >= 6
+                                        {
+                                            continue;
+                                        }
                                         let mut tidxs = [0usize; 9];
                                         let mut r_list = [0.0_f64; 10];
                                         r_list[0] = r0;
                                         for i in 0..depth {
-                                            let target_t = t_hi
-                                                - (t_hi - t_lo) * (i as f64) / ((depth - 1) as f64);
+                                            let target_t = t_st
+                                                + (t_en - t_st) * (i as f64) / ((depth - 1) as f64);
                                             let mut bi = 0;
                                             let mut bd = f64::INFINITY;
-                                            for (idx, &v) in tau_z2_vals.iter().enumerate() {
+                                            for (idx, &v) in TAU_Z2_VALS.iter().enumerate() {
                                                 let dd = (v - target_t).abs();
                                                 if dd < bd {
                                                     bd = dd;
@@ -813,7 +859,7 @@ impl CoprimeCodeSplitSieveEstimator {
                                             }
                                             tidxs[i] = bi;
                                             r_list[i + 1] =
-                                                r_list[i] * (2.0 * (1.0 - tau_z2_vals[bi])).sqrt();
+                                                r_list[i] * (2.0 * (1.0 - TAU_Z2_VALS[bi])).sqrt();
                                         }
                                         let r_fin = r_list[depth];
                                         let lp_z2 = p_z2_log2(
@@ -829,23 +875,51 @@ impl CoprimeCodeSplitSieveEstimator {
                                         }
                                         let n_req_z2 = -lp_z2;
 
-                                        for &(eta1, eta_hi) in &eta_pairs {
+                                        let mut seen_m: Vec<[f64; 10]> =
+                                            Vec::with_capacity(eta_triples.len());
+                                        for &(eta1, eta_mid, eta_last) in &eta_triples {
                                             let mut m_list = [0.0_f64; 10];
                                             m_list[0] = m0;
                                             for l in 1..depth {
-                                                let eta_l = if l == 1 { eta1 } else { eta_hi };
+                                                let eta_l = if depth == 2 || l == 1 {
+                                                    eta1
+                                                } else if (eta_mid - eta_last).abs() < 1e-9
+                                                    || depth == 3
+                                                {
+                                                    eta_last
+                                                } else {
+                                                    let frac =
+                                                        ((l - 1) as f64) / ((depth - 2) as f64);
+                                                    if frac <= 0.5 {
+                                                        eta1 + (eta_mid - eta1) * 2.0 * frac
+                                                    } else {
+                                                        eta_mid
+                                                            + (eta_last - eta_mid)
+                                                                * 2.0
+                                                                * (frac - 0.5)
+                                                    }
+                                                };
                                                 let mut cap_l =
-                                                    ram_cap.min(eta_l * (beta_s as f64));
+                                                    ram_cap.max(m0).min(eta_l * (beta_s as f64));
                                                 if r_list[l] > l1 * gh_ratio {
                                                     let mink_l = (beta_s as f64)
                                                         * (r_list[l] / (l1 * gh_ratio)).log2();
                                                     cap_l = cap_l.min(m0.max(mink_l));
+                                                } else {
+                                                    cap_l = cap_l.min(m0);
                                                 }
                                                 m_list[l] = cap_l;
                                             }
                                             if m_list[0..depth].iter().any(|&mv| mv >= cur_cut) {
                                                 continue;
                                             }
+                                            if seen_m.iter().any(|prev| {
+                                                (1..depth)
+                                                    .all(|l| (prev[l] - m_list[l]).abs() < 0.05)
+                                            }) {
+                                                continue;
+                                            }
+                                            seen_m.push(m_list);
 
                                             let mut b_bud = [0.0_f64; 9];
                                             let mut b_ok = true;
@@ -943,13 +1017,76 @@ impl CoprimeCodeSplitSieveEstimator {
                                                 }
 
                                                 let excess0 = g_sum - k1;
-                                                let n_trim_modes = if excess0 > 0 { 2 } else { 1 };
-                                                for trim_mode in 0..n_trim_modes {
+                                                let n_modes = if is_fine { 3 } else { 2 };
+                                                for trim_mode in 0..n_modes {
+                                                    if excess0 == 0 && trim_mode == 1 {
+                                                        continue;
+                                                    }
                                                     let mut gt = g;
-                                                    if excess0 > 0 {
-                                                        if trim_mode == 0 {
-                                                            let mut ex = excess0;
-                                                            for gj in gt.iter_mut().take(depth) {
+                                                    if trim_mode == 0 && excess0 > 0 {
+                                                        let mut ex = excess0;
+                                                        for gj in gt.iter_mut().take(depth) {
+                                                            let cut = (*gj).min(ex);
+                                                            *gj -= cut;
+                                                            ex -= cut;
+                                                            if ex == 0 {
+                                                                break;
+                                                            }
+                                                        }
+                                                    } else if trim_mode == 1 && excess0 > 0 {
+                                                        let scale = (k1 as f64) / (g_sum as f64);
+                                                        let mut s_now = 0usize;
+                                                        for gj in gt.iter_mut().take(depth) {
+                                                            *gj = ((*gj as f64) * scale).floor()
+                                                                as usize;
+                                                            s_now += *gj;
+                                                        }
+                                                        let mut rem_add = k1.saturating_sub(s_now);
+                                                        for j in (0..depth).rev() {
+                                                            let room = g[j].saturating_sub(gt[j]);
+                                                            let add = room.min(rem_add);
+                                                            gt[j] += add;
+                                                            rem_add -= add;
+                                                            if rem_add == 0 {
+                                                                break;
+                                                            }
+                                                        }
+                                                    } else if trim_mode == 2 {
+                                                        let max_last = ((b_last_base / c_last)
+                                                            .floor()
+                                                            as usize)
+                                                            .min(k1);
+                                                        let mut lo_gl = g[depth - 1].min(k1);
+                                                        let mut hi_gl = max_last;
+                                                        while lo_gl < hi_gl {
+                                                            let mid_gl =
+                                                                (lo_gl + hi_gl).div_ceil(2);
+                                                            let gpn = k1 - mid_gl;
+                                                            let z1c = if gpn > 0 {
+                                                                -(gpn as f64) * sc.z1_box_rate
+                                                                    - sc.z1_box_off
+                                                            } else {
+                                                                0.0
+                                                            };
+                                                            let req_last = (mid_gl as f64) * c_last
+                                                                + (gpn as f64)
+                                                                    * sc.c_prev[depth - 1]
+                                                                + z1c
+                                                                + if gpn > 0 { 2.5 } else { 0.0 };
+                                                            if req_last <= b_last_base {
+                                                                lo_gl = mid_gl;
+                                                            } else {
+                                                                hi_gl = mid_gl - 1;
+                                                            }
+                                                        }
+                                                        let rem_k = k1 - lo_gl;
+                                                        let gp_sum: usize =
+                                                            g[..(depth - 1)].iter().sum();
+                                                        if lo_gl > g[depth - 1] && gp_sum >= rem_k {
+                                                            gt[depth - 1] = lo_gl;
+                                                            let mut ex = gp_sum - rem_k;
+                                                            for gj in gt.iter_mut().take(depth - 1)
+                                                            {
                                                                 let cut = (*gj).min(ex);
                                                                 *gj -= cut;
                                                                 ex -= cut;
@@ -958,26 +1095,7 @@ impl CoprimeCodeSplitSieveEstimator {
                                                                 }
                                                             }
                                                         } else {
-                                                            let scale =
-                                                                (k1 as f64) / (g_sum as f64);
-                                                            let mut s_now = 0usize;
-                                                            for gj in gt.iter_mut().take(depth) {
-                                                                *gj = ((*gj as f64) * scale).floor()
-                                                                    as usize;
-                                                                s_now += *gj;
-                                                            }
-                                                            let mut rem_add =
-                                                                k1.saturating_sub(s_now);
-                                                            for j in (0..depth).rev() {
-                                                                let room =
-                                                                    g[j].saturating_sub(gt[j]);
-                                                                let add = room.min(rem_add);
-                                                                gt[j] += add;
-                                                                rem_add -= add;
-                                                                if rem_add == 0 {
-                                                                    break;
-                                                                }
-                                                            }
+                                                            continue;
                                                         }
                                                     }
 
@@ -994,86 +1112,52 @@ impl CoprimeCodeSplitSieveEstimator {
                                                         continue;
                                                     }
 
-                                                    let mut t_levels = [0.0_f64; 9];
-                                                    let mut gp = 0usize;
-                                                    let mut ok_run = true;
-                                                    for j in 0..depth {
-                                                        let lp_prev = if gp > 0 {
-                                                            p_cap_fast_log2(sc.taus_z1[j], gp)
-                                                        } else {
-                                                            0.0
-                                                        };
-                                                        let lp_new = if j < depth - 1 {
-                                                            if gt[j] == 0 {
-                                                                0.0
-                                                            } else {
-                                                                ((gt[j] as f64) * sc.tr_rate[j]
-                                                                    - 0.5 * (gt[j] as f64).log2()
-                                                                    - sc.tr_c0[j])
-                                                                    .min(0.0)
-                                                            }
-                                                        } else {
-                                                            -(gt[j] as f64) * c_last
-                                                        };
-                                                        let log_avail = 2.0 * m_list[j]
-                                                            + lp_prev
-                                                            + lp_new
-                                                            + pcap_z2[tidxs[j]];
-                                                        if log_avail < m_list[j + 1] - 1e-9 {
-                                                            ok_run = false;
-                                                            break;
-                                                        }
-                                                        let mut facs = [(0usize, 0.0_f64); 2];
-                                                        let mut nf = 0usize;
-                                                        if gp > 0 {
-                                                            facs[nf] = (gp, sc.taus_z1[j]);
-                                                            nf += 1;
-                                                        }
-                                                        if tau_z2_vals[tidxs[j]] > 0.0 {
-                                                            facs[nf] =
-                                                                (beta_s, tau_z2_vals[tidxs[j]]);
-                                                            nf += 1;
-                                                        }
-                                                        let tf = if j < depth - 1 && gt[j] > 0 {
-                                                            Some((gt[j], &sc.tr_fubini[j]))
-                                                        } else {
-                                                            None
-                                                        };
-                                                        let bl = if j == depth - 1 && gt[j] > 0 {
-                                                            Some((gt[j], rho_r))
-                                                        } else {
-                                                            None
-                                                        };
-                                                        let tj = kkt_product_bdgl_time_log2(
-                                                            m_list[j],
-                                                            m_list[j + 1],
-                                                            log_avail,
-                                                            &facs[..nf],
-                                                            tf,
-                                                            bl,
-                                                            t_base_min - 8.0,
-                                                        );
-                                                        if tj >= cur_cut + 0.5 || tj >= 1e8 {
-                                                            ok_run = false;
-                                                            break;
-                                                        }
-                                                        t_levels[j] = tj;
-                                                        gp += gt[j];
-                                                    }
-                                                    if !ok_run {
+                                                    let Some((
+                                                        mut t_lvls,
+                                                        mut t_tree,
+                                                        mut final_m_out,
+                                                    )) = eval_tree_allocation(
+                                                        depth,
+                                                        k1,
+                                                        beta_s,
+                                                        rho_r,
+                                                        c_last,
+                                                        n_req_z2,
+                                                        &tidxs,
+                                                        &pcap_z2,
+                                                        &gt,
+                                                        &m_list,
+                                                        sc,
+                                                        &final_box_curve,
+                                                        t_base_min,
+                                                        cur_cut,
+                                                    )
+                                                    else {
                                                         continue;
+                                                    };
+
+                                                    if is_fine {
+                                                        polish_minimax_g(
+                                                            depth,
+                                                            k1,
+                                                            beta_s,
+                                                            rho_r,
+                                                            c_last,
+                                                            n_req_z2,
+                                                            &tidxs,
+                                                            &pcap_z2,
+                                                            &mut gt,
+                                                            &mut m_list,
+                                                            sc,
+                                                            &final_box_curve,
+                                                            t_base_min,
+                                                            cur_cut,
+                                                            &mut t_lvls,
+                                                            &mut t_tree,
+                                                            &mut final_m_out,
+                                                        );
                                                     }
 
-                                                    let tmax = t_levels[..depth]
-                                                        .iter()
-                                                        .copied()
-                                                        .fold(f64::NEG_INFINITY, f64::max);
-                                                    let t_tree = tmax
-                                                        + t_levels[..depth]
-                                                            .iter()
-                                                            .map(|&tl| 2.0_f64.powf(tl - tmax))
-                                                            .sum::<f64>()
-                                                            .log2();
                                                     let t_tot = if self.d4f == D4fModel::None {
                                                         let mx = t_bkz.max(t_tree);
                                                         mx + (2.0_f64.powf(t_bkz - mx)
@@ -1086,6 +1170,9 @@ impl CoprimeCodeSplitSieveEstimator {
                                                             + 2.0_f64.powf(t_tree - mx))
                                                         .log2()
                                                     };
+                                                    if t_tot < fs_best {
+                                                        fs_best = t_tot;
+                                                    }
                                                     if t_tot < cur_cut {
                                                         cur_cut = t_tot;
                                                         if t_tot >= 0.0 {
@@ -1094,10 +1181,10 @@ impl CoprimeCodeSplitSieveEstimator {
                                                                 Ordering::Relaxed,
                                                             );
                                                         }
-                                                        let ram = m_list[..=depth]
+                                                        let ram = m_list[..depth]
                                                             .iter()
                                                             .copied()
-                                                            .fold(0.0_f64, f64::max);
+                                                            .fold(final_m_out, f64::max);
                                                         local_best = Some(
                                                             CoprimeCodeSplitSieveOperatingPoint {
                                                                 t_tot,
@@ -1142,20 +1229,36 @@ impl CoprimeCodeSplitSieveEstimator {
                     } else {
                         b
                     }
-                })
+                });
+            match (tree_best, l1_floor.clone()) {
+                (Some(a), Some(b)) => {
+                    if a.t_tot <= b.t_tot {
+                        Some(a)
+                    } else {
+                        Some(b)
+                    }
+                }
+                (Some(a), None) => Some(a),
+                (None, Some(b)) => Some(b),
+                (None, None) => None,
+            }
         };
 
         if self.beta_range.is_some() {
             let fine: Vec<usize> = (b_lo..=b_hi).collect();
-            return eval_betas(&fine, 8, None);
+            return eval_betas(&fine, 8, None, f64::INFINITY, true);
         }
 
         let coarse: Vec<usize> = (b_lo..=b_hi).rev().step_by(8).collect();
-        let cr = eval_betas(&coarse, 24, None)?;
-        let fine: Vec<usize> = (cr.beta.saturating_sub(20).max(b_lo)..=(cr.beta + 12).min(b_hi))
+        let cr = eval_betas(&coarse, 24, None, f64::INFINITY, false)?;
+        let fine: Vec<usize> = (cr.beta.saturating_sub(24).max(b_lo)..=(cr.beta + 12).min(b_hi))
             .rev()
             .collect();
-        eval_betas(&fine, 6, Some(cr.k1))
+        let fr = eval_betas(&fine, 6, Some(cr.k1), cr.t_tot + 0.05, true);
+        match fr {
+            Some(f) if f.t_tot <= cr.t_tot => Some(f),
+            _ => Some(cr),
+        }
     }
 }
 
