@@ -15,7 +15,7 @@ Thin command-line interface wrapping `msis-model`, `msis-estimate`, and `msis-la
 | `msis-bench audit pool` | Audit angular concentration `d_eff`, cap hits, multi-level norm growth, and optional leverage scores directly on an imported external sieve pool (`ExternalSievePool` JSON or `.fplll`). |
 | `msis-bench audit e2e` | Multi-seed end-to-end comparison of Single-Vector BKZ+GaussSieve, Unpruned Split-Sieve, and Passive Split-Sieve (Algorithm 2). |
 | `msis-bench export` | Export full `Λ_q^⊥(H)` or peeled Zone-2 `Λ₂` (`--peel-k1 <K1>`) in `fplll` or `json` format. |
-| `msis-bench sweep` | Run multi-seed solver sweeps (`bkz-l2`, `bkz-sieve`, `irls-bkz`, `passive-split-sieve`, `spherical-split-sieve`) and emit verifiable JSON certificates. |
+| `msis-bench sweep` | Run multi-seed solver sweeps (`bkz-l2`, `bkz-sieve`, `irls-bkz`, `passive-split-sieve`, `spherical-split-sieve`, `coprime-code`, `coprime-code-split`) and emit verifiable JSON certificates. |
 | `msis-bench solve-pool` | Run Rust Algorithm 2 Passive Split-Sieve directly on an imported `G6K`/`fpylll`/`flatter` Zone-2 sieve pool and emit a verifiable JSON certificate. |
 | `msis-bench verify` | Independently regenerate instances and verify every solution in a JSON certificate file in exact `i128`. |
 | `msis-bench standings` | Generate or check `STANDINGS.md` and `site/data/standings.json` across `schemes/` (supports incremental `--merge-from <json>` and `--recompute-models <csv>`). |

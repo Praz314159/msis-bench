@@ -37,20 +37,23 @@ pub struct SphericalSplitSieveOperatingPoint {
 }
 
 #[derive(Clone, Copy)]
-struct Z1Schedule {
-    sig_start: f64,
-    alpha_z1: f64,
-    z1_box_rate: f64,
-    z1_box_off: f64,
-    taus_z1: [f64; 9],
-    c_new: [f64; 9],
-    c_prev: [f64; 9],
-    tr_rate: [f64; 9],
-    tr_c0: [f64; 9],
-    tr_tau: [f64; 9],
+pub(crate) struct Z1Schedule {
+    pub(crate) sig_start: f64,
+    pub(crate) alpha_z1: f64,
+    pub(crate) z1_box_rate: f64,
+    pub(crate) z1_box_off: f64,
+    pub(crate) taus_z1: [f64; 9],
+    pub(crate) c_new: [f64; 9],
+    pub(crate) c_prev: [f64; 9],
+    pub(crate) tr_rate: [f64; 9],
+    pub(crate) tr_c0: [f64; 9],
+    pub(crate) tr_tau: [f64; 9],
 }
 
-fn precompute_z1_schedules(rho_r: f64, torus_tab: &TorusBallTable) -> Vec<Vec<Z1Schedule>> {
+pub(crate) fn precompute_z1_schedules(
+    rho_r: f64,
+    torus_tab: &TorusBallTable,
+) -> Vec<Vec<Z1Schedule>> {
     let c_last = (1.0 / (2.0 * rho_r)).log2().max(0.05);
     let alpha_cands: Vec<(f64, f64, f64)> = [1.85_f64, 2.00, 2.20]
         .iter()
@@ -124,7 +127,7 @@ fn precompute_z1_schedules(rho_r: f64, torus_tab: &TorusBallTable) -> Vec<Vec<Z1
 /// Closed-form KKT 3-factor Product-BDGL LSH runtime across
 /// `(S^{G_{l-1}-1}, S^{2g_l-1}, S^{beta_s-1})` plus optional shifted `B`-bin final-level box.
 #[inline]
-fn kkt_product_bdgl_time_log2(
+pub(crate) fn kkt_product_bdgl_time_log2(
     log_m_in: f64,
     log_m_out: f64,
     log_avail: f64,

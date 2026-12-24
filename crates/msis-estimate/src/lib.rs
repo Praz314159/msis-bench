@@ -1,4 +1,5 @@
 pub mod baselines;
+pub mod coprime_code;
 pub mod geometry;
 pub mod qbarrier;
 pub mod registry;
@@ -8,6 +9,11 @@ pub mod split_sieve;
 pub use baselines::{
     CostEstimator, CostMetric, DilithiumRandomizedModel, LatticeEstimatorModel, SecurityEstimate,
     C_SVP_QUANTUM_CL21,
+};
+pub use coprime_code::{
+    coprime_code_overhead, smooth_l1_with_code, CoprimeCodeParams,
+    CoprimeCodeSingleVectorEstimator, CoprimeCodeSingleVectorOperatingPoint,
+    CoprimeCodeSplitSieveEstimator, CoprimeCodeSplitSieveOperatingPoint,
 };
 pub use geometry::{
     delta_0, delta_bkz, exact_sphere_box_rate, f_ducas, f_zzq_conservative,
@@ -148,9 +154,12 @@ mod tests {
             CostMetric::QuantumCoreSvp,
             false,
         );
-        assert_eq!(reg.model_names().len(), 7);
+        assert_eq!(reg.model_names().len(), 10);
         assert!(reg.model_names().contains(&"split-spherical-strict"));
         assert!(reg.model_names().contains(&"split-spherical-expanded"));
+        assert!(reg.model_names().contains(&"code-l1"));
+        assert!(reg.model_names().contains(&"code-split-strict"));
+        assert!(reg.model_names().contains(&"code-split-expanded"));
         assert!(reg.retain_models(&["le-zgsa", "dilithium-rand"]).is_ok());
         assert_eq!(reg.model_names(), vec!["le-zgsa", "dilithium-rand"]);
 
@@ -255,6 +264,69 @@ mod tests {
             sph_q4.t_tot < 208.5 && sph_q4.t_tot > 205.5,
             "Thresh-87 q/4 Spherical Strict: {}",
             sph_q4.t_tot
+        );
+    }
+
+    #[test]
+    fn coprime_code_rankin_invariants_and_standings_checks() {
+        // Two-condition Rankin threshold: p' > target_ratio and r log2 p' >= max(gv, Delta_area + 4).
+        let c0 = coprime_code_overhead(2816, 1.0, 600);
+        assert_eq!(c0.r_rows, 0);
+        assert_eq!(c0.overhead_bits, 0.0);
+
+        let c_mid = coprime_code_overhead(2816, 2.5, 600);
+        assert!(c_mid.p_code >= 3);
+        assert!(c_mid.overhead_bits >= c_mid.gv_bits - 1e-9);
+        assert!(c_mid.overhead_bits >= c_mid.rankin_delta_area + 4.0 - 1e-9);
+
+        // Large-ratio (> 5.0) Jacobi-theta Markov branch must be finite and monotonic.
+        let c_hi = coprime_code_overhead(3840, 6.2, 850);
+        assert!(c_hi.p_code >= 7);
+        assert!(c_hi.overhead_bits.is_finite() && c_hi.overhead_bits > c_mid.overhead_bits);
+
+        // Constructive L=1 realization of dilithium-rand on ML-DSA-65 SUF (Zero-D4f):
+        let fips = load_preset("fips204").unwrap();
+        let suf65 = fips
+            .iter()
+            .find(|s| s.id == "mldsa-65-suf")
+            .unwrap()
+            .with_unified_bound();
+        let rand65 = DilithiumRandomizedModel::new(SieveSlack::Nominal, false).evaluate(&suf65);
+        let code_l1 = CoprimeCodeSingleVectorEstimator::default()
+            .optimize(&suf65)
+            .expect("Coprime-Code L=1 feasible on ML-DSA-65 SUF");
+        assert!(
+            code_l1.t_tot < rand65.core_svp_bits + 2.0 && code_l1.t_tot >= rand65.core_svp_bits,
+            "ML-DSA-65 SUF code-l1={} vs rand={}",
+            code_l1.t_tot,
+            rand65.core_svp_bits
+        );
+
+        // Coprime-Code Under-Peeling Strict-RAM beats Expanded-RAM Spherical on Thresh-65 q/4!
+        let thresh = load_preset("threshold-mldsa").unwrap();
+        let t65_q4 = thresh
+            .into_iter()
+            .find(|s| s.id == "thresh-mldsa-65-q4")
+            .unwrap()
+            .with_unified_bound();
+        let code_q4 = CoprimeCodeSplitSieveEstimator {
+            ram_budget: RamBudget::Strict,
+            d4f: D4fModel::None,
+            beta_range: Some((486, 502)),
+            ..Default::default()
+        }
+        .optimize(&t65_q4)
+        .expect("Code Split Strict feasible on Thresh-65 q/4");
+        assert!(
+            code_q4.t_tot < 145.0 && code_q4.t_tot > 143.0,
+            "Thresh-65 q/4 Code Split Strict: {}",
+            code_q4.t_tot
+        );
+        assert!(
+            code_q4.k1 < code_q4.k1_nat && code_q4.code.r_rows > 0,
+            "Expected genuine under-peeling: k1={} vs nat={}",
+            code_q4.k1,
+            code_q4.k1_nat
         );
     }
 }
