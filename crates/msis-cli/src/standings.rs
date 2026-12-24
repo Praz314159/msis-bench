@@ -2,24 +2,26 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
+use std::time::Instant;
 
 use msis_estimate::{
     analyze_qbarrier, ComparisonRow, CostMetric, EstimatorRegistry, QBarrierReport,
+    SecurityEstimate,
 };
 use msis_model::{
     read_challenge_submissions_dir, ChallengeSubmission, D4fModel, FullVec, ProblemSpec,
     SieveSlack, SisInstance, SpecBundle,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StandingsTarget {
     pub spec: ProblemSpec,
     pub qbarrier: QBarrierReport,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StandingsRegime {
     pub id: String,
     pub label: String,
@@ -30,7 +32,7 @@ pub struct StandingsRegime {
     pub rows: Vec<ComparisonRow>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StandingsExport {
     pub schema_version: u32,
     pub model_ids: Vec<String>,
@@ -39,8 +41,38 @@ pub struct StandingsExport {
     pub regimes: Vec<StandingsRegime>,
 }
 
-/// Evaluate every spec in `specs` across the canonical standings regimes.
-pub fn compute_standings(specs: &[ProblemSpec]) -> StandingsExport {
+/// Evaluate every spec in `specs` across the canonical standings regimes, optionally merging
+/// cached `(regime_id, target_id, model_id)` cells from a previous `standings.json` file
+/// (skipping any models listed in `recompute_models`).
+pub fn compute_standings_incremental(
+    specs: &[ProblemSpec],
+    merge_from: Option<&Path>,
+    recompute_models: &[&str],
+) -> Result<StandingsExport, String> {
+    let mut cached_by_regime: BTreeMap<
+        String,
+        BTreeMap<(String, String), Option<SecurityEstimate>>,
+    > = BTreeMap::new();
+
+    if let Some(path) = merge_from {
+        let text = fs::read_to_string(path)
+            .map_err(|e| format!("failed to read --merge-from {}: {e}", path.display()))?;
+        let prev: StandingsExport = serde_json::from_str(&text)
+            .map_err(|e| format!("invalid JSON in {}: {e}", path.display()))?;
+        for regime in &prev.regimes {
+            let entry = cached_by_regime.entry(regime.id.clone()).or_default();
+            for row in &regime.rows {
+                for (col_idx, est) in row.estimates.iter().enumerate() {
+                    if let Some(model_id) = prev.model_ids.get(col_idx) {
+                        if !recompute_models.contains(&model_id.as_str()) {
+                            entry.insert((row.target_id.clone(), model_id.clone()), est.clone());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     let targets: Vec<StandingsTarget> = specs
         .iter()
         .map(|sp| StandingsTarget {
@@ -109,10 +141,24 @@ pub fn compute_standings(specs: &[ProblemSpec]) -> StandingsExport {
         .map(String::from)
         .collect();
 
-    let mut regimes = Vec::with_capacity(regime_defs.len());
-    for (id, label, metric, d4f, slack, asymmetric) in regime_defs {
+    let total_regimes = regime_defs.len();
+    let mut regimes = Vec::with_capacity(total_regimes);
+    for (idx, (id, label, metric, d4f, slack, asymmetric)) in regime_defs.into_iter().enumerate() {
+        let t0 = Instant::now();
         let reg = EstimatorRegistry::standard(slack, d4f, metric, asymmetric);
-        let rows = reg.evaluate_all(specs);
+        let rows = if let Some(cache) = cached_by_regime.get(id) {
+            reg.evaluate_all_with_cache(specs, cache)
+        } else {
+            reg.evaluate_all(specs)
+        };
+        eprintln!(
+            "[{}/{}] {} ({} targets, {:.2}s)",
+            idx + 1,
+            total_regimes,
+            id,
+            specs.len(),
+            t0.elapsed().as_secs_f64()
+        );
         regimes.push(StandingsRegime {
             id: id.into(),
             label: label.into(),
@@ -124,13 +170,13 @@ pub fn compute_standings(specs: &[ProblemSpec]) -> StandingsExport {
         });
     }
 
-    StandingsExport {
+    Ok(StandingsExport {
         schema_version: 1,
         model_ids,
         model_labels,
         targets,
         regimes,
-    }
+    })
 }
 
 /// Render `STANDINGS.md` deterministically (zero inline LaTeX; pure Unicode + inline code).

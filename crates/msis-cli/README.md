@@ -18,7 +18,7 @@ Thin command-line interface wrapping `msis-model`, `msis-estimate`, and `msis-la
 | `msis-bench sweep` | Run multi-seed solver sweeps (`bkz-l2`, `bkz-sieve`, `irls-bkz`, `passive-split-sieve`) and emit verifiable JSON certificates. |
 | `msis-bench solve-pool` | Run Rust Algorithm 2 Passive Split-Sieve directly on an imported `G6K`/`fpylll`/`flatter` Zone-2 sieve pool and emit a verifiable JSON certificate. |
 | `msis-bench verify` | Independently regenerate instances and verify every solution in a JSON certificate file in exact `i128`. |
-| `msis-bench standings` | Generate or check `STANDINGS.md` and `site/data/standings.json` across `schemes/` (classical/quantum, zero-D4f/D4f, nominal/physical slack). |
+| `msis-bench standings` | Generate or check `STANDINGS.md` and `site/data/standings.json` across `schemes/` (supports incremental `--merge-from <json>` and `--recompute-models <csv>`). |
 | `msis-bench challenge verify` | Verify every JSON submission in `challenges/submissions/` against canonical `challenges/ladder.toml` in exact `i128`, and generate/check `challenges/LEADERBOARD.md` + `site/data/challenges.json`. |
 
 ## Examples
