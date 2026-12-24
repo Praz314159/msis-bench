@@ -101,6 +101,45 @@
   };
 
   const SOLVER_META = {
+    "code-split-expanded": {
+      name: "Coprime-Code Under-Peeling + Spherical Split-Sieve (Expanded Memory)",
+      approach: "Coprime-code sublattice Λ₂' ∩ Λ_{p'}^⊥(C) + staggered spherical Zone-1 merge",
+      memory: "Ramping expanded pool (M ≤ RAM_LE)",
+      basis: "Under-peeled coprime-code sublattice (0 ≤ k₁ ≤ k₁,nat)",
+      plainBrief:
+        "Extends Staggered Spherical Split-Sieve by peeling fewer rows (k₁ < k₁,nat) and algebraically deleting the residual q-vector plateau via a Rankin-safe coprime-prime code sublattice Λ₂' = Λ₂ ∩ Λ_{p'}^⊥(C) (gcd(p', q) = 1). Lowers the optimal depth and sets new security lows across all four Threshold ML-DSA targets.",
+      techNotes:
+        "Enforces both the Minimum-Norm Gilbert–Varshamov bound (p' > ℓ₁/q) and Rankin Sublattice-Volume Dominance (r log₂ p' ≥ Δ_area + 4), supporting tree depths t ∈ {0, 1, 2..7} and reducing strictly to Spherical Split-Sieve when k₁ ≥ k₁,nat. Validated via CoprimeCodeSolver.",
+      citation: "Ramakrishna (2026), Coprime-Code Sublattices & Under-Peeling Split-Sieve (msis-bench)",
+      citationUrl: "https://github.com/Praz314159/msis-bench",
+      sourcePath: "crates/msis-estimate/src/coprime_code.rs",
+    },
+    "code-split-strict": {
+      name: "Coprime-Code Under-Peeling + Spherical Split-Sieve (Strict Memory)",
+      approach: "Coprime-code sublattice Λ₂' ∩ Λ_{p'}^⊥(C) + strict-RAM spherical merge",
+      memory: "Strict sieve RAM (M ≤ 2^0.2075β)",
+      basis: "Under-peeled coprime-code sublattice (0 ≤ k₁ ≤ k₁,nat)",
+      plainBrief:
+        "Strict-memory Coprime-Code Under-Peeling combined with Staggered Spherical Split-Sieve. Eliminates residual q-plateaus without expanding RAM beyond the BKZ sieve exponent, collapsing ML-DSA-65 EUF to depth-1 2-sums and beating prior Expanded-RAM Split-Sieve across all four Threshold ML-DSA targets.",
+      techNotes:
+        "Strict memory regime (M_ℓ ≤ 2^0.2075β_s) with Rankin-safe coprime-code sublattice Λ₂' and depths t ∈ {0, 1, 2..7}. Empirically validated on real q = 257 and FIPS 204 modulus q = 8,380,417 lattices via CoprimeCodeSolver.",
+      citation: "Ramakrishna (2026), Coprime-Code Sublattices & Under-Peeling Split-Sieve (msis-bench)",
+      citationUrl: "https://github.com/Praz314159/msis-bench",
+      sourcePath: "crates/msis-estimate/src/coprime_code.rs",
+    },
+    "code-l1": {
+      name: "Coprime-Code Sublattice BKZ (Single-Vector L = 1)",
+      approach: "Plain ℓ₂-BKZ on coprime-code sublattice Λ' = Λ_q^⊥(H) ∩ Λ_{p'}^⊥(C) (L = 1)",
+      memory: "Standard sieve RAM (2^0.2075β)",
+      basis: "Constructive plateau-free sublattice (k₁ = 0)",
+      plainBrief:
+        "Constructively realizes Dilithium's hypothetical 'randomized basis' floor on a genuine integer sublattice using plain single-vector (L = 1) ℓ₂-BKZ—no merge tree and no extra RAM. Intersecting with a small coprime-prime parity-check code (gcd(p', q) = 1) algebraically deletes short vectors of qℤ^m while preserving optimal ℓ₂ geometry.",
+      techNotes:
+        "Uses exact integer-ball GV counting / Jacobi-theta Markov upper bounds plus Rankin Sublattice-Volume Dominance (r log₂ p' ≥ Δ_area + 4), landing within +0.6 to +2.0 b of dilithium-rand on FIPS 204 and −14.6 to −40.3 b below le-zgsa. Validated on real q = 8,380,417 lattices via CoprimeCodeSolver.",
+      citation: "Ramakrishna (2026), Coprime-Code Sublattices & Under-Peeling Split-Sieve (msis-bench)",
+      citationUrl: "https://github.com/Praz314159/msis-bench",
+      sourcePath: "crates/msis-estimate/src/coprime_code.rs",
+    },
     "split-spherical-expanded": {
       name: "Staggered Spherical Split-Sieve (Expanded Memory)",
       approach: "Progressive ℓ₂-ball Zone-1 contraction + KKT Product-BDGL LSH",
@@ -213,14 +252,14 @@
       tag: "Classical, ZZQ26 D4f",
       asymmetricD4f: true,
       caption:
-        "Classical Core-SVP (0.292β) crediting Split-Sieve with conservative ZZQ26 D4f. Single-vector baselines (le-zgsa, dilithium-rand) remain at zero-D4f to match the published spec convention.",
+        "Classical Core-SVP (0.292β) crediting Split-Sieve and Coprime-Code attacks with conservative ZZQ26 D4f. Single-vector spec baselines (le-zgsa, dilithium-rand) remain at zero-D4f to match the published spec convention.",
     },
     "classical-d4f-std-nominal": {
       short: "Ducas18 D4f",
       tag: "Classical, Ducas18 D4f",
       asymmetricD4f: true,
       caption:
-        "Classical Core-SVP (0.292β) crediting Split-Sieve with standard Ducas18 D4f. Single-vector baselines (le-zgsa, dilithium-rand) remain at zero-D4f to match the published spec convention.",
+        "Classical Core-SVP (0.292β) crediting Split-Sieve and Coprime-Code attacks with standard Ducas18 D4f. Single-vector spec baselines (le-zgsa, dilithium-rand) remain at zero-D4f to match the published spec convention.",
     },
     "quantum-nod4f-nominal": {
       short: "Quantum",
@@ -1267,7 +1306,7 @@
         leadSentence = `Under ${regTag}, ${leader.model} and the spec baseline (${specEst.model}) tie within 0.05 bits at ${fmtNum(leader.core_svp_bits, 1)} Core-SVP bits.`;
       }
       if (REGIME_INFO[regime.id] && REGIME_INFO[regime.id].asymmetricD4f) {
-        leadSentence += " Note: D4f is credited to the Split-Sieve estimators; le-zgsa and dilithium-rand remain at zero-D4f.";
+        leadSentence += " Note: D4f is credited to the Split-Sieve and Coprime-Code estimators; le-zgsa and dilithium-rand remain at zero-D4f.";
       }
     } else {
       leadSentence = `Evaluated across ${ranked.length} competing Rust estimators.`;

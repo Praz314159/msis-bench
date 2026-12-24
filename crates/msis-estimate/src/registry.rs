@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use crate::baselines::{
     CostEstimator, CostMetric, DilithiumRandomizedModel, LatticeEstimatorModel, SecurityEstimate,
 };
+use crate::coprime_code::{CoprimeCodeSingleVectorEstimator, CoprimeCodeSplitSieveEstimator};
 use crate::spherical_split_sieve::SphericalSplitSieveEstimator;
 use crate::split_sieve::SplitSieveEstimator;
 
@@ -49,9 +50,10 @@ impl EstimatorRegistry {
         }
     }
 
-    /// Build the standard 7-model comparison registry:
-    /// `le-zgsa`, `dilithium-rand`, `split-strict-passive`, `split-strict-bdgl`, `split-expanded`,
-    /// `split-spherical-strict`, and `split-spherical-expanded`.
+    /// Build the standard 10-model comparison registry:
+    /// `le-zgsa`, `dilithium-rand`, `code-l1`, `split-strict-passive`, `split-strict-bdgl`,
+    /// `split-expanded`, `split-spherical-strict`, `split-spherical-expanded`,
+    /// `code-split-strict`, and `code-split-expanded`.
     pub fn standard(
         slack: SieveSlack,
         d4f: D4fModel,
@@ -61,6 +63,13 @@ impl EstimatorRegistry {
         let mut reg = Self::empty(slack, d4f, metric, asymmetric);
         reg.register(LatticeEstimatorModel::new(slack, asymmetric).with_metric(metric))
             .register(DilithiumRandomizedModel::new(slack, asymmetric).with_metric(metric))
+            .register(CoprimeCodeSingleVectorEstimator {
+                slack,
+                d4f,
+                metric,
+                use_rescaling: asymmetric,
+                beta_range: None,
+            })
             .register(SplitSieveEstimator {
                 slack,
                 ram_budget: RamBudget::Strict,
@@ -102,6 +111,22 @@ impl EstimatorRegistry {
             .register(SphericalSplitSieveEstimator {
                 slack,
                 ram_budget: SphericalSplitSieveEstimator::DEFAULT_EXPANDED_BUDGET,
+                d4f,
+                metric,
+                use_rescaling: asymmetric,
+                beta_range: None,
+            })
+            .register(CoprimeCodeSplitSieveEstimator {
+                slack,
+                ram_budget: RamBudget::Strict,
+                d4f,
+                metric,
+                use_rescaling: asymmetric,
+                beta_range: None,
+            })
+            .register(CoprimeCodeSplitSieveEstimator {
+                slack,
+                ram_budget: CoprimeCodeSplitSieveEstimator::DEFAULT_EXPANDED_BUDGET,
                 d4f,
                 metric,
                 use_rescaling: asymmetric,
@@ -179,15 +204,15 @@ impl EstimatorRegistry {
             .find(|e| e.model == "dilithium-rand")
             .map(|e| e.core_svp_bits);
 
-        let best_split = estimates
+        let best_attack = estimates
             .iter()
             .flatten()
-            .filter(|e| e.model.starts_with("split-"))
+            .filter(|e| e.model != "le-zgsa" && e.model != "dilithium-rand")
             .map(|e| e.core_svp_bits)
             .fold(f64::INFINITY, f64::min);
 
-        let best_delta_vs_rand = match (rand_bits, best_split.is_finite()) {
-            (Some(rb), true) => Some(best_split - rb),
+        let best_delta_vs_rand = match (rand_bits, best_attack.is_finite()) {
+            (Some(rb), true) => Some(best_attack - rb),
             _ => None,
         };
 

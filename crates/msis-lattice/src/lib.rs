@@ -13,9 +13,11 @@ pub use bkz::{bkz_reduce, lll_reduce, BasisSource, BkzParams, BkzReport};
 pub use gso::GsoState;
 pub use sieve::{gauss_sieve_sublattice, klein_sample_sublattice, sample_discrete_gaussian_1d};
 pub use solver::{
-    build_base_entries, passive_merge_level, spherical_merge_level, IrlsBkzSolver,
-    MergeLevelParams, PassiveSplitSieveConfig, PassiveSplitSieveSolver, PlainBkzSolver, SisSolver,
-    SolveOutcome, SolveStats, SolverConfig, SphericalMergeLevelParams, SphericalSplitSieveConfig,
+    build_base_entries, coprime_code_sublattice_basis, count_trivial_q_basis_rows,
+    extended_hamming_parity_check, passive_merge_level, random_coprime_parity_check,
+    spherical_merge_level, CoprimeCodeConfig, CoprimeCodeSolver, IrlsBkzSolver, MergeLevelParams,
+    PassiveSplitSieveConfig, PassiveSplitSieveSolver, PlainBkzSolver, SisSolver, SolveOutcome,
+    SolveStats, SolverConfig, SphericalMergeLevelParams, SphericalSplitSieveConfig,
     SphericalSplitSieveSolver, SplitSieveEntry,
 };
 
@@ -227,5 +229,136 @@ mod tests {
         let (rep, _) = inst.verify(&best);
         assert!(rep.modular_ok && rep.nonzero);
         assert!(l2_norm(best.as_slice()) > 0.0);
+    }
+
+    #[test]
+    fn coprime_code_sublattice_preserves_kernel_and_dissolves_fips204_modulus_plateau() {
+        use msis_model::{FullVec, LatticeKind, Modulus, NormBound, ProblemSpec};
+
+        // Real FIPS 204 modulus q = 8,380,417 (n=88, m=96): plain BKZ-16 traps trivial q-vectors,
+        // while deterministic binary Extended Hamming Coprime-Code dissolves them cleanly.
+        let spec = ProblemSpec {
+            id: "fips204-q-code-test".into(),
+            suite: "test".into(),
+            category: Default::default(),
+            source: "unit-test".into(),
+            q: Modulus::new(8_380_417),
+            kind: LatticeKind::NegacyclicModule {
+                ring_dim: 8,
+                k: 11,
+                l: 1,
+            },
+            bound: NormBound::Symmetric { s: 1_048_576 },
+            systematic: true,
+            seed: 4242,
+            notes: String::new(),
+        };
+        let inst = SisInstance::generate(spec);
+        let qv = inst.modulus().value();
+        let b_q = inst.qary_lattice_basis(None);
+        let m = b_q.cols();
+
+        let c_eh = extended_hamming_parity_check(m);
+        let r = c_eh.len();
+        let b_code = coprime_code_sublattice_basis(&b_q, &c_eh, 2);
+
+        // Verify exact kernel membership (H x == 0 mod q AND C x == 0 mod 2) and exact index 2^r.
+        for row in b_code.row_iter() {
+            let (rep, _) = inst.verify(&FullVec::new(row.to_vec()));
+            assert!(
+                rep.modular_ok,
+                "Coprime-Code row must lie in Lambda_q^perp(H)"
+            );
+            for c_row in &c_eh {
+                let par: i64 = c_row.iter().zip(row.iter()).map(|(&a, &b)| a * b).sum();
+                assert_eq!(
+                    par.rem_euclid(2),
+                    0,
+                    "Coprime-Code row must satisfy C x == 0 mod 2"
+                );
+            }
+        }
+        let gso_q = GsoState::new(b_q.clone(), None);
+        let gso_c0 = GsoState::new(b_code.clone(), None);
+        let logdet_q: f64 = gso_q.b_norm_sq.iter().map(|&x| 0.5 * x.log2()).sum();
+        let logdet_c: f64 = gso_c0.b_norm_sq.iter().map(|&x| 0.5 * x.log2()).sum();
+        assert!(
+            ((logdet_c - logdet_q) - (r as f64)).abs() < 1e-4,
+            "expected exact index 2^{r}, got delta log2 det = {}",
+            logdet_c - logdet_q
+        );
+
+        let mut gso_plain = GsoState::new(b_q, None);
+        let _ = bkz_reduce(
+            &mut gso_plain,
+            &BkzParams {
+                max_blocksize: 16,
+                max_tours_per_beta: 4,
+                time_budget_ms: 8_000,
+                ..BkzParams::default()
+            },
+        );
+        let triv_plain = count_trivial_q_basis_rows(&gso_plain.basis, qv);
+
+        let mut gso_code = GsoState::new(b_code, None);
+        let _ = bkz_reduce(
+            &mut gso_code,
+            &BkzParams {
+                max_blocksize: 16,
+                max_tours_per_beta: 4,
+                time_budget_ms: 8_000,
+                ..BkzParams::default()
+            },
+        );
+        let triv_code = count_trivial_q_basis_rows(&gso_code.basis, qv);
+        assert!(
+            triv_plain >= 2 && triv_code == 0,
+            "expected plain q-plateau ({triv_plain}) to dissolve under Extended Hamming ({triv_code})"
+        );
+    }
+
+    #[test]
+    fn coprime_code_solver_works_in_both_single_vector_and_underpeel_modes() {
+        let specs = load_preset("qbarrier-hard").unwrap();
+        let sp = specs
+            .into_iter()
+            .find(|s| s.id == "qbar-mod-d8-k6-l5-q61")
+            .unwrap();
+        let inst = SisInstance::generate(sp);
+        let run_cfg = SolverConfig {
+            time_budget_ms: 4_000,
+            max_blocksize: 10,
+            seed: 11,
+            sub_m: None,
+        };
+
+        let out_l1 = CoprimeCodeSolver::with_config(CoprimeCodeConfig {
+            p_code: 2,
+            r_rows: None,
+            peel_k1: 0,
+            beta_sub_override: Some(16),
+            pool_size: 120,
+            max_collisions: 260,
+            ..CoprimeCodeConfig::default()
+        })
+        .solve(&inst, &run_cfg);
+        let best_l1 = out_l1.best_vector.expect("coprime-code L=1 vector");
+        let (rep_l1, _) = inst.verify(&best_l1);
+        assert!(rep_l1.modular_ok && rep_l1.nonzero);
+
+        let out_up = CoprimeCodeSolver::with_config(CoprimeCodeConfig {
+            p_code: 2,
+            r_rows: None,
+            peel_k1: 4,
+            beta_sub_override: Some(16),
+            pool_size: 160,
+            max_collisions: 320,
+            list_cap: 200,
+            ..CoprimeCodeConfig::default()
+        })
+        .solve(&inst, &run_cfg);
+        let best_up = out_up.best_vector.expect("coprime-code under-peel vector");
+        let (rep_up, _) = inst.verify(&best_up);
+        assert!(rep_up.modular_ok && rep_up.nonzero);
     }
 }
