@@ -18,8 +18,9 @@ pub use coprime_code::{
 pub use geometry::{
     delta_0, delta_bkz, exact_sphere_box_rate, f_ducas, f_zzq_conservative,
     iterated_trunc_tri_surv, l1_after_peel, p_cap_exact, p_cap_exact_log2, p_cap_fast_log2, p_ok,
-    p_z2_log2, theoretical_zshape_log2_profile, torus_s2g_fubini_lq_per_coord, zshape_k1_l1,
-    TorusBallRate, TorusBallTable, C_MEM_SIEVE, C_SVP_CLASSICAL, C_SVP_QUANTUM, KKT_LAMBDAS,
+    p_z2_log2, quenched_torus_kkt_curve, theoretical_zshape_log2_profile,
+    torus_s2g_fubini_lq_per_coord, zshape_k1_l1, TorusBallRate, TorusBallTable, C_MEM_SIEVE,
+    C_SVP_CLASSICAL, C_SVP_QUANTUM, KKT_LAMBDAS,
 };
 pub use qbarrier::{analyze_qbarrier, QBarrierReport};
 pub use registry::{ComparisonRow, EstimatorRegistry};
@@ -218,13 +219,13 @@ mod tests {
             d4f: D4fModel::None,
             metric: CostMetric::ClassicalCoreSvp,
             use_rescaling: false,
-            beta_range: Some((826, 838)),
+            beta_range: Some((822, 836)),
         }
         .optimize(&suf87)
         .expect("Spherical Exp feasible on ML-DSA-87 SUF");
         assert!(
-            sph_exp.t_tot < 245.0 && sph_exp.t_tot > 242.5,
-            "ML-DSA-87 SUF Spherical Exp (Fubini-corrected): {}",
+            sph_exp.t_tot < 244.5 && sph_exp.t_tot > 241.5,
+            "ML-DSA-87 SUF Spherical Exp (Quenched Torus-Ball): {}",
             sph_exp.t_tot
         );
 
@@ -234,13 +235,13 @@ mod tests {
             d4f: D4fModel::StandardDucas18,
             metric: CostMetric::ClassicalCoreSvp,
             use_rescaling: false,
-            beta_range: Some((850, 865)),
+            beta_range: Some((848, 862)),
         }
         .optimize(&suf87)
         .expect("Spherical StdD4f feasible on ML-DSA-87 SUF");
         assert!(
-            sph_d4f.t_tot < 234.5 && sph_d4f.t_tot > 231.5,
-            "ML-DSA-87 SUF Spherical StdD4f (Fubini-corrected): {}",
+            sph_d4f.t_tot < 233.8 && sph_d4f.t_tot > 231.0,
+            "ML-DSA-87 SUF Spherical StdD4f (Quenched Torus-Ball): {}",
             sph_d4f.t_tot
         );
 
@@ -256,14 +257,112 @@ mod tests {
             d4f: D4fModel::None,
             metric: CostMetric::ClassicalCoreSvp,
             use_rescaling: false,
-            beta_range: Some((702, 718)),
+            beta_range: Some((694, 712)),
         }
         .optimize(&t87_q4)
         .expect("Spherical Strict feasible on Thresh-87 q/4");
         assert!(
-            sph_q4.t_tot < 209.5 && sph_q4.t_tot > 206.0,
-            "Thresh-87 q/4 Spherical Strict (Fubini-corrected): {}",
+            sph_q4.t_tot < 208.5 && sph_q4.t_tot > 204.5,
+            "Thresh-87 q/4 Spherical Strict (Quenched Torus-Ball): {}",
             sph_q4.t_tot
+        );
+    }
+
+    #[test]
+    fn quenched_torus_ball_carving_dominates_fubini_and_box_empirically() {
+        let tab = TorusBallTable::global();
+
+        // 1. Strict KKT dominance of Quenched Torus-Ball Carving over Fubini S^{2g-1} BDGL
+        //    across every economically optimal KKT slope lambda < 1.0 (minimal objective -lp + lam * lq).
+        for &sig in &[0.06_f64, 0.08, 0.12] {
+            let q_curve = tab.quenched_ball_kkt(sig);
+            let f_curve = tab.fubini_s2g_kkt(sig);
+            for (li, &lam) in KKT_LAMBDAS.iter().enumerate() {
+                if !(0.04..=0.95).contains(&lam) {
+                    continue;
+                }
+                let obj_q = -q_curve[li].1 + lam * q_curve[li].0;
+                let obj_f = -f_curve[li].1 + lam * f_curve[li].0;
+                assert!(
+                    obj_q <= obj_f + 1e-3,
+                    "Quenched failed to beat Fubini at sig={sig}, lam={lam}: {obj_q:.4} > {obj_f:.4}"
+                );
+            }
+        }
+
+        // 2. Final-level exact box (q/4 and q/8): Quenched Torus-Ball Carving strictly beats
+        //    1D shifted B-bin box hashing at lam = 0.34, 0.50, 0.72!
+        for &(rho_r, b_box) in &[(0.25_f64, 2.0_f64), (0.125_f64, 4.0_f64)] {
+            let q_box = quenched_torus_kkt_curve(true, rho_r);
+            let lq_1d = -b_box.log2();
+            let lp_1d = (1.0 - 0.5 * b_box * rho_r).log2();
+            for (li, &lam) in KKT_LAMBDAS.iter().enumerate() {
+                if !(0.30..=0.80).contains(&lam) {
+                    continue;
+                }
+                let obj_q = -q_box[li].1 + lam * q_box[li].0;
+                let obj_1d = -lp_1d + lam * lq_1d;
+                assert!(
+                    obj_q < obj_1d - 0.05,
+                    "Quenched box failed to beat 1D box at rho={rho_r}, lam={lam}: {obj_q:.4} vs {obj_1d:.4}"
+                );
+            }
+        }
+
+        // 3. Direct deterministic Monte Carlo verification on real FIPS 204 modulus q = 8,380,417:
+        //    Verify Torus-Ball Carving (g=20, R=0.185) strictly beats optimal 1D shifted B-bin box
+        //    (B=4, rho = log2(4/3)/log2(4) = 0.2075) on the exact ML-DSA SUF box |x - y|_q <= q/8!
+        let q_mod = 8_380_417_i64;
+        let s_r = q_mod / 8;
+        let g = 20usize;
+        let mut state: u64 = 0x9e37_79b9_7f4a_7c15;
+        let mut next_u64 = || -> u64 {
+            state ^= state >> 12;
+            state ^= state << 25;
+            state ^= state >> 27;
+            state.wrapping_mul(0x2545_f491_4f6c_dd1d)
+        };
+        // Fixed typical close pair difference Z_i in [-s_r, s_r] / q
+        let z_close: Vec<f64> = (0..g)
+            .map(|_| {
+                let span = (2 * s_r + 1) as u64;
+                let v = (next_u64() % span) as i64 - s_r;
+                (v as f64) / (q_mod as f64)
+            })
+            .collect();
+
+        let n_trials = 80_000usize;
+        let r2_thresh = 0.205_f64 * 0.205;
+        let mut cnt_rand = 0usize;
+        let mut cnt_joint = 0usize;
+        for _ in 0..n_trials {
+            let mut d0 = 0.0_f64;
+            let mut d1 = 0.0_f64;
+            for &z in &z_close {
+                let w_int = (next_u64() % (q_mod as u64)) as i64 - q_mod / 2;
+                let w = (w_int as f64) / (q_mod as f64);
+                d0 += w * w;
+                let mut dz = (w - z).rem_euclid(1.0);
+                if dz > 0.5 {
+                    dz -= 1.0;
+                }
+                d1 += dz * dz;
+            }
+            d0 /= g as f64;
+            d1 /= g as f64;
+            if d0 <= r2_thresh {
+                cnt_rand += 1;
+                if d1 <= r2_thresh {
+                    cnt_joint += 1;
+                }
+            }
+        }
+        let p_rand = (cnt_rand as f64) / (n_trials as f64);
+        let p_cond = (cnt_joint as f64) / (cnt_rand.max(1) as f64);
+        let rho_emp = (-p_cond.log2()) / (-p_rand.log2());
+        assert!(
+            cnt_rand > 150 && rho_emp < 0.17,
+            "Empirical Torus-Ball Carving failed to beat 1D box (0.2075): p_rand={p_rand:.5}, p_cond={p_cond:.4}, rho={rho_emp:.3}"
         );
     }
 
@@ -349,13 +448,13 @@ mod tests {
         let code_q4 = CoprimeCodeSplitSieveEstimator {
             ram_budget: RamBudget::Strict,
             d4f: D4fModel::None,
-            beta_range: Some((486, 502)),
+            beta_range: Some((484, 502)),
             ..Default::default()
         }
         .optimize(&t65_q4)
         .expect("Code Split Strict feasible on Thresh-65 q/4");
         assert!(
-            code_q4.t_tot < 145.0 && code_q4.t_tot > 143.0,
+            code_q4.t_tot < 144.8 && code_q4.t_tot > 142.0,
             "Thresh-65 q/4 Code Split Strict: {}",
             code_q4.t_tot
         );

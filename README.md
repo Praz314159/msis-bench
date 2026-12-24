@@ -17,10 +17,10 @@ Classical Core-SVP (`0.292β`, zero D4f, nominal slack `1.0`, zero ring rotation
 | :--- | :---: | :---: | :--- | :---: |
 | `mldsa-44-euf` | L2 (128 b) | `123.1 b` | `le-zgsa` | `-0.6 b` |
 | `mldsa-44-suf` | L2 (128 b) | `122.0 b` | `dilithium-rand` | `baseline` |
-| `mldsa-65-euf` | L3 (192 b) | `185.5 b` | `code-split-expanded` | `-1.1 b` |
-| `mldsa-65-suf` | L3 (192 b) | `171.8 b` | `code-split-expanded` | `-4.6 b` |
-| `mldsa-87-euf` | L5 (256 b) | `260.5 b` | `code-split-expanded` | `-5.4 b` |
-| `mldsa-87-suf` | L5 (256 b) | `243.7 b` | `code-split-expanded` | `-10.2 b` |
+| `mldsa-65-euf` | L3 (192 b) | `185.2 b` | `split-spherical-expanded` | `-1.4 b` |
+| `mldsa-65-suf` | L3 (192 b) | `171.3 b` | `code-split-expanded` | `-5.0 b` |
+| `mldsa-87-euf` | L5 (256 b) | `259.2 b` | `code-split-expanded` | `-6.6 b` |
+| `mldsa-87-suf` | L5 (256 b) | `243.0 b` | `code-split-expanded` | `-10.9 b` |
 
 > **Note:** Core-SVP omits concrete gate counts and RAM-access overheads; NIST security categories for FIPS 204 ML-DSA remain intact. See [`STANDINGS.md`](STANDINGS.md) or [msis-bench.org](https://msis-bench.org/) for all regimes, schemes, and competing solvers.
 

@@ -2,6 +2,7 @@ use std::f64::consts::{E, LN_2, PI, SQRT_2};
 use std::sync::OnceLock;
 
 use msis_model::erf_approx;
+use rayon::prelude::*;
 
 /// Classical Core-SVP exponent: `0.5 * log2(3/2) ~= 0.29248125`.
 pub const C_SVP_CLASSICAL: f64 = 0.292_481_250_360_578_04;
@@ -452,9 +453,10 @@ pub struct TorusBallRate {
     pub tau_torus: f64,
 }
 
-/// Shared KKT marginal-slope grid `lambda = d(-lp)/d(-lq)` for Product-BDGL LSH optimization.
-pub const KKT_LAMBDAS: [f64; 16] = [
-    0.0, 0.04, 0.09, 0.16, 0.25, 0.36, 0.50, 0.68, 0.92, 1.25, 1.70, 2.35, 3.30, 4.80, 7.20, 12.0,
+/// Shared KKT marginal-slope grid `lambda = d(-lp)/d(-lq)` for Product-BDGL & Quenched Torus-Ball LSH.
+pub const KKT_LAMBDAS: [f64; 18] = [
+    0.0, 0.02, 0.04, 0.08, 0.14, 0.22, 0.34, 0.50, 0.72, 1.05, 1.50, 2.20, 3.30, 5.00, 8.00, 13.0,
+    22.0, 40.0,
 ];
 
 fn bessel_cos_rate_table() -> &'static [(f64, f64)] {
@@ -517,11 +519,221 @@ pub fn torus_s2g_fubini_lq_per_coord(u: f64) -> f64 {
     (best_true2 - lq_ideal).clamp(lq_ideal, 0.0)
 }
 
+/// Compute exact quenched Cramér `(lq_per_coord, lp_per_coord)` points for a 1D periodic kernel
+/// `f_0(w)` + `f_z(w - z)` on `T = [-1/2, 1/2)` with zero `Z`-tilting (100% quenched over typical
+/// close pairs `Z`), translation-invariant across all bucket centers `w in T^g`.
+fn periodic_quenched_points(
+    f0: &[f64],
+    fsum: &[f64],
+    zw: &[f64],
+    t_max: f64,
+    th_min_cutoff: Option<f64>,
+    out: &mut Vec<(f64, f64)>,
+) {
+    let nw = f0.len();
+    let nz = zw.len();
+    let n_tr = 72usize;
+    let mut th_r = Vec::with_capacity(n_tr);
+    let mut rr_r = Vec::with_capacity(n_tr);
+    for i in 0..n_tr {
+        let t = 0.02 * (t_max / 0.02_f64).powf((i as f64) / ((n_tr - 1) as f64));
+        let mx = f0.iter().map(|&v| -t * v).fold(f64::NEG_INFINITY, f64::max);
+        let (mut sw, mut sf) = (0.0, 0.0);
+        for &v in f0 {
+            let ew = (-t * v - mx).exp();
+            sw += ew;
+            sf += ew * v;
+        }
+        let th = sf / sw;
+        th_r.push(th);
+        rr_r.push(((sw / (nw as f64)).ln() + mx + t * th) / LN_2);
+    }
+
+    let n_tq = 72usize;
+    let mut th_q = Vec::with_capacity(n_tq);
+    let mut rq_q = Vec::with_capacity(n_tq);
+    for i in 0..n_tq {
+        let t = 0.01 * (t_max / 0.01_f64).powf((i as f64) / ((n_tq - 1) as f64));
+        let (mut th_acc, mut lnz_acc) = (0.0, 0.0);
+        for (iz, &z_weight) in zw.iter().enumerate() {
+            let row = &fsum[iz * nw..(iz + 1) * nw];
+            let mx = row
+                .iter()
+                .map(|&v| -t * v)
+                .fold(f64::NEG_INFINITY, f64::max);
+            let (mut sw, mut sf) = (0.0, 0.0);
+            for &v in row {
+                let ew = (-t * v - mx).exp();
+                sw += ew;
+                sf += ew * v;
+            }
+            th_acc += z_weight * (sf / sw);
+            lnz_acc += z_weight * ((sw / (nw as f64)).ln() + mx);
+        }
+        let th = 0.5 * th_acc;
+        th_q.push(th);
+        rq_q.push((lnz_acc + 2.0 * t * th) / LN_2);
+    }
+    let _ = nz;
+    th_q.reverse();
+    rq_q.reverse();
+
+    for (&th, &rr) in th_r.iter().zip(rr_r.iter()) {
+        if let Some(cut) = th_min_cutoff {
+            if th < cut {
+                continue;
+            }
+        }
+        if th < th_q[0] || th > th_q[th_q.len() - 1] {
+            continue;
+        }
+        let pos = th_q.partition_point(|&x| x < th);
+        let rq = if pos == 0 {
+            rq_q[0]
+        } else if pos >= th_q.len() {
+            rq_q[th_q.len() - 1]
+        } else {
+            let frac = (th - th_q[pos - 1]) / (th_q[pos] - th_q[pos - 1]).max(1e-15);
+            rq_q[pos - 1] + frac * (rq_q[pos] - rq_q[pos - 1])
+        };
+        let lp = (rq - rr).min(0.0);
+        if rr.is_finite() && lp.is_finite() && rr <= 0.0 {
+            out.push((rr, lp));
+        }
+    }
+}
+
+/// Exact quenched KKT curve `[(lq_per_coord, lp_per_coord); 18]` over [`KKT_LAMBDAS`] for
+/// translation-invariant Torus-Ball Carving (`(1/g) sum_i d_T(x_i, w_i)^2 <= R^2`, enveloped
+/// with Circle-Cosine `(1/g) sum_i cos(2 pi (x_i - w_i)) >= alpha` at small `|lq/g|`).
+///
+/// - When `mode_box == true`: exact final-level box `Z_i ~ Unif[-param, param]` (`E[Z^2] = param^2 / 3`).
+/// - When `mode_box == false`: intermediate tilted torus ball with `E[Z^2] = param^2`.
+///
+/// Provably information-theoretically optimal on `T^g` under Fubini + Riesz-Sobolev rearrangement,
+/// strictly zero `Z`-tilting, zero bucket-size variance, and `2^{o(g)}`-decodable via product torus codes.
+pub fn quenched_torus_kkt_curve(mode_box: bool, param: f64) -> [(f64, f64); 18] {
+    let mut by_lam = [(0.0_f64, 0.0_f64); 18];
+    if param <= 0.0
+        || (!mode_box && param * param >= 1.0 / 12.0 - 1e-4)
+        || (mode_box && param >= 0.499)
+    {
+        return by_lam;
+    }
+
+    let nw = 200usize;
+    let ws: Vec<f64> = (0..nw)
+        .map(|i| -0.5 + (i as f64 + 0.5) / (nw as f64))
+        .collect();
+    let f0_l2: Vec<f64> = ws.iter().map(|&w| w * w).collect();
+    let f0_cos: Vec<f64> = ws.iter().map(|&w| -(2.0 * PI * w).cos()).collect();
+
+    let (zs, zw, ez2): (Vec<f64>, Vec<f64>, f64) = if mode_box {
+        let nz = 96usize;
+        let zs: Vec<f64> = (0..nz)
+            .map(|i| -param + (2.0 * param) * (i as f64 + 0.5) / (nz as f64))
+            .collect();
+        (zs, vec![1.0 / (nz as f64); nz], param * param / 3.0)
+    } else {
+        let nz = 128usize;
+        let zs: Vec<f64> = (0..nz)
+            .map(|i| -0.5 + (i as f64 + 0.5) / (nz as f64))
+            .collect();
+        let (mut lo, mut hi) = (1e-6_f64, 1e6_f64);
+        for _ in 0..48 {
+            let mid = 0.5 * (lo + hi);
+            let mx = zs
+                .iter()
+                .map(|&z| -mid * z * z)
+                .fold(f64::NEG_INFINITY, f64::max);
+            let (mut sw, mut sv) = (0.0, 0.0);
+            for &z in &zs {
+                let w = (-mid * z * z - mx).exp();
+                sw += w;
+                sv += w * z * z;
+            }
+            if sv / sw > param * param {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        let t = 0.5 * (lo + hi);
+        let mx = zs
+            .iter()
+            .map(|&z| -t * z * z)
+            .fold(f64::NEG_INFINITY, f64::max);
+        let mut zw: Vec<f64> = zs.iter().map(|&z| (-t * z * z - mx).exp()).collect();
+        let s: f64 = zw.iter().sum();
+        for w in &mut zw {
+            *w /= s;
+        }
+        (zs, zw, param * param)
+    };
+    let nz = zs.len();
+
+    let mut fsum_l2 = vec![0.0_f64; nz * nw];
+    let mut fsum_cos = vec![0.0_f64; nz * nw];
+    for iz in 0..nz {
+        let z = zs[iz];
+        for iw in 0..nw {
+            let mut d = (ws[iw] - z).rem_euclid(1.0);
+            if d > 0.5 {
+                d -= 1.0;
+            }
+            fsum_l2[iz * nw + iw] = f0_l2[iw] + d * d;
+            fsum_cos[iz * nw + iw] = f0_cos[iw] - (2.0 * PI * d).cos();
+        }
+    }
+
+    let mut pts = Vec::with_capacity(260);
+    pts.push((0.0_f64, 0.0_f64));
+
+    // 1. Periodic L2 Torus-Ball Carving for R^2 >= 0.012
+    let r2_switch = 0.012_f64;
+    periodic_quenched_points(&f0_l2, &fsum_l2, &zw, 250.0, Some(r2_switch), &mut pts);
+
+    // 2. Exact no-wrap analytical Euclidean ball lens for R^2 in (ez2/4, 0.012]
+    let r2_min = ez2 * 0.2505;
+    if r2_min < r2_switch {
+        for i in 0..80 {
+            let r2 = r2_min * (r2_switch / r2_min).powf((i as f64) / 79.0);
+            let lq = 0.5 * (2.0 * PI * E * r2).log2();
+            let lp = 0.5 * (1.0 - ez2 / (4.0 * r2)).max(1e-12).log2();
+            if lq < 0.0 && lp <= 0.0 && lq.is_finite() && lp.is_finite() {
+                pts.push((lq, lp));
+            }
+        }
+    }
+
+    // 3. Periodic Circle-Cosine Carving (envelops gentle wrap at small |lq/g| <= 0.45)
+    periodic_quenched_points(&f0_cos, &fsum_cos, &zw, 40.0, None, &mut pts);
+
+    for (li, &lam) in KKT_LAMBDAS.iter().enumerate() {
+        if lam <= 0.0 {
+            continue;
+        }
+        let mut best_obj = f64::INFINITY;
+        let mut best_pt = (0.0, 0.0);
+        for &(lq, lp) in &pts {
+            let obj = -lp + lam * lq;
+            if obj < best_obj {
+                best_obj = obj;
+                best_pt = (lq, lp);
+            }
+        }
+        by_lam[li] = best_pt;
+    }
+    by_lam
+}
+
 /// Precomputed lookup table for [`TorusBallRate`] over `sigma / q in [0.015, 0.295]`,
-/// together with Fubini-corrected `S^{2g - 1}` BDGL KKT curves `[(lq_per_coord, lp_per_coord); 16]`.
+/// together with both Fubini-corrected `S^{2g - 1}` BDGL KKT curves and exact Riesz-Sobolev-optimal
+/// Quenched Torus-Ball Carving KKT curves `[(lq_per_coord, lp_per_coord); 18]`.
 pub struct TorusBallTable {
     entries: Vec<TorusBallRate>,
-    fubini_curves: Vec<[(f64, f64); 16]>,
+    fubini_curves: Vec<[(f64, f64); 18]>,
+    quenched_curves: Vec<[(f64, f64); 18]>,
 }
 
 impl TorusBallTable {
@@ -535,8 +747,10 @@ impl TorusBallTable {
         let npts = 401usize;
         let dx = 1.0 / ((npts - 1) as f64);
         let mut entries = Vec::with_capacity(145);
+        let mut sq_list = Vec::with_capacity(145);
         for i in 0..=140 {
             let sq = 0.015 + (i as f64) * 0.002;
+            sq_list.push(sq);
             if sq * sq >= 1.0 / 12.0 - 1e-4 {
                 entries.push(TorusBallRate {
                     rate: 0.0,
@@ -609,10 +823,10 @@ impl TorusBallTable {
             })
             .collect();
 
-        let fubini_curves: Vec<[(f64, f64); 16]> = entries
+        let fubini_curves: Vec<[(f64, f64); 18]> = entries
             .iter()
             .map(|entry| {
-                let mut by_lam = [(0.0_f64, 0.0_f64); 16];
+                let mut by_lam = [(0.0_f64, 0.0_f64); 18];
                 if entry.tau_torus <= 1e-6 {
                     return by_lam;
                 }
@@ -647,9 +861,41 @@ impl TorusBallTable {
             })
             .collect();
 
+        let pure_quenched: Vec<[(f64, f64); 18]> = sq_list
+            .par_iter()
+            .map(|&sq| quenched_torus_kkt_curve(false, sq))
+            .collect();
+
+        // Pointwise KKT lower envelope of Quenched Torus-Ball Carving (Riesz-Sobolev optimal
+        // for lambda <= 1.05) and Fubini-corrected S^{2g-1} BDGL (breaks past the uniform-ball
+        // diameter wall R = sigma/2 via random coordinate reweighting at deep lambda >= 1.50).
+        // Both algorithms are provably sound on T^g, so choosing the better hash family at each
+        // level's marginal slope lambda strictly dominates either family alone.
+        let quenched_curves: Vec<[(f64, f64); 18]> = pure_quenched
+            .into_iter()
+            .zip(fubini_curves.iter())
+            .map(|(q_curve, f_curve)| {
+                std::array::from_fn(|li| {
+                    let lam = KKT_LAMBDAS[li];
+                    if lam <= 0.0 {
+                        (0.0, 0.0)
+                    } else {
+                        let obj_q = -q_curve[li].1 + lam * q_curve[li].0;
+                        let obj_f = -f_curve[li].1 + lam * f_curve[li].0;
+                        if obj_q <= obj_f {
+                            q_curve[li]
+                        } else {
+                            f_curve[li]
+                        }
+                    }
+                })
+            })
+            .collect();
+
         Self {
             entries,
             fubini_curves,
+            quenched_curves,
         }
     }
 
@@ -671,12 +917,29 @@ impl TorusBallTable {
     /// Interpolated lookup of Fubini-corrected `S^{2g - 1}` BDGL `(lq_per_coord, lp_per_coord)`
     /// across [`KKT_LAMBDAS`] at relative RMS `sig_q = sigma / q`.
     #[inline]
-    pub fn fubini_s2g_kkt(&self, sig_q: f64) -> [(f64, f64); 16] {
+    pub fn fubini_s2g_kkt(&self, sig_q: f64) -> [(f64, f64); 18] {
         let idx_f = ((sig_q - 0.015) / 0.002).clamp(0.0, (self.fubini_curves.len() - 2) as f64);
         let idx = idx_f.floor() as usize;
         let frac = idx_f - (idx as f64);
         let a = self.fubini_curves[idx];
         let b = self.fubini_curves[idx + 1];
+        std::array::from_fn(|i| {
+            (
+                a[i].0 + frac * (b[i].0 - a[i].0),
+                a[i].1 + frac * (b[i].1 - a[i].1),
+            )
+        })
+    }
+
+    /// Interpolated lookup of exact Riesz-Sobolev-optimal Quenched Torus-Ball Carving
+    /// `(lq_per_coord, lp_per_coord)` across [`KKT_LAMBDAS`] at relative RMS `sig_q = sigma / q`.
+    #[inline]
+    pub fn quenched_ball_kkt(&self, sig_q: f64) -> [(f64, f64); 18] {
+        let idx_f = ((sig_q - 0.015) / 0.002).clamp(0.0, (self.quenched_curves.len() - 2) as f64);
+        let idx = idx_f.floor() as usize;
+        let frac = idx_f - (idx as f64);
+        let a = self.quenched_curves[idx];
+        let b = self.quenched_curves[idx + 1];
         std::array::from_fn(|i| {
             (
                 a[i].0 + frac * (b[i].0 - a[i].0),

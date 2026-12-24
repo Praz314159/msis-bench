@@ -103,27 +103,27 @@
   const SOLVER_META = {
     "code-split-expanded": {
       name: "Coprime-Code Under-Peeling + Spherical Split-Sieve (Expanded Memory)",
-      approach: "Coprime-code sublattice Λ₂' ∩ Λ_{p'}^⊥(C) + staggered spherical Zone-1 merge",
-      memory: "Ramping expanded pool (M ≤ RAM_LE)",
+      approach: "Coprime-code sublattice Λ₂' ∩ Λ_{p'}^⊥(C) + Quenched Torus-Ball Split-Sieve",
+      memory: "Ramping/tapering expanded pool (M ≤ RAM_LE)",
       basis: "Under-peeled coprime-code sublattice (0 ≤ k₁ ≤ k₁,nat)",
       plainBrief:
-        "Extends Staggered Spherical Split-Sieve by peeling fewer rows (k₁ < k₁,nat) and algebraically deleting the residual q-vector plateau via a Rankin-safe coprime-prime code sublattice Λ₂' = Λ₂ ∩ Λ_{p'}^⊥(C) (gcd(p', q) = 1). Lowers the optimal depth and sets new security lows across all four Threshold ML-DSA targets.",
+        "Extends Staggered Spherical Split-Sieve (with Quenched Torus-Ball Carving LSH + Tree Rebalancing) by peeling fewer rows (k₁ < k₁,nat) and algebraically deleting the residual q-vector plateau via a Rankin-safe coprime-prime code sublattice Λ₂' = Λ₂ ∩ Λ_{p'}^⊥(C) (gcd(p', q) = 1). Lowers the optimal tree depth and sets new security lows across FIPS 204 ML-DSA-65/87 and all four Threshold ML-DSA targets.",
       techNotes:
-        "Enforces both the Minimum-Norm Gilbert–Varshamov bound (p' > ℓ₁/q) and Rankin Sublattice-Volume Dominance (r log₂ p' ≥ Δ_area + 4), supporting tree depths t ∈ {0, 1, 2..7} and reducing strictly to Spherical Split-Sieve when k₁ ≥ k₁,nat. Validated via CoprimeCodeSolver.",
-      citation: "Ramakrishna (2026), Coprime-Code Sublattices & Under-Peeling Split-Sieve (msis-bench)",
+        "Enforces both Minimum-Norm GV (p' > ℓ₁/q) and Rankin Sublattice-Volume Dominance (r log₂ p' ≥ Δ_area + 4), combining Quenched Torus-Ball Carving / Fubini S^{2g-1} KKT-envelope LSH with kink-chord optimization, back-loaded minimax g-rebalancing, τ_Z2 ≤ 0.48, ramping/tapering RAM (M ≤ RAM_LE), and depths t ∈ {0, 1, 2..7}. Validated via CoprimeCodeSolver.",
+      citation: "Ramakrishna (2026), Coprime-Code Sublattices & Quenched Torus-Ball Split-Sieve (msis-bench)",
       citationUrl: "https://github.com/Praz314159/msis-bench",
       sourcePath: "crates/msis-estimate/src/coprime_code.rs",
     },
     "code-split-strict": {
       name: "Coprime-Code Under-Peeling + Spherical Split-Sieve (Strict Memory)",
-      approach: "Coprime-code sublattice Λ₂' ∩ Λ_{p'}^⊥(C) + strict-RAM spherical merge",
+      approach: "Coprime-code sublattice Λ₂' ∩ Λ_{p'}^⊥(C) + strict-RAM Quenched Torus-Ball merge",
       memory: "Strict sieve RAM (M ≤ 2^0.2075β)",
       basis: "Under-peeled coprime-code sublattice (0 ≤ k₁ ≤ k₁,nat)",
       plainBrief:
-        "Strict-memory Coprime-Code Under-Peeling combined with Staggered Spherical Split-Sieve. Eliminates residual q-plateaus without expanding RAM beyond the BKZ sieve exponent, collapsing ML-DSA-65 EUF to depth-1 2-sums and beating prior Expanded-RAM Split-Sieve across all four Threshold ML-DSA targets.",
+        "Strict-memory Coprime-Code Under-Peeling combined with Quenched Torus-Ball Carving Split-Sieve. Eliminates residual q-plateaus without expanding RAM beyond the BKZ sieve exponent, upgrading both intermediate torus balls and final-level boxes (including depth-1 2-sums) to Riesz–Sobolev-optimal Quenched Torus-Ball Carving LSH.",
       techNotes:
-        "Strict memory regime (M_ℓ ≤ 2^0.2075β_s) with Rankin-safe coprime-code sublattice Λ₂' and depths t ∈ {0, 1, 2..7}. Empirically validated on real q = 257 and FIPS 204 modulus q = 8,380,417 lattices via CoprimeCodeSolver.",
-      citation: "Ramakrishna (2026), Coprime-Code Sublattices & Under-Peeling Split-Sieve (msis-bench)",
+        "Strict memory regime (M_ℓ ≤ 2^0.2075β_s) with Rankin-safe coprime-code sublattice Λ₂', Quenched Torus-Ball / Fubini S^{2g-1} KKT-envelope LSH with kink-chord optimization, and depths t ∈ {0, 1, 2..7}. Empirically validated on real q = 257 and FIPS 204 modulus q = 8,380,417 lattices via CoprimeCodeSolver.",
+      citation: "Ramakrishna (2026), Coprime-Code Sublattices & Quenched Torus-Ball Split-Sieve (msis-bench)",
       citationUrl: "https://github.com/Praz314159/msis-bench",
       sourcePath: "crates/msis-estimate/src/coprime_code.rs",
     },
@@ -142,27 +142,27 @@
     },
     "split-spherical-expanded": {
       name: "Staggered Spherical Split-Sieve (Expanded Memory)",
-      approach: "Progressive ℓ₂-ball Zone-1 contraction + KKT Product-BDGL LSH",
-      memory: "Ramping expanded pool (M ≤ RAM_LE)",
+      approach: "Progressive ℓ₂-ball Zone-1 + Quenched Torus-Ball Carving KKT LSH",
+      memory: "Ramping/tapering expanded pool (M ≤ RAM_LE)",
       basis: "Structured q-plateau (k₁ > 0)",
       plainBrief:
-        "Replaces ℓ∞-box Zone-1 filtering with progressively shrinking Euclidean balls B₂^{G_ℓ} (optimal under the Riesz–Sobolev rearrangement inequality) paired with an exact Torus-to-Sphere phase embedding Φ: (ℝ/qℤ)^g → S^{2g-1} (with exact Fubini submanifold collision accounting), hybrid final-level exact box matching, and closed-form KKT 3-factor Product-BDGL LSH. Breaks the depth-4 box attrition stall while keeping memory at or below the Lattice Estimator baseline.",
+        "Replaces ℓ∞-box Zone-1 filtering with progressively shrinking Euclidean balls B₂^{G_ℓ} paired with Riesz–Sobolev-optimal Quenched Torus-Ball Carving LSH (enveloped with Fubini-exact S^{2g-1} BDGL past the ball-diameter limit and 1D shifted-box hashing on final levels), kink-chord Product-LSH optimization, back-loaded minimax g-rebalancing, and ramping/tapering RAM (M ≤ RAM_LE).",
       techNotes:
-        "Optimizes over β, decoupled D4f truncation β' ≤ β − f_BKZ, peeled rows k₁, depth t ∈ {2..7} (L up to 128), ramping intermediate RAM (η₁ ≤ η_hi ≤ 0.255, M ≤ RAM_LE), exact Fubini submanifold collision rates for Φ(𝕋^g) ⊂ S^{2g-1}, and volume-conserving saddlepoint sphere-to-box conversion.",
-      citation: "Ramakrishna (2026), Staggered Spherical Zone-1 Split-Sieve (msis-bench)",
+        "Optimizes over β, decoupled D4f truncation β' ≤ β − f_BKZ, peeled rows k₁, depth t ∈ {2..7} (L up to 128), τ_Z2 ≤ 0.48, ramping/tapering intermediate RAM (η ≤ 0.305, strictly capped by RAM_LE and Minkowski), optional final-level torus-ball targeting, and volume-conserving saddlepoint sphere-to-box conversion.",
+      citation: "Ramakrishna (2026), Staggered Spherical & Quenched Torus-Ball Split-Sieve (msis-bench)",
       citationUrl: "https://github.com/Praz314159/msis-bench",
       sourcePath: "crates/msis-estimate/src/spherical_split_sieve.rs",
     },
     "split-spherical-strict": {
       name: "Staggered Spherical Split-Sieve (Strict Memory)",
-      approach: "Progressive ℓ₂-ball Zone-1 contraction + KKT Product-BDGL LSH",
+      approach: "Progressive ℓ₂-ball Zone-1 + Quenched Torus-Ball Carving KKT LSH",
       memory: "Strict sieve RAM (M ≤ 2^0.2075β)",
       basis: "Structured q-plateau (k₁ > 0)",
       plainBrief:
-        "Strict-memory Staggered Spherical Zone-1 Split-Sieve keeping all intermediate lists at or below the leading-exponent RAM of the BKZ sieve (no memory expansion), using exact Fubini submanifold collision accounting for Φ(𝕋^g) ⊂ S^{2g-1}.",
+        "Strict-memory Staggered Spherical Zone-1 Split-Sieve keeping all intermediate lists at or below the leading-exponent RAM of the BKZ sieve (no memory expansion), using Quenched Torus-Ball Carving / Fubini S^{2g-1} KKT-envelope LSH with kink-chord optimization and minimax g-rebalancing.",
       techNotes:
-        "Strict memory regime (M_ℓ ≤ 2^0.2075β_s) with Riesz–Sobolev Euclidean-ball Zone-1 contraction, Fubini-exact Torus-to-Sphere embedding Φ, and closed-form KKT 3-factor Product-BDGL LSH. Validated end-to-end via SphericalSplitSieveSolver.",
-      citation: "Ramakrishna (2026), Staggered Spherical Zone-1 Split-Sieve (msis-bench)",
+        "Strict memory regime (M_ℓ ≤ 2^0.2075β_s) with Riesz–Sobolev Euclidean-ball Zone-1 contraction, Quenched Torus-Ball Carving LSH on both intermediate torus balls and final boxes, and kink-chord 3-factor Product LSH. Validated end-to-end via SphericalSplitSieveSolver.",
+      citation: "Ramakrishna (2026), Staggered Spherical & Quenched Torus-Ball Split-Sieve (msis-bench)",
       citationUrl: "https://github.com/Praz314159/msis-bench",
       sourcePath: "crates/msis-estimate/src/spherical_split_sieve.rs",
     },
