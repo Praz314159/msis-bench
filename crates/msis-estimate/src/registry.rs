@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use crate::baselines::{
     CostEstimator, CostMetric, DilithiumRandomizedModel, LatticeEstimatorModel, SecurityEstimate,
 };
+use crate::spherical_split_sieve::SphericalSplitSieveEstimator;
 use crate::split_sieve::SplitSieveEstimator;
 
 /// Side-by-side evaluation of a single target across every estimator in an `EstimatorRegistry`.
@@ -48,8 +49,9 @@ impl EstimatorRegistry {
         }
     }
 
-    /// Build the standard 5-model comparison registry:
-    /// `le-zgsa`, `dilithium-rand`, `split-strict-passive`, `split-strict-bdgl`, `split-expanded`.
+    /// Build the standard 7-model comparison registry:
+    /// `le-zgsa`, `dilithium-rand`, `split-strict-passive`, `split-strict-bdgl`, `split-expanded`,
+    /// `split-spherical-strict`, and `split-spherical-expanded`.
     pub fn standard(
         slack: SieveSlack,
         d4f: D4fModel,
@@ -86,6 +88,22 @@ impl EstimatorRegistry {
                 metric,
                 passive_only: false,
                 allow_rotations: false,
+                use_rescaling: asymmetric,
+                beta_range: None,
+            })
+            .register(SphericalSplitSieveEstimator {
+                slack,
+                ram_budget: RamBudget::Strict,
+                d4f,
+                metric,
+                use_rescaling: asymmetric,
+                beta_range: None,
+            })
+            .register(SphericalSplitSieveEstimator {
+                slack,
+                ram_budget: SphericalSplitSieveEstimator::DEFAULT_EXPANDED_BUDGET,
+                d4f,
+                metric,
                 use_rescaling: asymmetric,
                 beta_range: None,
             });

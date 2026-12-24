@@ -17,10 +17,10 @@ Classical Core-SVP (`0.292β`, zero D4f, nominal slack `1.0`, zero ring rotation
 | :--- | :---: | :---: | :--- | :---: |
 | `mldsa-44-euf` | L2 (128 b) | `123.1 b` | `le-zgsa` | `-0.6 b` |
 | `mldsa-44-suf` | L2 (128 b) | `122.0 b` | `dilithium-rand` | `baseline` |
-| `mldsa-65-euf` | L3 (192 b) | `186.0 b` | `split-expanded` | `-0.6 b` |
-| `mldsa-65-suf` | L3 (192 b) | `173.6 b` | `split-expanded` | `-2.8 b` |
-| `mldsa-87-euf` | L5 (256 b) | `262.2 b` | `split-expanded` | `-3.7 b` |
-| `mldsa-87-suf` | L5 (256 b) | `247.5 b` | `split-expanded` | `-6.4 b` |
+| `mldsa-65-euf` | L3 (192 b) | `185.1 b` | `split-spherical-expanded` | `-1.5 b` |
+| `mldsa-65-suf` | L3 (192 b) | `171.0 b` | `split-spherical-expanded` | `-5.4 b` |
+| `mldsa-87-euf` | L5 (256 b) | `257.8 b` | `split-spherical-expanded` | `-8.1 b` |
+| `mldsa-87-suf` | L5 (256 b) | `241.3 b` | `split-spherical-expanded` | `-12.5 b` |
 
 > **Note:** Core-SVP omits concrete gate counts and RAM-access overheads; NIST security categories for FIPS 204 ML-DSA remain intact. See [`STANDINGS.md`](STANDINGS.md) or [msis-bench.org](https://msis-bench.org/) for all regimes, schemes, and competing solvers.
 
@@ -44,8 +44,8 @@ cargo run --release -p msis-cli -- compare --spec examples/custom_scheme.toml --
 # Inspect q-barrier geometry (ρ₂, ρ₄, β_q) across all tracked schemes
 cargo run --release -p msis-cli -- qbarrier --spec schemes/
 
-# Regenerate canonical STANDINGS.md and site/data/standings.json
-cargo run --release -p msis-cli -- standings --spec schemes/ --write
+# Regenerate canonical STANDINGS.md and site/data/standings.json (supports incremental --merge-from)
+cargo run --release -p msis-cli -- standings --spec schemes/ --write-md STANDINGS.md --write-json site/data/standings.json
 ```
 
 ### 2. Scaled Concrete Challenges & External Toolchains
@@ -85,8 +85,8 @@ Clean 4-crate acyclic dependency graph designed around the underlying `MSIS∞` 
 | Crate | Dependencies | Role |
 | :--- | :--- | :--- |
 | [`crates/msis-model`](crates/msis-model/README.md) | `serde`, `toml`, `rand_chacha`, `sha2` | Pure domain & math: overflow-safe `Modulus`, contiguous row-major `Matrix<T>`, typed coordinate spaces (`FullVec`, `Zone2Vec`, `Zone1Residue`, proof-carrying `VerifiedSolution`), TOML specs & built-in presets, and FPLLL/JSON I/O. |
-| [`crates/msis-estimate`](crates/msis-estimate/README.md) | `msis-model`, `rayon` | Symbolic & numerical Core-SVP estimators: `q`-barrier diagnostics (`ρ₂`, `ρ₄`, `β_q`, `β_sph`), `CostMetric` (`classical`, `quantum`, `quantum-cl21`), `CostEstimator` trait, `EstimatorRegistry`, `LatticeEstimatorModel`, `DilithiumRandomizedModel`, and `SplitSieveEstimator`. |
-| [`crates/msis-lattice`](crates/msis-lattice/README.md) | `msis-model`, `msis-estimate`, `rayon` | Concrete lattice algorithms & audit engine: flat-buffer `GsoState`, zero-alloc LLL, progressive BKZ-β, Klein-sampled GaussSieve, `PassiveSplitSieveSolver`, `PlainBkzSolver`, `IrlsBkzSolver`, and reusable audits accepting in-process BKZ or external `.fplll` bases and sieve pools. |
+| [`crates/msis-estimate`](crates/msis-estimate/README.md) | `msis-model`, `rayon` | Symbolic & numerical Core-SVP estimators: `q`-barrier diagnostics (`ρ₂`, `ρ₄`, `β_q`, `β_sph`), `CostMetric` (`classical`, `quantum`, `quantum-cl21`), `CostEstimator` trait, `EstimatorRegistry`, `LatticeEstimatorModel`, `DilithiumRandomizedModel`, `SplitSieveEstimator`, and `SphericalSplitSieveEstimator`. |
+| [`crates/msis-lattice`](crates/msis-lattice/README.md) | `msis-model`, `msis-estimate`, `rayon` | Concrete lattice algorithms & audit engine: flat-buffer `GsoState`, zero-alloc LLL, progressive BKZ-β, Klein-sampled GaussSieve, `PassiveSplitSieveSolver`, `SphericalSplitSieveSolver`, `PlainBkzSolver`, `IrlsBkzSolver`, and reusable audits accepting in-process BKZ or external `.fplll` bases and sieve pools. |
 | [`crates/msis-cli`](crates/msis-cli/README.md) | `msis-model`, `msis-estimate`, `msis-lattice`, `clap` | Thin `msis-bench` CLI exposing `list`, `qbarrier`, `estimate`, `compare`, `standings`, `challenge`, `audit`, `export`, `sweep`, `solve-pool`, and `verify`. |
 
 ## Contributing

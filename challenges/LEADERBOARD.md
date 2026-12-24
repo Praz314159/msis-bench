@@ -2,7 +2,7 @@
 
 Every entry below is **independently verified in exact 128-bit arithmetic** (`H x ≡ 0 mod q`, `x != 0`, `||x||_∞ <= s`) against the canonical fixed-seed instances in [`ladder.toml`](ladder.toml), and must include a public `code_url` or `repro_command`.
 
-**Progress:** 1/9 rungs solved (1 verified submissions)
+**Progress:** 2/9 rungs solved (2 verified submissions)
 
 > **Verify locally:** `cargo run --release -p msis-cli -- challenge verify --ladder challenges/ladder.toml --submissions challenges/submissions/ --check-leaderboard challenges/LEADERBOARD.md`
 
@@ -11,7 +11,7 @@ Every entry below is **independently verified in exact 128-bit arithmetic** (`H 
 | Challenge | `n` | `m` | `s` | `ρ₂` | `ρ₄` | Status | Best `||x||_∞` | `β` | Ring Struct? | Holder | Solver / Repro | Date |
 | :--- | ---: | ---: | ---: | ---: | ---: | :---: | ---: | ---: | :---: | :--- | :--- | :--- |
 | `msis-q257-01` | 80 | 144 | 56 | 1.51 | 0.50 | **SOLVED** | 56 | 10 | no | msis-bench (baseline) | [`passive-split-sieve`](https://github.com/Praz314159/msis-bench/blob/main/crates/msis-lattice/src/solver.rs) | 2026-12-15 |
-| `msis-q257-02` | 96 | 176 | 56 | 1.67 | 0.53 | OPEN | — | — | — | — | — | — |
+| `msis-q257-02` | 96 | 176 | 56 | 1.67 | 0.53 | **SOLVED** | 47 | 22 | no | msis-bench (spherical-split-sieve) | [`spherical-split-sieve`](https://github.com/Praz314159/msis-bench/blob/main/crates/msis-lattice/src/solver.rs) | 2026-12-23 |
 | `msis-q257-03` | 128 | 240 | 56 | 1.95 | 0.57 | OPEN | — | — | — | — | — | — |
 | `msis-q257-04` | 160 | 304 | 56 | 2.19 | 0.61 | OPEN | — | — | — | — | — | — |
 | `msis-q257-05` | 192 | 352 | 56 | 2.36 | 0.63 | OPEN | — | — | — | — | — | — |
@@ -29,5 +29,6 @@ Every entry below is **independently verified in exact 128-bit arithmetic** (`H 
 
 | File | Challenge | `||x||_∞` / `s` | `||x||_2` | `β` | Ring? | Author | Solver | SHA-256 (prefix) | Date |
 | :--- | :--- | ---: | ---: | ---: | :---: | :--- | :--- | :--- | :--- |
+| [`msis-q257-02_spherical-split-sieve.json`](submissions/msis-q257-02_spherical-split-sieve.json) | `msis-q257-02` | 47 / 56 | 269.58 | 22 | no | msis-bench (spherical-split-sieve) | `spherical-split-sieve` | `575e3a01c4d38edd` | 2026-12-23 |
 | [`msis-q257-01_msis-bench-baseline.json`](submissions/msis-q257-01_msis-bench-baseline.json) | `msis-q257-01` | 56 / 56 | 269.13 | 10 | no | msis-bench (baseline) | `passive-split-sieve` | `f0b7f51a216df584` | 2026-12-15 |
 

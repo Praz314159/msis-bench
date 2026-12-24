@@ -1,13 +1,14 @@
 {
   "schema_version": 1,
   "total_rungs": 9,
-  "solved_rungs": 1,
-  "total_verified_submissions": 1,
+  "solved_rungs": 2,
+  "total_verified_submissions": 2,
   "rungs": [
     {
       "spec": {
         "id": "msis-q257-01",
         "suite": "challenge-q257",
+        "category": "signature",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 16,
@@ -63,6 +64,7 @@
       "spec": {
         "id": "msis-q257-02",
         "suite": "challenge-q257",
+        "category": "signature",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 16,
@@ -93,14 +95,32 @@
         "in_qbarrier_regime": true
       },
       "export_command": "msis-bench export --spec challenges/ladder.toml --id msis-q257-02 --format fplll --out msis-q257-02.fplll",
-      "solved": false,
-      "best_record": null,
-      "submission_count": 0
+      "solved": true,
+      "best_record": {
+        "filename": "msis-q257-02_spherical-split-sieve.json",
+        "challenge_id": "msis-q257-02",
+        "author": "msis-bench (spherical-split-sieve)",
+        "date": "2026-12-23",
+        "solver": "spherical-split-sieve",
+        "uses_ring_structure": false,
+        "code_url": "https://github.com/Praz314159/msis-bench/blob/main/crates/msis-lattice/src/solver.rs",
+        "repro_command": "cargo run --release -p msis-cli -- sweep --spec challenges/ladder.toml --filter msis-q257-02 --solvers spherical-split-sieve --beta 22 --budget-ms 35000",
+        "blocksize_used": 22,
+        "wall_seconds": 18.084,
+        "hardware": "Apple Silicon (single-threaded pure Rust)",
+        "notes": "beta_sub=44, k1=7, |L0|=3388, d2(|L1|=4200, z1_hits=25586, hits=5), achieved ||x||_inf=47 (0.839*s), ||x||_2=269.58",
+        "achieved_linf": 47,
+        "achieved_l2": 269.58301133417143,
+        "target_s": 56,
+        "vector_sha256": "575e3a01c4d38edd"
+      },
+      "submission_count": 1
     },
     {
       "spec": {
         "id": "msis-q257-03",
         "suite": "challenge-q257",
+        "category": "signature",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 16,
@@ -139,6 +159,7 @@
       "spec": {
         "id": "msis-q257-04",
         "suite": "challenge-q257",
+        "category": "signature",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 16,
@@ -177,6 +198,7 @@
       "spec": {
         "id": "msis-q257-05",
         "suite": "challenge-q257",
+        "category": "signature",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 16,
@@ -215,6 +237,7 @@
       "spec": {
         "id": "msis-mldsa-q-01",
         "suite": "challenge-mldsa-q",
+        "category": "signature",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 32,
@@ -253,6 +276,7 @@
       "spec": {
         "id": "msis-mldsa-q-02",
         "suite": "challenge-mldsa-q",
+        "category": "signature",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 64,
@@ -291,6 +315,7 @@
       "spec": {
         "id": "msis-mldsa-q-03",
         "suite": "challenge-mldsa-q",
+        "category": "signature",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 64,
@@ -329,6 +354,7 @@
       "spec": {
         "id": "msis-mldsa-q-04",
         "suite": "challenge-mldsa-q",
+        "category": "signature",
         "kind": {
           "type": "negacyclic-module",
           "ring_dim": 128,
@@ -365,6 +391,24 @@
     }
   ],
   "submissions": [
+    {
+      "filename": "msis-q257-02_spherical-split-sieve.json",
+      "challenge_id": "msis-q257-02",
+      "author": "msis-bench (spherical-split-sieve)",
+      "date": "2026-12-23",
+      "solver": "spherical-split-sieve",
+      "uses_ring_structure": false,
+      "code_url": "https://github.com/Praz314159/msis-bench/blob/main/crates/msis-lattice/src/solver.rs",
+      "repro_command": "cargo run --release -p msis-cli -- sweep --spec challenges/ladder.toml --filter msis-q257-02 --solvers spherical-split-sieve --beta 22 --budget-ms 35000",
+      "blocksize_used": 22,
+      "wall_seconds": 18.084,
+      "hardware": "Apple Silicon (single-threaded pure Rust)",
+      "notes": "beta_sub=44, k1=7, |L0|=3388, d2(|L1|=4200, z1_hits=25586, hits=5), achieved ||x||_inf=47 (0.839*s), ||x||_2=269.58",
+      "achieved_linf": 47,
+      "achieved_l2": 269.58301133417143,
+      "target_s": 56,
+      "vector_sha256": "575e3a01c4d38edd"
+    },
     {
       "filename": "msis-q257-01_msis-bench-baseline.json",
       "challenge_id": "msis-q257-01",

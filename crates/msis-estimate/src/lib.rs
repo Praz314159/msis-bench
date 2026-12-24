@@ -2,6 +2,7 @@ pub mod baselines;
 pub mod geometry;
 pub mod qbarrier;
 pub mod registry;
+pub mod spherical_split_sieve;
 pub mod split_sieve;
 
 pub use baselines::{
@@ -9,12 +10,14 @@ pub use baselines::{
     C_SVP_QUANTUM_CL21,
 };
 pub use geometry::{
-    delta_0, delta_bkz, f_ducas, f_zzq_conservative, iterated_trunc_tri_surv, l1_after_peel,
-    p_cap_exact, p_cap_exact_log2, p_ok, p_z2_log2, theoretical_zshape_log2_profile, zshape_k1_l1,
+    delta_0, delta_bkz, exact_sphere_box_rate, f_ducas, f_zzq_conservative,
+    iterated_trunc_tri_surv, l1_after_peel, p_cap_exact, p_cap_exact_log2, p_cap_fast_log2, p_ok,
+    p_z2_log2, theoretical_zshape_log2_profile, zshape_k1_l1, TorusBallRate, TorusBallTable,
     C_MEM_SIEVE, C_SVP_CLASSICAL, C_SVP_QUANTUM,
 };
 pub use qbarrier::{analyze_qbarrier, QBarrierReport};
 pub use registry::{ComparisonRow, EstimatorRegistry};
+pub use spherical_split_sieve::{SphericalSplitSieveEstimator, SphericalSplitSieveOperatingPoint};
 pub use split_sieve::{SplitSieveEstimator, SplitSieveOperatingPoint};
 
 #[cfg(test)]
@@ -145,7 +148,9 @@ mod tests {
             CostMetric::QuantumCoreSvp,
             false,
         );
-        assert_eq!(reg.model_names().len(), 5);
+        assert_eq!(reg.model_names().len(), 7);
+        assert!(reg.model_names().contains(&"split-spherical-strict"));
+        assert!(reg.model_names().contains(&"split-spherical-expanded"));
         assert!(reg.retain_models(&["le-zgsa", "dilithium-rand"]).is_ok());
         assert_eq!(reg.model_names(), vec!["le-zgsa", "dilithium-rand"]);
 
@@ -155,5 +160,101 @@ mod tests {
         // Quantum Core-SVP (0.265/0.292 ~= 0.9075x) must be strictly below classical (~291.6 / ~253.9)
         assert!(q_le < 270.0 && q_le > 250.0, "quantum LE: {q_le}");
         assert!(q_rand < 235.0 && q_rand > 220.0, "quantum rand: {q_rand}");
+    }
+
+    #[test]
+    fn exact_sphere_box_and_torus_embedding_invariants() {
+        // Saddlepoint sphere-box rate must be strictly volume-conserving and match MC at alpha = 2.8, 3.0.
+        let (r28, c28) = exact_sphere_box_rate(2.8);
+        let p200_28 = 200.0 * r28 + c28;
+        assert!(
+            (p200_28 - (-1.546)).abs() < 0.03,
+            "sphere-box(200, 2.8): {p200_28}"
+        );
+        let (r20, _) = exact_sphere_box_rate(2.0);
+        // Volume conservation: Vol(B_2^d(sqrt(d)) cap [-alpha, alpha]^d) <= (2*alpha)^d
+        // => r(alpha) <= log2(2*alpha) - 0.5*log2(2*pi*e)
+        let vol_cap_20 =
+            (4.0_f64).log2() - 0.5 * (2.0 * std::f64::consts::PI * std::f64::consts::E).log2();
+        assert!(
+            r20 <= vol_cap_20 + 1e-6,
+            "volume conservation violated: {r20} > {vol_cap_20}"
+        );
+
+        // Torus-to-Sphere phase embedding cosine must be strictly decreasing with sigma/q.
+        let tab = TorusBallTable::global();
+        let tr_tight = tab.lookup(0.08);
+        let tr_wide = tab.lookup(0.16);
+        assert!(tr_tight.rate < tr_wide.rate && tr_wide.rate < 0.0);
+        assert!(tr_tight.tau_torus > tr_wide.tau_torus && tr_wide.tau_torus > 0.5);
+
+        // p_cap_fast_log2 agrees closely with exact Simpson p_cap_exact_log2.
+        let fast = p_cap_fast_log2(0.24, 600);
+        let exact = p_cap_exact_log2(0.24, 600);
+        assert!((fast - exact).abs() < 0.15, "fast={fast} vs exact={exact}");
+    }
+
+    #[test]
+    fn spherical_split_sieve_beats_box_on_mldsa87_suf_and_threshold_q4() {
+        let fips = load_preset("fips204").unwrap();
+        let suf87 = fips
+            .into_iter()
+            .find(|s| s.id == "mldsa-87-suf")
+            .unwrap()
+            .with_unified_bound();
+
+        let sph_exp = SphericalSplitSieveEstimator {
+            slack: SieveSlack::Nominal,
+            ram_budget: SphericalSplitSieveEstimator::DEFAULT_EXPANDED_BUDGET,
+            d4f: D4fModel::None,
+            metric: CostMetric::ClassicalCoreSvp,
+            use_rescaling: false,
+            beta_range: Some((818, 830)),
+        }
+        .optimize(&suf87)
+        .expect("Spherical Exp feasible on ML-DSA-87 SUF");
+        assert!(
+            sph_exp.t_tot < 242.5 && sph_exp.t_tot > 240.0,
+            "ML-DSA-87 SUF Spherical Exp: {}",
+            sph_exp.t_tot
+        );
+
+        let sph_d4f = SphericalSplitSieveEstimator {
+            slack: SieveSlack::Nominal,
+            ram_budget: SphericalSplitSieveEstimator::DEFAULT_EXPANDED_BUDGET,
+            d4f: D4fModel::StandardDucas18,
+            metric: CostMetric::ClassicalCoreSvp,
+            use_rescaling: false,
+            beta_range: Some((845, 860)),
+        }
+        .optimize(&suf87)
+        .expect("Spherical StdD4f feasible on ML-DSA-87 SUF");
+        assert!(
+            sph_d4f.t_tot < 233.5 && sph_d4f.t_tot > 230.0,
+            "ML-DSA-87 SUF Spherical StdD4f: {}",
+            sph_d4f.t_tot
+        );
+
+        let thresh = load_preset("threshold-mldsa").unwrap();
+        let t87_q4 = thresh
+            .into_iter()
+            .find(|s| s.id == "thresh-mldsa-87-q4")
+            .unwrap()
+            .with_unified_bound();
+        let sph_q4 = SphericalSplitSieveEstimator {
+            slack: SieveSlack::Nominal,
+            ram_budget: RamBudget::Strict,
+            d4f: D4fModel::None,
+            metric: CostMetric::ClassicalCoreSvp,
+            use_rescaling: false,
+            beta_range: Some((702, 714)),
+        }
+        .optimize(&t87_q4)
+        .expect("Spherical Strict feasible on Thresh-87 q/4");
+        assert!(
+            sph_q4.t_tot < 208.5 && sph_q4.t_tot > 205.5,
+            "Thresh-87 q/4 Spherical Strict: {}",
+            sph_q4.t_tot
+        );
     }
 }
