@@ -11,7 +11,7 @@ use msis_estimate::{
 use msis_lattice::{
     audit_sieve_pool, audit_subspace_basis, audit_zshape, run_e2e_audit, BasisSource, BkzParams,
     GsoState, IrlsBkzSolver, PassiveSplitSieveConfig, PassiveSplitSieveSolver, PlainBkzSolver,
-    SisSolver, SolverConfig,
+    SisSolver, SolverConfig, SphericalSplitSieveSolver,
 };
 use msis_model::{
     all_presets, export_fplll_basis, export_fplll_zone2_basis, export_json, load_preset,
@@ -98,7 +98,7 @@ enum Command {
         /// Optional substring filter on target ID.
         #[arg(long)]
         filter: Option<String>,
-        /// Optional comma-separated subset of estimator IDs (`le-zgsa,dilithium-rand,split-strict-passive,split-strict-bdgl,split-expanded`).
+        /// Optional comma-separated subset of estimator IDs (`le-zgsa,dilithium-rand,split-strict-passive,split-strict-bdgl,split-expanded,split-spherical-strict,split-spherical-expanded`).
         #[arg(long)]
         models: Option<String>,
         /// Dimensions-for-free model: `none`, `cons`, or `std`.
@@ -160,7 +160,7 @@ enum Command {
         spec: Option<PathBuf>,
         #[arg(long)]
         filter: Option<String>,
-        /// Comma-separated solvers: `bkz-l2`, `bkz-sieve`, `irls-bkz`, `passive-split-sieve`.
+        /// Comma-separated solvers: `bkz-l2`, `bkz-sieve`, `irls-bkz`, `passive-split-sieve`, `spherical-split-sieve`.
         #[arg(long, default_value = "bkz-l2,passive-split-sieve")]
         solvers: String,
         #[arg(long, default_value_t = 96)]
@@ -433,6 +433,9 @@ fn build_solver(name: &str) -> Option<Box<dyn SisSolver>> {
         })),
         "irls-bkz" | "irls" => Some(Box::new(IrlsBkzSolver::default())),
         "passive-split-sieve" | "passive" => Some(Box::new(PassiveSplitSieveSolver::default())),
+        "spherical-split-sieve" | "spherical" => {
+            Some(Box::new(SphericalSplitSieveSolver::default()))
+        }
         _ => None,
     }
 }

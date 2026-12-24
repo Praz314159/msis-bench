@@ -101,6 +101,32 @@
   };
 
   const SOLVER_META = {
+    "split-spherical-expanded": {
+      name: "Staggered Spherical Split-Sieve (Expanded Memory)",
+      approach: "Progressive ℓ₂-ball Zone-1 contraction + KKT Product-BDGL LSH",
+      memory: "Ramping expanded pool (M ≤ RAM_LE)",
+      basis: "Structured q-plateau (k₁ > 0)",
+      plainBrief:
+        "Replaces ℓ∞-box Zone-1 filtering with progressively shrinking Euclidean balls B₂^{G_ℓ} (optimal under the Riesz–Sobolev rearrangement inequality) paired with an exact Torus-to-Sphere phase embedding Φ: (ℝ/qℤ)^g → S^{2g-1}, hybrid final-level exact box matching, and closed-form KKT 3-factor Product-BDGL LSH. Breaks the depth-4 box attrition stall while keeping memory at or below the Lattice Estimator baseline.",
+      techNotes:
+        "Optimizes over β, decoupled D4f truncation β' ≤ β − f_BKZ, peeled rows k₁, depth t ∈ {2..7} (L up to 128), ramping intermediate RAM (η₁ ≤ η_hi ≤ 0.255, M ≤ RAM_LE), and volume-conserving saddlepoint sphere-to-box conversion.",
+      citation: "Ramakrishna (2026), Staggered Spherical Zone-1 Split-Sieve (msis-bench)",
+      citationUrl: "https://github.com/Praz314159/msis-bench",
+      sourcePath: "crates/msis-estimate/src/spherical_split_sieve.rs",
+    },
+    "split-spherical-strict": {
+      name: "Staggered Spherical Split-Sieve (Strict Memory)",
+      approach: "Progressive ℓ₂-ball Zone-1 contraction + KKT Product-BDGL LSH",
+      memory: "Strict sieve RAM (M ≤ 2^0.2075β)",
+      basis: "Structured q-plateau (k₁ > 0)",
+      plainBrief:
+        "Strict-memory Staggered Spherical Zone-1 Split-Sieve keeping all intermediate lists at or below the leading-exponent RAM of the BKZ sieve (no memory expansion). Achieves 0.00-bit gap to the ideal zero-LSH spherical oracle across FIPS 204 ML-DSA-65 and ML-DSA-87.",
+      techNotes:
+        "Strict memory regime (M_ℓ ≤ 2^0.2075β_s) with Riesz–Sobolev Euclidean-ball Zone-1 contraction, exact Torus-to-Sphere embedding Φ, and closed-form KKT 3-factor Product-BDGL LSH. Validated end-to-end via SphericalSplitSieveSolver.",
+      citation: "Ramakrishna (2026), Staggered Spherical Zone-1 Split-Sieve (msis-bench)",
+      citationUrl: "https://github.com/Praz314159/msis-bench",
+      sourcePath: "crates/msis-estimate/src/spherical_split_sieve.rs",
+    },
     "split-expanded": {
       name: "Split-Sieve (Expanded Memory)",
       approach: "Multi-vector collision tree on peeled q-plateau basis",

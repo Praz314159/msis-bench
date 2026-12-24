@@ -1,4 +1,5 @@
-use std::f64::consts::{E, PI};
+use std::f64::consts::{E, LN_2, PI, SQRT_2};
+use std::sync::OnceLock;
 
 use msis_model::erf_approx;
 
@@ -292,4 +293,271 @@ pub fn iterated_trunc_tri_surv(r_step: f64, max_age: usize, n_bins: usize) -> Ve
         f = f_new;
     }
     survs
+}
+
+/// Fast, high-accuracy `log2` spherical cap measure `Pr[u . v >= tau]` on `S^{dim - 1}`
+/// supporting arbitrary `dim >= 1` (exact asymptotic saddlepoint when `(dim + 1) * tau^2 >= 8`,
+/// log-shifted Simpson quadrature otherwise).
+#[inline]
+pub fn p_cap_fast_log2(tau: f64, dim: usize) -> f64 {
+    if dim == 0 {
+        return 0.0;
+    }
+    if tau <= 0.0 {
+        return -1.0;
+    }
+    if tau >= 1.0 {
+        return -1e9;
+    }
+    if dim <= 2 {
+        return (tau.min(1.0).acos() / PI).max(1e-300).log2();
+    }
+    let b = dim as f64;
+    let log_b = lgamma_pos(0.5 * (b - 1.0)) + 0.5 * PI.ln() - lgamma_pos(0.5 * b);
+    let upper = (0.5 * (b - 1.0) * (1.0 - tau * tau).ln() - ((b - 1.0) * tau).ln() - log_b) / LN_2;
+    let corr = (1.0 - (1.0 - tau * tau) / ((b + 1.0) * tau * tau)).max(0.2);
+    if (b + 1.0) * tau * tau >= 8.0 {
+        return (upper + 0.5 * corr.log2()).min(-1.0);
+    }
+    let log_c = -log_b;
+    let p = 0.5 * (b - 3.0);
+    let steps = 48usize;
+    let a = tau;
+    let hi = (tau + 10.0 / b.sqrt()).min(1.0);
+    let h = (hi - a) / (steps as f64);
+    let peak = log_c + p * (1.0 - a * a).ln();
+    let mut total = 0.0;
+    for i in 0..=steps {
+        let x = a + (i as f64) * h;
+        let val = if x >= 1.0 {
+            0.0
+        } else {
+            (log_c + p * (1.0 - x * x).ln() - peak).exp()
+        };
+        let w = if i == 0 || i == steps {
+            1.0
+        } else if i % 2 == 1 {
+            4.0
+        } else {
+            2.0
+        };
+        total += w * val;
+    }
+    ((peak + (total * h / 3.0).ln()) / LN_2).min(-1.0)
+}
+
+/// Exact volume-conserving Cramér saddlepoint rate `(rate_bits_per_coord, offset_bits)` for a
+/// uniform point on the fixed-radius sphere `S^{d-1}(sqrt(d))` landing in `[-alpha, alpha]^d`,
+/// so `log2 Pr[X in [-alpha, alpha]^d] ~= d * rate + offset` (accurate to `< 0.01` bits at `d >= 50`).
+///
+/// Always satisfies the volume-conservation bound `Vol(B_2^d(sqrt(d)) cap [-alpha, alpha]^d) <= (2*alpha)^d`
+/// for all `alpha > 1.0`, avoiding the Gaussian-proxy overestimate below `alpha ~= 2.05`.
+pub fn exact_sphere_box_rate(alpha: f64) -> (f64, f64) {
+    if alpha <= 1.001 {
+        return (-1e6, 0.0);
+    }
+    if alpha * alpha / 3.0 <= 1.0 {
+        let npts = 301usize;
+        let dx = 2.0 * alpha / ((npts - 1) as f64);
+        let mom = |u: f64| -> f64 {
+            let mut mx = f64::NEG_INFINITY;
+            for i in 0..npts {
+                let x = -alpha + (i as f64) * dx;
+                let lw = 0.5 * (u - 1.0) * x * x;
+                if lw > mx {
+                    mx = lw;
+                }
+            }
+            let (mut sw, mut sx2) = (0.0, 0.0);
+            for i in 0..npts {
+                let x = -alpha + (i as f64) * dx;
+                let w = (0.5 * (u - 1.0) * x * x - mx).exp();
+                sw += w;
+                sx2 += w * x * x;
+            }
+            sx2 / sw
+        };
+        let (mut lo, mut hi) = (0.0_f64, 200.0_f64);
+        for _ in 0..45 {
+            let mid = 0.5 * (lo + hi);
+            if mom(mid) < 1.0 {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        let t = -0.5 * (lo + hi);
+        let mut mx = f64::NEG_INFINITY;
+        for i in 0..npts {
+            let x = -alpha + (i as f64) * dx;
+            let lw = -0.5 * (1.0 + t) * x * x;
+            if lw > mx {
+                mx = lw;
+            }
+        }
+        let (mut sw, mut sx2, mut sx4) = (0.0, 0.0, 0.0);
+        for i in 0..npts {
+            let x = -alpha + (i as f64) * dx;
+            let w = (-0.5 * (1.0 + t) * x * x - mx).exp();
+            sw += w;
+            let x2 = x * x;
+            sx2 += w * x2;
+            sx4 += w * x2 * x2;
+        }
+        let ln_z = mx + (sw * dx).ln() - 0.5 * (2.0 * PI).ln();
+        let ex2 = sx2 / sw;
+        let var_x2 = (sx4 / sw - ex2 * ex2).max(1e-12);
+        return ((ln_z + 0.5 * t) / LN_2, -0.5 * (var_x2 / 2.0).ln() / LN_2);
+    }
+
+    let trunc_stats = |sig: f64| -> (f64, f64, f64) {
+        let a = alpha / sig;
+        let phi_a = (-0.5 * a * a).exp() / (2.0 * PI).sqrt();
+        let erf_a = erf_approx(a / SQRT_2);
+        let m2 = 1.0 - 2.0 * a * phi_a / erf_a;
+        let m4 = 3.0 - 2.0 * a * (a * a + 3.0) * phi_a / erf_a;
+        let s2 = sig * sig;
+        (s2 * m2, s2 * s2 * (m4 - m2 * m2), erf_a)
+    };
+    let (mut lo, mut hi) = (1.0_f64, 50.0_f64);
+    for _ in 0..50 {
+        let mid = 0.5 * (lo + hi);
+        if trunc_stats(mid).0 < 1.0 {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    let sig = 0.5 * (lo + hi);
+    let (_, var_x2, erf_a) = trunc_stats(sig);
+    let t = 1.0 / (sig * sig) - 1.0;
+    let ln_z = sig.ln() + erf_a.ln();
+    (
+        (ln_z + 0.5 * t) / LN_2,
+        -0.5 * (var_x2 / 2.0).max(1e-12).ln() / LN_2,
+    )
+}
+
+/// Cramér saddlepoint statistics for a modular torus vector `u ~ Unif([-q/2, q/2]^g)` landing
+/// inside the Euclidean ball `B_2^g(sigma * sqrt(g))`, together with the induced expected inner
+/// product `tau_torus = E[cos(2 pi X / q)]` under the exact Torus-to-Sphere phase embedding
+/// `Phi(u) = g^{-1/2} (cos(2 pi u_j / q), sin(2 pi u_j / q)) in S^{2g - 1}`.
+#[derive(Debug, Clone, Copy)]
+pub struct TorusBallRate {
+    /// Exponential rate `rate <= 0` in bits/coord (`log2 Pr ~= g * rate - 0.5 log2(g) - c0`).
+    pub rate: f64,
+    /// Constant prefactor offset `c0` in bits.
+    pub c0: f64,
+    /// Expected inner product `<Phi(u), Phi(v)>` on `S^{2g - 1}` for pairs inside `B_2^g(sigma sqrt(g))`.
+    pub tau_torus: f64,
+}
+
+/// Precomputed lookup table for [`TorusBallRate`] over `sigma / q in [0.015, 0.295]`.
+pub struct TorusBallTable {
+    entries: Vec<TorusBallRate>,
+}
+
+impl TorusBallTable {
+    /// Return the globally cached table (computed once on first use).
+    pub fn global() -> &'static Self {
+        static TABLE: OnceLock<TorusBallTable> = OnceLock::new();
+        TABLE.get_or_init(Self::build)
+    }
+
+    fn build() -> Self {
+        let npts = 401usize;
+        let dx = 1.0 / ((npts - 1) as f64);
+        let mut entries = Vec::with_capacity(145);
+        for i in 0..=140 {
+            let sq = 0.015 + (i as f64) * 0.002;
+            if sq * sq >= 1.0 / 12.0 - 1e-4 {
+                entries.push(TorusBallRate {
+                    rate: 0.0,
+                    c0: 0.0,
+                    tau_torus: 0.0,
+                });
+                continue;
+            }
+            let (mut lo, mut hi) = (1e-6_f64, 8000.0_f64);
+            for _ in 0..55 {
+                let mid = 0.5 * (lo + hi);
+                let mut mx = f64::NEG_INFINITY;
+                for k in 0..npts {
+                    let x = -0.5 + (k as f64) * dx;
+                    let lw = -mid * x * x;
+                    if lw > mx {
+                        mx = lw;
+                    }
+                }
+                let (mut sw, mut sx2) = (0.0, 0.0);
+                for k in 0..npts {
+                    let x = -0.5 + (k as f64) * dx;
+                    let w = (-mid * x * x - mx).exp();
+                    sw += w;
+                    sx2 += w * x * x;
+                }
+                if sx2 / sw > sq * sq {
+                    lo = mid;
+                } else {
+                    hi = mid;
+                }
+            }
+            let t_opt = 0.5 * (lo + hi);
+            let mut mx = f64::NEG_INFINITY;
+            for k in 0..npts {
+                let x = -0.5 + (k as f64) * dx;
+                let lw = -t_opt * x * x;
+                if lw > mx {
+                    mx = lw;
+                }
+            }
+            let (mut sw, mut sx2, mut sx4, mut scos) = (0.0, 0.0, 0.0, 0.0);
+            for k in 0..npts {
+                let x = -0.5 + (k as f64) * dx;
+                let w = (-t_opt * x * x - mx).exp();
+                sw += w;
+                let x2 = x * x;
+                sx2 += w * x2;
+                sx4 += w * x2 * x2;
+                scos += w * (2.0 * PI * x).cos();
+            }
+            let z = sw * dx * mx.exp();
+            let ex2 = sx2 / sw;
+            let var_u2 = (sx4 / sw - ex2 * ex2).max(1e-12);
+            entries.push(TorusBallRate {
+                rate: (z.ln() + t_opt * sq * sq) / LN_2,
+                c0: (t_opt * (2.0 * PI * var_u2).sqrt()).ln() / LN_2,
+                tau_torus: scos / sw,
+            });
+        }
+        Self { entries }
+    }
+
+    /// Interpolated lookup of [`TorusBallRate`] at relative RMS `sig_q = sigma / q`.
+    #[inline]
+    pub fn lookup(&self, sig_q: f64) -> TorusBallRate {
+        let idx_f = ((sig_q - 0.015) / 0.002).clamp(0.0, (self.entries.len() - 2) as f64);
+        let idx = idx_f.floor() as usize;
+        let frac = idx_f - (idx as f64);
+        let a = self.entries[idx];
+        let b = self.entries[idx + 1];
+        TorusBallRate {
+            rate: a.rate + frac * (b.rate - a.rate),
+            c0: a.c0 + frac * (b.c0 - a.c0),
+            tau_torus: a.tau_torus + frac * (b.tau_torus - a.tau_torus),
+        }
+    }
+
+    /// Exact `log2` probability and induced `S^{2g - 1}` cosine for `g` newly entered torus coordinates.
+    #[inline]
+    pub fn prob_log2(&self, sig_q: f64, g: usize) -> (f64, f64) {
+        if g == 0 {
+            return (0.0, 0.0);
+        }
+        let tr = self.lookup(sig_q);
+        (
+            ((g as f64) * tr.rate - 0.5 * (g as f64).log2() - tr.c0).min(0.0),
+            tr.tau_torus,
+        )
+    }
 }

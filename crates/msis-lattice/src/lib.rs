@@ -13,9 +13,10 @@ pub use bkz::{bkz_reduce, lll_reduce, BasisSource, BkzParams, BkzReport};
 pub use gso::GsoState;
 pub use sieve::{gauss_sieve_sublattice, klein_sample_sublattice, sample_discrete_gaussian_1d};
 pub use solver::{
-    build_base_entries, passive_merge_level, IrlsBkzSolver, MergeLevelParams,
-    PassiveSplitSieveConfig, PassiveSplitSieveSolver, PlainBkzSolver, SisSolver, SolveOutcome,
-    SolveStats, SolverConfig, SplitSieveEntry,
+    build_base_entries, passive_merge_level, spherical_merge_level, IrlsBkzSolver,
+    MergeLevelParams, PassiveSplitSieveConfig, PassiveSplitSieveSolver, PlainBkzSolver, SisSolver,
+    SolveOutcome, SolveStats, SolverConfig, SphericalMergeLevelParams, SphericalSplitSieveConfig,
+    SphericalSplitSieveSolver, SplitSieveEntry,
 };
 
 #[cfg(test)]
@@ -193,5 +194,38 @@ mod tests {
             .expect("solve_from_pool returns lifted kernel vector");
         let (rep, _) = inst.verify(&best);
         assert!(rep.modular_ok && rep.nonzero);
+    }
+
+    #[test]
+    fn spherical_split_sieve_lifts_valid_zone1_bounded_kernel_vectors() {
+        let specs = load_preset("qbarrier-hard").unwrap();
+        let sp = specs
+            .into_iter()
+            .find(|s| s.id == "qbar-mod-d8-k6-l5-q61")
+            .unwrap();
+        let inst = SisInstance::generate(sp);
+        let solver = SphericalSplitSieveSolver::with_config(SphericalSplitSieveConfig {
+            k1_override: Some(6),
+            beta_sub_override: Some(16),
+            pool_size: 200,
+            max_collisions: 400,
+            tau_z2: 0.22,
+            list_cap: 300,
+        });
+        let out = solver.solve(
+            &inst,
+            &SolverConfig {
+                time_budget_ms: 4_000,
+                max_blocksize: 10,
+                seed: 7,
+                sub_m: None,
+            },
+        );
+        let best = out
+            .best_vector
+            .expect("spherical solver should produce a valid lifted kernel vector");
+        let (rep, _) = inst.verify(&best);
+        assert!(rep.modular_ok && rep.nonzero);
+        assert!(l2_norm(best.as_slice()) > 0.0);
     }
 }
