@@ -8,6 +8,7 @@ on:
       - "schemes/**"
       - "challenges/**"
       - "STANDINGS.md"
+      - "scripts/render_og_card.py"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
     inputs:
@@ -46,6 +47,8 @@ jobs:
           cargo run --release -p msis-cli -- standings \
             --spec schemes/ \
             --write-json site/data/standings.json
+      - name: Render OpenGraph social card (site/og-card.png)
+        run: python3 scripts/render_og_card.py --standings site/data/standings.json --out site/og-card.png
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

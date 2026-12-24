@@ -30,7 +30,8 @@ jobs:
           cargo run --release -p msis-cli -- qbarrier --spec schemes/
           cargo run --release -p msis-cli -- estimate --preset fips204 --filter mldsa-87-suf --d4f none --slack 1.0
           cargo run --release -p msis-cli -- compare --spec schemes/fips204.toml --filter mldsa-87-suf --format markdown
-          python3 -m py_compile adapters/run_fpylll.py adapters/cross_check_le.py
+          python3 -m py_compile adapters/run_fpylll.py adapters/cross_check_le.py scripts/render_og_card.py
+          python3 scripts/render_og_card.py --standings site/data/standings.json --out /tmp/ci_og_card.png
           python3 adapters/cross_check_le.py --mode anchors --slack 1.0
           python3 adapters/cross_check_le.py --mode anchors --slack physical
           python3 adapters/run_fpylll.py --id qbar-mod-d8-k6-l5-q61 --backend dry-run --row-split-k1 6 --dump-pool /tmp/ci_pool.json --audit-pool --rust-split-sieve --out /tmp/ci_cert.json --verify
