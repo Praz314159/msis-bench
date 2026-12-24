@@ -665,17 +665,10 @@ impl SplitSieveEstimator {
                                         cur_cut,
                                     ) {
                                         cur_cut = res.t_tot;
-                                        let _ = global_cut.fetch_update(
-                                            Ordering::Relaxed,
-                                            Ordering::Relaxed,
-                                            |old| {
-                                                if res.t_tot < f64::from_bits(old) {
-                                                    Some(res.t_tot.to_bits())
-                                                } else {
-                                                    None
-                                                }
-                                            },
-                                        );
+                                        if res.t_tot >= 0.0 {
+                                            global_cut
+                                                .fetch_min(res.t_tot.to_bits(), Ordering::Relaxed);
+                                        }
                                         best = Some(res);
                                     }
                                 }
@@ -708,17 +701,10 @@ impl SplitSieveEstimator {
                                         cur_cut,
                                     ) {
                                         cur_cut = res.t_tot;
-                                        let _ = global_cut.fetch_update(
-                                            Ordering::Relaxed,
-                                            Ordering::Relaxed,
-                                            |old| {
-                                                if res.t_tot < f64::from_bits(old) {
-                                                    Some(res.t_tot.to_bits())
-                                                } else {
-                                                    None
-                                                }
-                                            },
-                                        );
+                                        if res.t_tot >= 0.0 {
+                                            global_cut
+                                                .fetch_min(res.t_tot.to_bits(), Ordering::Relaxed);
+                                        }
                                         best = Some(res);
                                     }
                                 }

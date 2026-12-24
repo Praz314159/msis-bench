@@ -729,17 +729,12 @@ impl SphericalSplitSieveEstimator {
                                                     };
                                                     if t_tot < cur_cut {
                                                         cur_cut = t_tot;
-                                                        let _ = global_cut.fetch_update(
-                                                            Ordering::Relaxed,
-                                                            Ordering::Relaxed,
-                                                            |old| {
-                                                                if t_tot < f64::from_bits(old) {
-                                                                    Some(t_tot.to_bits())
-                                                                } else {
-                                                                    None
-                                                                }
-                                                            },
-                                                        );
+                                                        if t_tot >= 0.0 {
+                                                            global_cut.fetch_min(
+                                                                t_tot.to_bits(),
+                                                                Ordering::Relaxed,
+                                                            );
+                                                        }
                                                         let ram = m_list[..=depth]
                                                             .iter()
                                                             .copied()
