@@ -4,7 +4,7 @@
   "date": "2026-12-15",
   "solver": "passive-split-sieve",
   "uses_ring_structure": false,
-  "code_url": "https://github.com/Praz314159/msis-bench/blob/main/crates/msis-lattice/src/solver.rs",
+  "code_url": "https://github.com/Praz314159/msis-bench/blob/main/crates/msis-lattice/src/solver/passive_split_sieve.rs",
   "repro_command": "cargo run --release -p msis-cli -- sweep --spec challenges/ladder.toml --filter msis-q257-01 --solvers passive-split-sieve --beta 10 --budget-ms 10000",
   "blocksize_used": 10,
   "wall_seconds": 1.187,

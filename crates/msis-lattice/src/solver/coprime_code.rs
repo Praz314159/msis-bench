@@ -302,6 +302,7 @@ impl SisSolver for CoprimeCodeSolver {
                 } else {
                     None
                 },
+                q_modulus: Some(q.value()),
             },
         );
         gso.recompute_from(0);
