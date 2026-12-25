@@ -334,26 +334,32 @@ pub(crate) fn eta_profiles(ram_budget: RamBudget) -> Vec<(f64, f64, f64)> {
     }
 }
 
+/// Shared per-candidate evaluation context for [`eval_tree_allocation`] and [`polish_minimax_g`].
+pub(crate) struct TreeEvalCtx<'a> {
+    pub(crate) depth: usize,
+    pub(crate) k1: usize,
+    pub(crate) beta_s: usize,
+    pub(crate) rho_r: f64,
+    pub(crate) c_last: f64,
+    pub(crate) n_req_z2: f64,
+    pub(crate) tidxs: &'a [usize; 9],
+    pub(crate) pcap_z2: &'a [f64; 12],
+    pub(crate) sc: &'a Z1Schedule,
+    pub(crate) final_box_curve: &'a [(f64, f64); 18],
+    pub(crate) t_base_min: f64,
+    pub(crate) cur_cut: f64,
+}
+
 /// Evaluate a candidate `gt[..depth]` allocation under Quenched Torus-Ball Carving LSH, including
 /// optional final-level torus-ball targeting (`sig_end`), returning per-level times and total `t_tree`.
-#[allow(clippy::too_many_arguments)]
 #[inline]
 pub(crate) fn eval_tree_allocation(
-    depth: usize,
-    k1: usize,
-    beta_s: usize,
-    rho_r: f64,
-    c_last: f64,
-    n_req_z2: f64,
-    tidxs: &[usize; 9],
-    pcap_z2: &[f64; 12],
+    ctx: &TreeEvalCtx<'_>,
     gt: &[usize; 9],
     ml: &[f64; 10],
-    sc: &Z1Schedule,
-    final_box_curve: &[(f64, f64); 18],
-    t_base_min: f64,
-    cur_cut: f64,
 ) -> Option<([f64; 9], f64, f64)> {
+    let depth = ctx.depth;
+    let sc = ctx.sc;
     let mut t_levels = [0.0_f64; 9];
     let mut gp = 0usize;
     let mut final_m_out = ml[depth];
@@ -369,8 +375,8 @@ pub(crate) fn eval_tree_allocation(
             facs[nf] = (gp, sc.taus_z1[j]);
             nf += 1;
         }
-        if TAU_Z2_VALS[tidxs[j]] > 0.0 {
-            facs[nf] = (beta_s, TAU_Z2_VALS[tidxs[j]]);
+        if TAU_Z2_VALS[ctx.tidxs[j]] > 0.0 {
+            facs[nf] = (ctx.beta_s, TAU_Z2_VALS[ctx.tidxs[j]]);
             nf += 1;
         }
 
@@ -381,7 +387,7 @@ pub(crate) fn eval_tree_allocation(
                 ((gt[j] as f64) * sc.tr_rate[j] - 0.5 * (gt[j] as f64).log2() - sc.tr_c0[j])
                     .min(0.0)
             };
-            let log_avail = 2.0 * ml[j] + lp_prev + lp_new + pcap_z2[tidxs[j]];
+            let log_avail = 2.0 * ml[j] + lp_prev + lp_new + ctx.pcap_z2[ctx.tidxs[j]];
             if log_avail < ml[j + 1] - 1e-9 {
                 return None;
             }
@@ -397,20 +403,20 @@ pub(crate) fn eval_tree_allocation(
                 &facs[..nf],
                 tf,
                 None,
-                t_base_min - 8.0,
+                ctx.t_base_min - 8.0,
             )
         } else {
             // Option 1: Exact final-level box on gt[depth - 1] (Quenched Torus-Ball Carving + 1D box fallback).
-            let lp_box = -(gt[j] as f64) * c_last;
-            let log_avail_box = 2.0 * ml[j] + lp_prev + lp_box + pcap_z2[tidxs[j]];
+            let lp_box = -(gt[j] as f64) * ctx.c_last;
+            let log_avail_box = 2.0 * ml[j] + lp_prev + lp_box + ctx.pcap_z2[ctx.tidxs[j]];
             let mut t_best = if log_avail_box >= ml[j + 1] - 1e-9 {
                 let tf = if gt[j] > 0 {
-                    Some((gt[j], final_box_curve))
+                    Some((gt[j], ctx.final_box_curve))
                 } else {
                     None
                 };
                 let bl = if gt[j] > 0 {
-                    Some((gt[j], rho_r))
+                    Some((gt[j], ctx.rho_r))
                 } else {
                     None
                 };
@@ -421,21 +427,21 @@ pub(crate) fn eval_tree_allocation(
                     &facs[..nf],
                     tf,
                     bl,
-                    t_base_min - 8.0,
+                    ctx.t_base_min - 8.0,
                 )
             } else {
                 1e9
             };
 
             // Option 2: Target tighter final torus ball `sig_end` on gt[depth - 1] when surplus permits.
-            if gt[j] > 0 && t_best > t_base_min - 4.0 {
+            if gt[j] > 0 && t_best > ctx.t_base_min - 4.0 {
                 let lp_ball = ((gt[j] as f64) * sc.sig_end_rate
                     - 0.5 * (gt[j] as f64).log2()
                     - sc.sig_end_c0)
                     .min(0.0);
-                let m_out_all = n_req_z2 - ((k1 as f64) * sc.z1_box_rate + sc.z1_box_off);
-                let log_avail_ball = 2.0 * ml[j] + lp_prev + lp_ball + pcap_z2[tidxs[j]];
-                if m_out_all < cur_cut && log_avail_ball >= m_out_all - 1e-9 {
+                let m_out_all = ctx.n_req_z2 - ((ctx.k1 as f64) * sc.z1_box_rate + sc.z1_box_off);
+                let log_avail_ball = 2.0 * ml[j] + lp_prev + lp_ball + ctx.pcap_z2[ctx.tidxs[j]];
+                if m_out_all < ctx.cur_cut && log_avail_ball >= m_out_all - 1e-9 {
                     let t_ball = kkt_product_bdgl_time_log2(
                         ml[j],
                         m_out_all,
@@ -443,7 +449,7 @@ pub(crate) fn eval_tree_allocation(
                         &facs[..nf],
                         Some((gt[j], &sc.sig_end_quenched)),
                         None,
-                        t_base_min - 8.0,
+                        ctx.t_base_min - 8.0,
                     );
                     if t_ball < t_best {
                         t_best = t_ball;
@@ -454,7 +460,7 @@ pub(crate) fn eval_tree_allocation(
             t_best
         };
 
-        if tj >= cur_cut + 0.5 || tj >= 1e8 {
+        if tj >= ctx.cur_cut + 0.5 || tj >= 1e8 {
             return None;
         }
         t_levels[j] = tj;
@@ -476,28 +482,17 @@ pub(crate) fn eval_tree_allocation(
 
 /// Fast minimax `g`-rebalancing polish: transfers small batches of coordinates between the
 /// slackest and tightest tree levels whenever `t_tree` is near the incumbent frontier.
-#[allow(clippy::too_many_arguments)]
 #[inline]
 pub(crate) fn polish_minimax_g(
-    depth: usize,
-    k1: usize,
-    beta_s: usize,
-    rho_r: f64,
-    c_last: f64,
-    n_req_z2: f64,
-    tidxs: &[usize; 9],
-    pcap_z2: &[f64; 12],
+    ctx: &TreeEvalCtx<'_>,
     gt: &mut [usize; 9],
     ml: &mut [f64; 10],
-    sc: &Z1Schedule,
-    final_box_curve: &[(f64, f64); 18],
-    t_base_min: f64,
-    cur_cut: f64,
     t_lvls: &mut [f64; 9],
     t_tree: &mut f64,
     final_m_out: &mut f64,
 ) {
-    if *t_tree >= cur_cut + 0.8 || *t_tree <= t_base_min - 2.0 {
+    let depth = ctx.depth;
+    if *t_tree >= ctx.cur_cut + 0.8 || *t_tree <= ctx.t_base_min - 2.0 {
         return;
     }
     for _step in 0..2 {
@@ -527,31 +522,16 @@ pub(crate) fn polish_minimax_g(
             gt2[to] += amt;
             let g_sph2: usize = gt2[..(depth - 1)].iter().sum();
             let mut ml2 = *ml;
-            ml2[depth] = n_req_z2
+            ml2[depth] = ctx.n_req_z2
                 + if g_sph2 > 0 {
-                    -(g_sph2 as f64) * sc.z1_box_rate - sc.z1_box_off
+                    -(g_sph2 as f64) * ctx.sc.z1_box_rate - ctx.sc.z1_box_off
                 } else {
                     0.0
                 };
-            if ml2[depth] >= cur_cut {
+            if ml2[depth] >= ctx.cur_cut {
                 continue;
             }
-            if let Some((tl2, tt2, fm2)) = eval_tree_allocation(
-                depth,
-                k1,
-                beta_s,
-                rho_r,
-                c_last,
-                n_req_z2,
-                tidxs,
-                pcap_z2,
-                &gt2,
-                &ml2,
-                sc,
-                final_box_curve,
-                t_base_min,
-                cur_cut,
-            ) {
+            if let Some((tl2, tt2, fm2)) = eval_tree_allocation(ctx, &gt2, &ml2) {
                 if tt2 < *t_tree - 0.05 {
                     *gt = gt2;
                     ml[depth] = ml2[depth];
@@ -567,6 +547,420 @@ pub(crate) fn polish_minimax_g(
             break;
         }
     }
+}
+
+/// Shared search parameters for the staggered spherical + Quenched Torus-Ball tree engine
+/// used by both [`SphericalSplitSieveEstimator`] and [`crate::CoprimeCodeSplitSieveEstimator`].
+pub(crate) struct StaggeredSearchCtx<'a> {
+    pub(crate) k1: usize,
+    pub(crate) l1: f64,
+    pub(crate) m_z: usize,
+    pub(crate) m_r2: usize,
+    pub(crate) s_z: f64,
+    pub(crate) s_r: f64,
+    pub(crate) wz: f64,
+    pub(crate) rho_r: f64,
+    pub(crate) c_last: f64,
+    pub(crate) r0: f64,
+    pub(crate) gh_ratio: f64,
+    pub(crate) beta_s: usize,
+    pub(crate) m0: f64,
+    pub(crate) ram_cap: f64,
+    pub(crate) d4f: D4fModel,
+    pub(crate) t_bkz: f64,
+    pub(crate) t_sieve: f64,
+    pub(crate) t_base_min: f64,
+    /// Immutable deterministic ceiling (e.g. coarse `init_cut`) used to bound `polish_minimax_g`
+    /// without depending on rayon thread-scheduling races on `global_cut`.
+    pub(crate) det_cut: f64,
+    pub(crate) is_fine: bool,
+    pub(crate) depths: &'a [usize],
+    pub(crate) eta_triples: &'a [(f64, f64, f64)],
+    pub(crate) pcap_z2: &'a [f64; 12],
+    pub(crate) z1_by_depth: &'a [Vec<Z1Schedule>],
+    pub(crate) final_box_curve: &'a [(f64, f64); 18],
+}
+
+/// Best staggered-tree operating point returned when [`search_staggered_tree`] improves `cur_cut`.
+pub(crate) struct StaggeredTreeHit {
+    pub(crate) t_tot: f64,
+    pub(crate) t_tree: f64,
+    pub(crate) ram: f64,
+    pub(crate) depth: usize,
+    pub(crate) g_sched: Vec<usize>,
+    pub(crate) taus_z2: Vec<f64>,
+    pub(crate) eta_first: f64,
+    pub(crate) eta_rest: f64,
+    pub(crate) sig_start_q: f64,
+    pub(crate) alpha_z1: f64,
+}
+
+/// Shared depth `2..=7` staggered spherical Zone-1 + Quenched Torus-Ball Carving tree search.
+///
+/// Updates `cur_cut`, `fs_best`, and `global_cut` in place and returns `Some(hit)` whenever a
+/// strictly cheaper tree configuration is found.
+pub(crate) fn search_staggered_tree(
+    ctx: &StaggeredSearchCtx<'_>,
+    cur_cut: &mut f64,
+    fs_best: &mut f64,
+    global_cut: &AtomicU64,
+) -> Option<StaggeredTreeHit> {
+    let m2 = ctx.m_z + ctx.m_r2;
+    let mut best_hit: Option<StaggeredTreeHit> = None;
+
+    for &depth in ctx.depths {
+        *cur_cut = (*cur_cut).min(f64::from_bits(global_cut.load(Ordering::Relaxed)));
+        if ctx.t_base_min > *cur_cut + 1e-9 || *fs_best <= ctx.t_base_min + 0.02 {
+            break;
+        }
+        let scheds = &ctx.z1_by_depth[depth];
+        if scheds.is_empty() {
+            continue;
+        }
+        for (start_idx, &t_st) in TAU_Z2_VALS.iter().enumerate() {
+            for (end_idx, &t_en) in TAU_Z2_VALS.iter().enumerate() {
+                if end_idx > start_idx
+                    && !(ctx.is_fine
+                        && matches!(start_idx, 4 | 6)
+                        && matches!(end_idx, 6 | 8 | 10 | 11))
+                {
+                    continue;
+                }
+                if start_idx >= end_idx && (start_idx - end_idx) % 2 == 1 && depth >= 6 {
+                    continue;
+                }
+                let mut tidxs = [0usize; 9];
+                let mut r_list = [0.0_f64; 10];
+                r_list[0] = ctx.r0;
+                for i in 0..depth {
+                    let target_t = t_st + (t_en - t_st) * (i as f64) / ((depth - 1) as f64);
+                    let mut bi = 0;
+                    let mut bd = f64::INFINITY;
+                    for (idx, &v) in TAU_Z2_VALS.iter().enumerate() {
+                        let dd = (v - target_t).abs();
+                        if dd < bd {
+                            bd = dd;
+                            bi = idx;
+                        }
+                    }
+                    tidxs[i] = bi;
+                    r_list[i + 1] = r_list[i] * (2.0 * (1.0 - TAU_Z2_VALS[bi])).sqrt();
+                }
+                let r_fin = r_list[depth];
+                let lp_z2 = p_z2_log2(
+                    r_fin / (m2 as f64).sqrt(),
+                    ctx.s_z,
+                    ctx.m_z,
+                    ctx.s_r,
+                    ctx.m_r2,
+                    ctx.wz,
+                );
+                if lp_z2 <= -1e8 {
+                    continue;
+                }
+                let n_req_z2 = -lp_z2;
+
+                let mut seen_m: Vec<[f64; 10]> = Vec::with_capacity(ctx.eta_triples.len());
+                for &(eta1, eta_mid, eta_last) in ctx.eta_triples {
+                    let mut m_list = [0.0_f64; 10];
+                    m_list[0] = ctx.m0;
+                    for l in 1..depth {
+                        let eta_l = if depth == 2 || l == 1 {
+                            eta1
+                        } else if (eta_mid - eta_last).abs() < 1e-9 || depth == 3 {
+                            eta_last
+                        } else {
+                            let frac = ((l - 1) as f64) / ((depth - 2) as f64);
+                            if frac <= 0.5 {
+                                eta1 + (eta_mid - eta1) * 2.0 * frac
+                            } else {
+                                eta_mid + (eta_last - eta_mid) * 2.0 * (frac - 0.5)
+                            }
+                        };
+                        let mut cap_l = ctx.ram_cap.max(ctx.m0).min(eta_l * (ctx.beta_s as f64));
+                        if r_list[l] > ctx.l1 * ctx.gh_ratio {
+                            let mink_l =
+                                (ctx.beta_s as f64) * (r_list[l] / (ctx.l1 * ctx.gh_ratio)).log2();
+                            cap_l = cap_l.min(ctx.m0.max(mink_l));
+                        } else {
+                            cap_l = cap_l.min(ctx.m0);
+                        }
+                        m_list[l] = cap_l;
+                    }
+                    if m_list[0..depth].iter().any(|&mv| mv >= *cur_cut + 1e-6) {
+                        continue;
+                    }
+                    if seen_m
+                        .iter()
+                        .any(|prev| (1..depth).all(|l| (prev[l] - m_list[l]).abs() < 0.05))
+                    {
+                        continue;
+                    }
+                    seen_m.push(m_list);
+
+                    let mut b_bud = [0.0_f64; 9];
+                    let mut b_ok = true;
+                    for j in 0..(depth - 1) {
+                        b_bud[j] = 2.0 * m_list[j] + ctx.pcap_z2[tidxs[j]] - m_list[j + 1] - 0.1;
+                        if b_bud[j] < 0.0 {
+                            b_ok = false;
+                            break;
+                        }
+                    }
+                    if !b_ok {
+                        continue;
+                    }
+                    let b_last_base =
+                        2.0 * m_list[depth - 1] + ctx.pcap_z2[tidxs[depth - 1]] - n_req_z2 - 0.1;
+                    if b_last_base < 0.0 {
+                        continue;
+                    }
+
+                    for sc in scheds {
+                        let mut g = [0usize; 9];
+                        let mut g_pref = 0usize;
+                        let mut feas = true;
+                        for j in 0..(depth - 1) {
+                            let used =
+                                (g_pref as f64) * sc.c_prev[j] + if g_pref > 0 { 2.5 } else { 0.0 };
+                            let rem = b_bud[j] - used;
+                            if rem < 0.0 {
+                                feas = false;
+                                break;
+                            }
+                            let cap_j = ((rem - 2.0).max(0.0) / sc.c_new[j]).floor() as usize;
+                            g[j] = cap_j;
+                            g_pref += cap_j;
+                        }
+                        if !feas {
+                            continue;
+                        }
+
+                        let z1_conv = if g_pref > 0 {
+                            -(g_pref as f64) * sc.z1_box_rate - sc.z1_box_off
+                        } else {
+                            0.0
+                        };
+                        let mut rem_last = b_last_base
+                            - ((g_pref as f64) * sc.c_prev[depth - 1]
+                                + z1_conv
+                                + if g_pref > 0 { 2.5 } else { 0.0 });
+                        if rem_last < 0.0 {
+                            let per_c = sc.c_prev[depth - 1] - sc.z1_box_rate;
+                            if per_c <= 0.0 {
+                                continue;
+                            }
+                            let cut_need = ((-rem_last) / per_c).ceil() as usize;
+                            if cut_need > g_pref {
+                                continue;
+                            }
+                            let mut tc = cut_need;
+                            for gj in g.iter_mut().take(depth - 1) {
+                                let cut = (*gj).min(tc);
+                                *gj -= cut;
+                                tc -= cut;
+                                if tc == 0 {
+                                    break;
+                                }
+                            }
+                            g_pref -= cut_need;
+                            let z1_c2 = if g_pref > 0 {
+                                -(g_pref as f64) * sc.z1_box_rate - sc.z1_box_off
+                            } else {
+                                0.0
+                            };
+                            rem_last = b_last_base
+                                - ((g_pref as f64) * sc.c_prev[depth - 1]
+                                    + z1_c2
+                                    + if g_pref > 0 { 2.5 } else { 0.0 });
+                            if rem_last < 0.0 {
+                                continue;
+                            }
+                        }
+                        g[depth - 1] = (rem_last / ctx.c_last).floor() as usize;
+                        let g_sum: usize = g[..depth].iter().sum();
+                        if g_sum < ctx.k1 {
+                            continue;
+                        }
+
+                        let excess0 = g_sum - ctx.k1;
+                        let n_modes = if ctx.is_fine { 3 } else { 2 };
+                        for trim_mode in 0..n_modes {
+                            if excess0 == 0 && trim_mode == 1 {
+                                continue;
+                            }
+                            let mut gt = g;
+                            if trim_mode == 0 && excess0 > 0 {
+                                let mut ex = excess0;
+                                for gj in gt.iter_mut().take(depth) {
+                                    let cut = (*gj).min(ex);
+                                    *gj -= cut;
+                                    ex -= cut;
+                                    if ex == 0 {
+                                        break;
+                                    }
+                                }
+                            } else if trim_mode == 1 && excess0 > 0 {
+                                let scale = (ctx.k1 as f64) / (g_sum as f64);
+                                let mut s_now = 0usize;
+                                for gj in gt.iter_mut().take(depth) {
+                                    *gj = ((*gj as f64) * scale).floor() as usize;
+                                    s_now += *gj;
+                                }
+                                let mut rem_add = ctx.k1.saturating_sub(s_now);
+                                for j in (0..depth).rev() {
+                                    let room = g[j].saturating_sub(gt[j]);
+                                    let add = room.min(rem_add);
+                                    gt[j] += add;
+                                    rem_add -= add;
+                                    if rem_add == 0 {
+                                        break;
+                                    }
+                                }
+                            } else if trim_mode == 2 {
+                                let max_last =
+                                    ((b_last_base / ctx.c_last).floor() as usize).min(ctx.k1);
+                                let mut lo_gl = g[depth - 1].min(ctx.k1);
+                                let mut hi_gl = max_last;
+                                while lo_gl < hi_gl {
+                                    let mid_gl = (lo_gl + hi_gl).div_ceil(2);
+                                    let gpn = ctx.k1 - mid_gl;
+                                    let z1c = if gpn > 0 {
+                                        -(gpn as f64) * sc.z1_box_rate - sc.z1_box_off
+                                    } else {
+                                        0.0
+                                    };
+                                    let req_last = (mid_gl as f64) * ctx.c_last
+                                        + (gpn as f64) * sc.c_prev[depth - 1]
+                                        + z1c
+                                        + if gpn > 0 { 2.5 } else { 0.0 };
+                                    if req_last <= b_last_base {
+                                        lo_gl = mid_gl;
+                                    } else {
+                                        hi_gl = mid_gl - 1;
+                                    }
+                                }
+                                let rem_k = ctx.k1 - lo_gl;
+                                let gp_sum: usize = g[..(depth - 1)].iter().sum();
+                                if lo_gl > g[depth - 1] && gp_sum >= rem_k {
+                                    gt[depth - 1] = lo_gl;
+                                    let mut ex = gp_sum - rem_k;
+                                    for gj in gt.iter_mut().take(depth - 1) {
+                                        let cut = (*gj).min(ex);
+                                        *gj -= cut;
+                                        ex -= cut;
+                                        if ex == 0 {
+                                            break;
+                                        }
+                                    }
+                                } else {
+                                    continue;
+                                }
+                            }
+
+                            let g_sph_tot: usize = gt[..(depth - 1)].iter().sum();
+                            let n_req_z1 = if g_sph_tot > 0 {
+                                -(g_sph_tot as f64) * sc.z1_box_rate - sc.z1_box_off
+                            } else {
+                                0.0
+                            };
+                            m_list[depth] = n_req_z2 + n_req_z1;
+                            // In the fine pass, `polish_minimax_g` can lower both `t_tree` and
+                            // `m_list[depth]` by >1 bit. Bound pre-polish evaluation by the
+                            // deterministic thread-local ceiling `(fs_best, det_cut)` instead of
+                            // the shared atomic `global_cut` so rayon thread scheduling order can
+                            // never non-deterministically prune a polishable winner.
+                            let eval_cut = if ctx.is_fine {
+                                let base_ceil = if ctx.det_cut.is_finite() {
+                                    ctx.det_cut + 0.8
+                                } else {
+                                    ctx.t_base_min + 6.0
+                                };
+                                (*fs_best + 1.5).min(base_ceil)
+                            } else {
+                                *cur_cut + 1e-6
+                            };
+                            if m_list[depth] >= eval_cut {
+                                continue;
+                            }
+
+                            let eval_ctx = TreeEvalCtx {
+                                depth,
+                                k1: ctx.k1,
+                                beta_s: ctx.beta_s,
+                                rho_r: ctx.rho_r,
+                                c_last: ctx.c_last,
+                                n_req_z2,
+                                tidxs: &tidxs,
+                                pcap_z2: ctx.pcap_z2,
+                                sc,
+                                final_box_curve: ctx.final_box_curve,
+                                t_base_min: ctx.t_base_min,
+                                cur_cut: eval_cut,
+                            };
+
+                            let Some((mut t_lvls, mut t_tree, mut final_m_out)) =
+                                eval_tree_allocation(&eval_ctx, &gt, &m_list)
+                            else {
+                                continue;
+                            };
+
+                            if ctx.is_fine {
+                                polish_minimax_g(
+                                    &eval_ctx,
+                                    &mut gt,
+                                    &mut m_list,
+                                    &mut t_lvls,
+                                    &mut t_tree,
+                                    &mut final_m_out,
+                                );
+                            }
+
+                            let t_tot = if ctx.d4f == D4fModel::None {
+                                let mx = ctx.t_bkz.max(t_tree);
+                                mx + (2.0_f64.powf(ctx.t_bkz - mx) + 2.0_f64.powf(t_tree - mx))
+                                    .log2()
+                            } else {
+                                let mx = ctx.t_bkz.max(ctx.t_sieve).max(t_tree);
+                                mx + (2.0_f64.powf(ctx.t_bkz - mx)
+                                    + 2.0_f64.powf(ctx.t_sieve - mx)
+                                    + 2.0_f64.powf(t_tree - mx))
+                                .log2()
+                            };
+                            if t_tot < *fs_best {
+                                *fs_best = t_tot;
+                            }
+                            if t_tot < *cur_cut {
+                                *cur_cut = t_tot;
+                                if t_tot >= 0.0 {
+                                    global_cut.fetch_min(t_tot.to_bits(), Ordering::Relaxed);
+                                }
+                                let ram =
+                                    m_list[..depth].iter().copied().fold(final_m_out, f64::max);
+                                best_hit = Some(StaggeredTreeHit {
+                                    t_tot,
+                                    t_tree,
+                                    ram,
+                                    depth,
+                                    g_sched: gt[..depth].to_vec(),
+                                    taus_z2: tidxs[..depth]
+                                        .iter()
+                                        .map(|&i| TAU_Z2_VALS[i])
+                                        .collect(),
+                                    eta_first: eta1,
+                                    eta_rest: eta_last,
+                                    sig_start_q: sc.sig_start,
+                                    alpha_z1: sc.alpha_z1,
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    best_hit
 }
 
 /// Staggered Spherical Zone-1 Split-Sieve Core-SVP estimator.
@@ -742,414 +1136,64 @@ impl SphericalSplitSieveEstimator {
                                 continue;
                             }
                             let m_r2 = n - k1;
-                            let m2 = m_z + m_r2;
                             let r0 = slack * l1 * gh_ratio;
-
-                            for &depth in &depths {
-                                cur_cut =
-                                    cur_cut.min(f64::from_bits(global_cut.load(Ordering::Relaxed)));
-                                if t_base_min > cur_cut + 1e-9 || fs_best <= t_base_min + 0.02 {
-                                    break 'k1_loop;
-                                }
-                                let scheds = &z1_by_depth[depth];
-                                if scheds.is_empty() {
-                                    continue;
-                                }
-                                for (start_idx, &t_st) in TAU_Z2_VALS.iter().enumerate() {
-                                    for (end_idx, &t_en) in TAU_Z2_VALS.iter().enumerate() {
-                                        if end_idx > start_idx
-                                            && !(is_fine
-                                                && matches!(start_idx, 4 | 6)
-                                                && matches!(end_idx, 6 | 8 | 10 | 11))
-                                        {
-                                            continue;
-                                        }
-                                        if start_idx >= end_idx
-                                            && (start_idx - end_idx) % 2 == 1
-                                            && depth >= 6
-                                        {
-                                            continue;
-                                        }
-                                        let mut tidxs = [0usize; 9];
-                                        let mut r_list = [0.0_f64; 10];
-                                        r_list[0] = r0;
-                                        for i in 0..depth {
-                                            let target_t = t_st
-                                                + (t_en - t_st) * (i as f64) / ((depth - 1) as f64);
-                                            let mut bi = 0;
-                                            let mut bd = f64::INFINITY;
-                                            for (idx, &v) in TAU_Z2_VALS.iter().enumerate() {
-                                                let dd = (v - target_t).abs();
-                                                if dd < bd {
-                                                    bd = dd;
-                                                    bi = idx;
-                                                }
-                                            }
-                                            tidxs[i] = bi;
-                                            r_list[i + 1] =
-                                                r_list[i] * (2.0 * (1.0 - TAU_Z2_VALS[bi])).sqrt();
-                                        }
-                                        let r_fin = r_list[depth];
-                                        let lp_z2 = p_z2_log2(
-                                            r_fin / (m2 as f64).sqrt(),
-                                            s_z,
-                                            m_z,
-                                            s_r,
-                                            m_r2,
-                                            wz,
-                                        );
-                                        if lp_z2 <= -1e8 {
-                                            continue;
-                                        }
-                                        let n_req_z2 = -lp_z2;
-
-                                        let mut seen_m: Vec<[f64; 10]> =
-                                            Vec::with_capacity(eta_triples.len());
-                                        for &(eta1, eta_mid, eta_last) in &eta_triples {
-                                            let mut m_list = [0.0_f64; 10];
-                                            m_list[0] = m0;
-                                            for l in 1..depth {
-                                                let eta_l = if depth == 2 || l == 1 {
-                                                    eta1
-                                                } else if (eta_mid - eta_last).abs() < 1e-9
-                                                    || depth == 3
-                                                {
-                                                    eta_last
-                                                } else {
-                                                    let frac =
-                                                        ((l - 1) as f64) / ((depth - 2) as f64);
-                                                    if frac <= 0.5 {
-                                                        eta1 + (eta_mid - eta1) * 2.0 * frac
-                                                    } else {
-                                                        eta_mid
-                                                            + (eta_last - eta_mid)
-                                                                * 2.0
-                                                                * (frac - 0.5)
-                                                    }
-                                                };
-                                                let mut cap_l =
-                                                    ram_cap.max(m0).min(eta_l * (beta_s as f64));
-                                                if r_list[l] > l1 * gh_ratio {
-                                                    let mink_l = (beta_s as f64)
-                                                        * (r_list[l] / (l1 * gh_ratio)).log2();
-                                                    cap_l = cap_l.min(m0.max(mink_l));
-                                                } else {
-                                                    cap_l = cap_l.min(m0);
-                                                }
-                                                m_list[l] = cap_l;
-                                            }
-                                            if m_list[0..depth].iter().any(|&mv| mv >= cur_cut) {
-                                                continue;
-                                            }
-                                            if seen_m.iter().any(|prev| {
-                                                (1..depth)
-                                                    .all(|l| (prev[l] - m_list[l]).abs() < 0.05)
-                                            }) {
-                                                continue;
-                                            }
-                                            seen_m.push(m_list);
-
-                                            let mut b_bud = [0.0_f64; 9];
-                                            let mut b_ok = true;
-                                            for j in 0..(depth - 1) {
-                                                b_bud[j] = 2.0 * m_list[j] + pcap_z2[tidxs[j]]
-                                                    - m_list[j + 1]
-                                                    - 0.1;
-                                                if b_bud[j] < 0.0 {
-                                                    b_ok = false;
-                                                    break;
-                                                }
-                                            }
-                                            if !b_ok {
-                                                continue;
-                                            }
-                                            let b_last_base = 2.0 * m_list[depth - 1]
-                                                + pcap_z2[tidxs[depth - 1]]
-                                                - n_req_z2
-                                                - 0.1;
-                                            if b_last_base < 0.0 {
-                                                continue;
-                                            }
-
-                                            for sc in scheds {
-                                                let mut g = [0usize; 9];
-                                                let mut g_pref = 0usize;
-                                                let mut feas = true;
-                                                for j in 0..(depth - 1) {
-                                                    let used = (g_pref as f64) * sc.c_prev[j]
-                                                        + if g_pref > 0 { 2.5 } else { 0.0 };
-                                                    let rem = b_bud[j] - used;
-                                                    if rem < 0.0 {
-                                                        feas = false;
-                                                        break;
-                                                    }
-                                                    let cap_j = ((rem - 2.0).max(0.0) / sc.c_new[j])
-                                                        .floor()
-                                                        as usize;
-                                                    g[j] = cap_j;
-                                                    g_pref += cap_j;
-                                                }
-                                                if !feas {
-                                                    continue;
-                                                }
-
-                                                let z1_conv = if g_pref > 0 {
-                                                    -(g_pref as f64) * sc.z1_box_rate
-                                                        - sc.z1_box_off
-                                                } else {
-                                                    0.0
-                                                };
-                                                let mut rem_last = b_last_base
-                                                    - ((g_pref as f64) * sc.c_prev[depth - 1]
-                                                        + z1_conv
-                                                        + if g_pref > 0 { 2.5 } else { 0.0 });
-                                                if rem_last < 0.0 {
-                                                    let per_c =
-                                                        sc.c_prev[depth - 1] - sc.z1_box_rate;
-                                                    if per_c <= 0.0 {
-                                                        continue;
-                                                    }
-                                                    let cut_need =
-                                                        ((-rem_last) / per_c).ceil() as usize;
-                                                    if cut_need > g_pref {
-                                                        continue;
-                                                    }
-                                                    let mut tc = cut_need;
-                                                    for gj in g.iter_mut().take(depth - 1) {
-                                                        let cut = (*gj).min(tc);
-                                                        *gj -= cut;
-                                                        tc -= cut;
-                                                        if tc == 0 {
-                                                            break;
-                                                        }
-                                                    }
-                                                    g_pref -= cut_need;
-                                                    let z1_c2 = if g_pref > 0 {
-                                                        -(g_pref as f64) * sc.z1_box_rate
-                                                            - sc.z1_box_off
-                                                    } else {
-                                                        0.0
-                                                    };
-                                                    rem_last = b_last_base
-                                                        - ((g_pref as f64) * sc.c_prev[depth - 1]
-                                                            + z1_c2
-                                                            + if g_pref > 0 { 2.5 } else { 0.0 });
-                                                    if rem_last < 0.0 {
-                                                        continue;
-                                                    }
-                                                }
-                                                g[depth - 1] = (rem_last / c_last).floor() as usize;
-                                                let g_sum: usize = g[..depth].iter().sum();
-                                                if g_sum < k1 {
-                                                    continue;
-                                                }
-
-                                                let excess0 = g_sum - k1;
-                                                let n_modes = if is_fine { 3 } else { 2 };
-                                                for trim_mode in 0..n_modes {
-                                                    if excess0 == 0 && trim_mode == 1 {
-                                                        continue;
-                                                    }
-                                                    let mut gt = g;
-                                                    if trim_mode == 0 && excess0 > 0 {
-                                                        let mut ex = excess0;
-                                                        for gj in gt.iter_mut().take(depth) {
-                                                            let cut = (*gj).min(ex);
-                                                            *gj -= cut;
-                                                            ex -= cut;
-                                                            if ex == 0 {
-                                                                break;
-                                                            }
-                                                        }
-                                                    } else if trim_mode == 1 && excess0 > 0 {
-                                                        let scale = (k1 as f64) / (g_sum as f64);
-                                                        let mut s_now = 0usize;
-                                                        for gj in gt.iter_mut().take(depth) {
-                                                            *gj = ((*gj as f64) * scale).floor()
-                                                                as usize;
-                                                            s_now += *gj;
-                                                        }
-                                                        let mut rem_add = k1.saturating_sub(s_now);
-                                                        for j in (0..depth).rev() {
-                                                            let room = g[j].saturating_sub(gt[j]);
-                                                            let add = room.min(rem_add);
-                                                            gt[j] += add;
-                                                            rem_add -= add;
-                                                            if rem_add == 0 {
-                                                                break;
-                                                            }
-                                                        }
-                                                    } else if trim_mode == 2 {
-                                                        let max_last = ((b_last_base / c_last)
-                                                            .floor()
-                                                            as usize)
-                                                            .min(k1);
-                                                        let mut lo_gl = g[depth - 1].min(k1);
-                                                        let mut hi_gl = max_last;
-                                                        while lo_gl < hi_gl {
-                                                            let mid_gl =
-                                                                (lo_gl + hi_gl).div_ceil(2);
-                                                            let gpn = k1 - mid_gl;
-                                                            let z1c = if gpn > 0 {
-                                                                -(gpn as f64) * sc.z1_box_rate
-                                                                    - sc.z1_box_off
-                                                            } else {
-                                                                0.0
-                                                            };
-                                                            let req_last = (mid_gl as f64) * c_last
-                                                                + (gpn as f64)
-                                                                    * sc.c_prev[depth - 1]
-                                                                + z1c
-                                                                + if gpn > 0 { 2.5 } else { 0.0 };
-                                                            if req_last <= b_last_base {
-                                                                lo_gl = mid_gl;
-                                                            } else {
-                                                                hi_gl = mid_gl - 1;
-                                                            }
-                                                        }
-                                                        let rem_k = k1 - lo_gl;
-                                                        let gp_sum: usize =
-                                                            g[..(depth - 1)].iter().sum();
-                                                        if lo_gl > g[depth - 1] && gp_sum >= rem_k {
-                                                            gt[depth - 1] = lo_gl;
-                                                            let mut ex = gp_sum - rem_k;
-                                                            for gj in gt.iter_mut().take(depth - 1)
-                                                            {
-                                                                let cut = (*gj).min(ex);
-                                                                *gj -= cut;
-                                                                ex -= cut;
-                                                                if ex == 0 {
-                                                                    break;
-                                                                }
-                                                            }
-                                                        } else {
-                                                            continue;
-                                                        }
-                                                    }
-
-                                                    let g_sph_tot: usize =
-                                                        gt[..(depth - 1)].iter().sum();
-                                                    let n_req_z1 = if g_sph_tot > 0 {
-                                                        -(g_sph_tot as f64) * sc.z1_box_rate
-                                                            - sc.z1_box_off
-                                                    } else {
-                                                        0.0
-                                                    };
-                                                    m_list[depth] = n_req_z2 + n_req_z1;
-                                                    if m_list[depth] >= cur_cut {
-                                                        continue;
-                                                    }
-
-                                                    let Some((
-                                                        mut t_lvls,
-                                                        mut t_tree,
-                                                        mut final_m_out,
-                                                    )) = eval_tree_allocation(
-                                                        depth,
-                                                        k1,
-                                                        beta_s,
-                                                        rho_r,
-                                                        c_last,
-                                                        n_req_z2,
-                                                        &tidxs,
-                                                        &pcap_z2,
-                                                        &gt,
-                                                        &m_list,
-                                                        sc,
-                                                        &final_box_curve,
-                                                        t_base_min,
-                                                        cur_cut,
-                                                    )
-                                                    else {
-                                                        continue;
-                                                    };
-
-                                                    if is_fine {
-                                                        polish_minimax_g(
-                                                            depth,
-                                                            k1,
-                                                            beta_s,
-                                                            rho_r,
-                                                            c_last,
-                                                            n_req_z2,
-                                                            &tidxs,
-                                                            &pcap_z2,
-                                                            &mut gt,
-                                                            &mut m_list,
-                                                            sc,
-                                                            &final_box_curve,
-                                                            t_base_min,
-                                                            cur_cut,
-                                                            &mut t_lvls,
-                                                            &mut t_tree,
-                                                            &mut final_m_out,
-                                                        );
-                                                    }
-
-                                                    let t_tot = if self.d4f == D4fModel::None {
-                                                        let mx = t_bkz.max(t_tree);
-                                                        mx + (2.0_f64.powf(t_bkz - mx)
-                                                            + 2.0_f64.powf(t_tree - mx))
-                                                        .log2()
-                                                    } else {
-                                                        let mx = t_bkz.max(t_sieve).max(t_tree);
-                                                        mx + (2.0_f64.powf(t_bkz - mx)
-                                                            + 2.0_f64.powf(t_sieve - mx)
-                                                            + 2.0_f64.powf(t_tree - mx))
-                                                        .log2()
-                                                    };
-                                                    if t_tot < fs_best {
-                                                        fs_best = t_tot;
-                                                    }
-                                                    if t_tot < cur_cut {
-                                                        cur_cut = t_tot;
-                                                        if t_tot >= 0.0 {
-                                                            global_cut.fetch_min(
-                                                                t_tot.to_bits(),
-                                                                Ordering::Relaxed,
-                                                            );
-                                                        }
-                                                        let ram = m_list[..depth]
-                                                            .iter()
-                                                            .copied()
-                                                            .fold(final_m_out, f64::max);
-                                                        local_best = Some(
-                                                            SphericalSplitSieveOperatingPoint {
-                                                                t_tot,
-                                                                t_bkz,
-                                                                t_sieve: if self.d4f
-                                                                    == D4fModel::None
-                                                                {
-                                                                    0.0
-                                                                } else {
-                                                                    t_sieve
-                                                                },
-                                                                t_tree,
-                                                                ram,
-                                                                beta,
-                                                                beta_sieve: beta_s,
-                                                                f_bkz,
-                                                                f_sieve,
-                                                                k1,
-                                                                depth,
-                                                                g_sched: gt[..depth].to_vec(),
-                                                                taus_z2: tidxs[..depth]
-                                                                    .iter()
-                                                                    .map(|&i| TAU_Z2_VALS[i])
-                                                                    .collect(),
-                                                                eta_first: eta1,
-                                                                eta_rest: eta_last,
-                                                                sig_start_q: sc.sig_start,
-                                                                alpha_z1: sc.alpha_z1,
-                                                                gh_ratio,
-                                                            },
-                                                        );
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
+                            let search_ctx = StaggeredSearchCtx {
+                                k1,
+                                l1,
+                                m_z,
+                                m_r2,
+                                s_z,
+                                s_r,
+                                wz,
+                                rho_r,
+                                c_last,
+                                r0,
+                                gh_ratio,
+                                beta_s,
+                                m0,
+                                ram_cap,
+                                d4f: self.d4f,
+                                t_bkz,
+                                t_sieve,
+                                t_base_min,
+                                det_cut: init_cut,
+                                is_fine,
+                                depths: &depths,
+                                eta_triples: &eta_triples,
+                                pcap_z2: &pcap_z2,
+                                z1_by_depth: &z1_by_depth,
+                                final_box_curve: &final_box_curve,
+                            };
+                            if let Some(hit) = search_staggered_tree(
+                                &search_ctx,
+                                &mut cur_cut,
+                                &mut fs_best,
+                                &global_cut,
+                            ) {
+                                local_best = Some(SphericalSplitSieveOperatingPoint {
+                                    t_tot: hit.t_tot,
+                                    t_bkz,
+                                    t_sieve: if self.d4f == D4fModel::None {
+                                        0.0
+                                    } else {
+                                        t_sieve
+                                    },
+                                    t_tree: hit.t_tree,
+                                    ram: hit.ram,
+                                    beta,
+                                    beta_sieve: beta_s,
+                                    f_bkz,
+                                    f_sieve,
+                                    k1,
+                                    depth: hit.depth,
+                                    g_sched: hit.g_sched,
+                                    taus_z2: hit.taus_z2,
+                                    eta_first: hit.eta_first,
+                                    eta_rest: hit.eta_rest,
+                                    sig_start_q: hit.sig_start_q,
+                                    alpha_z1: hit.alpha_z1,
+                                    gh_ratio,
+                                });
                             }
                             k1 += step_k;
                         }
