@@ -1,5 +1,6 @@
 pub mod audit;
 pub mod bkz;
+pub mod flatter;
 pub mod gso;
 pub mod sieve;
 pub mod solver;
@@ -10,8 +11,12 @@ pub use audit::{
     ZShapeAuditReport,
 };
 pub use bkz::{bkz_reduce, lll_reduce, BasisSource, BkzParams, BkzReport};
+pub use flatter::{flatter_bkz_reduce, FlatterBkz};
 pub use gso::GsoState;
-pub use sieve::{gauss_sieve_sublattice, klein_sample_sublattice, sample_discrete_gaussian_1d};
+pub use sieve::{
+    enumerate_short_pool, gauss_sieve_sublattice, klein_sample_sublattice,
+    sample_discrete_gaussian_1d, EnumPoolParams,
+};
 pub use solver::{
     build_base_entries, coprime_code_sublattice_basis, count_trivial_q_basis_rows,
     extended_hamming_parity_check, passive_merge_level, random_coprime_parity_check,
@@ -360,5 +365,58 @@ mod tests {
         let best_up = out_up.best_vector.expect("coprime-code under-peel vector");
         let (rep_up, _) = inst.verify(&best_up);
         assert!(rep_up.modular_ok && rep_up.nonzero);
+    }
+
+    #[test]
+    fn flatter_bkz_preserves_determinant_and_enumerated_pool_respects_radius() {
+        let specs = load_preset("qbarrier-hard").unwrap();
+        let sp = specs
+            .into_iter()
+            .find(|s| s.id == "qbar-mod-d8-k6-l5-q61")
+            .unwrap();
+        let inst = SisInstance::generate(sp);
+        let qv = inst.modulus().value();
+        let k1 = 6;
+        let base = inst.zone2_lattice_basis(k1);
+        let gso0 = GsoState::new(base.clone(), None);
+        let logdet0: f64 = gso0.b_norm_sq.iter().map(|&x| 0.5 * x.log2()).sum();
+
+        let mut gso = GsoState::new(base, None);
+        let rep = flatter_bkz_reduce(
+            &mut gso,
+            &BkzParams {
+                max_blocksize: 16,
+                max_tours_per_beta: 3,
+                time_budget_ms: 6_000,
+                q_modulus: Some(qv),
+                ..BkzParams::default()
+            },
+        );
+        let logdet1: f64 = gso.b_norm_sq.iter().map(|&x| 0.5 * x.log2()).sum();
+        assert!(
+            (logdet1 - logdet0).abs() < 1e-4,
+            "FlatterBkz must preserve exact determinant: {logdet0} vs {logdet1}"
+        );
+        assert!(rep.max_beta_reached >= 14);
+
+        let b0 = gso.b_norm_sq[0].sqrt();
+        let r_max = 1.45 * b0;
+        let pool = enumerate_short_pool(
+            &gso,
+            0,
+            &EnumPoolParams {
+                dim: 20,
+                r_max,
+                max_out: 250,
+                max_nodes: 2_000_000,
+                q_modulus: qv,
+            },
+        );
+        assert!(pool.len() >= 10, "expected >= 10 enumerated vectors");
+        for v in &pool {
+            let n2 = l2_norm(v);
+            assert!(n2 > 0.0 && n2 <= r_max + 1e-6, "vector norm {n2} > {r_max}");
+            assert!(v.iter().any(|&x| x.rem_euclid(qv) != 0));
+        }
     }
 }

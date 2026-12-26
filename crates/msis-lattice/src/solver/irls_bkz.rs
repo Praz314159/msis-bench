@@ -51,6 +51,7 @@ impl SisSolver for IrlsBkzSolver {
                     max_enum_nodes: 1_500_000,
                     time_budget_ms: per_round_ms,
                     target_s: Some(inst.spec().bound.bound_r()),
+                    q_modulus: Some(q.value()),
                 },
             );
             total_svp += rep.svp_calls;

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "total_rungs": 9,
-  "solved_rungs": 2,
-  "total_verified_submissions": 2,
+  "solved_rungs": 4,
+  "total_verified_submissions": 4,
   "rungs": [
     {
       "spec": {
@@ -47,7 +47,7 @@
         "date": "2026-12-15",
         "solver": "passive-split-sieve",
         "uses_ring_structure": false,
-        "code_url": "https://github.com/Praz314159/msis-bench/blob/main/crates/msis-lattice/src/solver.rs",
+        "code_url": "https://github.com/Praz314159/msis-bench/blob/main/crates/msis-lattice/src/solver/passive_split_sieve.rs",
         "repro_command": "cargo run --release -p msis-cli -- sweep --spec challenges/ladder.toml --filter msis-q257-01 --solvers passive-split-sieve --beta 10 --budget-ms 10000",
         "blocksize_used": 10,
         "wall_seconds": 1.187,
@@ -103,7 +103,7 @@
         "date": "2026-12-23",
         "solver": "spherical-split-sieve",
         "uses_ring_structure": false,
-        "code_url": "https://github.com/Praz314159/msis-bench/blob/main/crates/msis-lattice/src/solver.rs",
+        "code_url": "https://github.com/Praz314159/msis-bench/blob/main/crates/msis-lattice/src/solver/spherical_split_sieve.rs",
         "repro_command": "cargo run --release -p msis-cli -- sweep --spec challenges/ladder.toml --filter msis-q257-02 --solvers spherical-split-sieve --beta 22 --budget-ms 35000",
         "blocksize_used": 22,
         "wall_seconds": 18.084,
@@ -151,9 +151,26 @@
         "in_qbarrier_regime": true
       },
       "export_command": "msis-bench export --spec challenges/ladder.toml --id msis-q257-03 --format fplll --out msis-q257-03.fplll",
-      "solved": false,
-      "best_record": null,
-      "submission_count": 0
+      "solved": true,
+      "best_record": {
+        "filename": "msis-q257-03_spherical-split-sieve.json",
+        "challenge_id": "msis-q257-03",
+        "author": "msis-bench (spherical-split-sieve)",
+        "date": "2026-12-24",
+        "solver": "spherical-split-sieve",
+        "uses_ring_structure": false,
+        "code_url": "https://github.com/Praz314159/msis-bench/blob/main/crates/msis-lattice/src/solver/spherical_split_sieve.rs",
+        "repro_command": "cargo run --release -p msis-cli -- sweep --spec challenges/ladder.toml --filter msis-q257-03 --solvers spherical-split-sieve --max-n 128 --beta 42 --budget-ms 150000",
+        "blocksize_used": 42,
+        "wall_seconds": 73.518,
+        "hardware": "Apple Silicon (single-threaded pure Rust)",
+        "notes": "Flatter-BKZ-42 + pruned enumeration + platykurtic L4 shaping + direct L=2 shifted-grid scan (enum_dim=54, k1=24, r_enum=275.0, |L0|=44632, meanR0=266.9, L2_dir(z1=2), d2(|L1|=0, z1=0)), achieved ||x||_inf=55 (0.982*s), ||x||_2=368.22",
+        "achieved_linf": 55,
+        "achieved_l2": 368.22411653774117,
+        "target_s": 56,
+        "vector_sha256": "b4333481ce60cd1d"
+      },
+      "submission_count": 1
     },
     {
       "spec": {
@@ -268,9 +285,26 @@
         "in_qbarrier_regime": true
       },
       "export_command": "msis-bench export --spec challenges/ladder.toml --id msis-mldsa-q-01 --format fplll --out msis-mldsa-q-01.fplll",
-      "solved": false,
-      "best_record": null,
-      "submission_count": 0
+      "solved": true,
+      "best_record": {
+        "filename": "msis-mldsa-q-01_flatter-bkz.json",
+        "challenge_id": "msis-mldsa-q-01",
+        "author": "msis-bench (flatter-bkz)",
+        "date": "2026-12-24",
+        "solver": "bkz-l2",
+        "uses_ring_structure": false,
+        "code_url": "https://github.com/Praz314159/msis-bench/blob/main/crates/msis-lattice/src/flatter.rs",
+        "repro_command": "cargo run --release -p msis-cli -- sweep --spec challenges/ladder.toml --filter msis-mldsa-q-01 --solvers bkz-l2 --max-n 256 --beta 22 --budget-ms 120000",
+        "blocksize_used": 20,
+        "wall_seconds": 66.496,
+        "hardware": "Apple Silicon (single-threaded pure Rust)",
+        "notes": "Flatter-style R-matrix Givens Block-LLL/BKZ (sub_m=480, q_plateau=0), achieved ||x||_inf=963419 (0.919*s), ||x||_2=7496199.21 (0.894*q)",
+        "achieved_linf": 963419,
+        "achieved_l2": 7496199.206491981,
+        "target_s": 1048576,
+        "vector_sha256": "b18c9e9e6f1d50e5"
+      },
+      "submission_count": 1
     },
     {
       "spec": {
@@ -398,7 +432,7 @@
       "date": "2026-12-23",
       "solver": "spherical-split-sieve",
       "uses_ring_structure": false,
-      "code_url": "https://github.com/Praz314159/msis-bench/blob/main/crates/msis-lattice/src/solver.rs",
+      "code_url": "https://github.com/Praz314159/msis-bench/blob/main/crates/msis-lattice/src/solver/spherical_split_sieve.rs",
       "repro_command": "cargo run --release -p msis-cli -- sweep --spec challenges/ladder.toml --filter msis-q257-02 --solvers spherical-split-sieve --beta 22 --budget-ms 35000",
       "blocksize_used": 22,
       "wall_seconds": 18.084,
@@ -410,13 +444,31 @@
       "vector_sha256": "575e3a01c4d38edd"
     },
     {
+      "filename": "msis-q257-03_spherical-split-sieve.json",
+      "challenge_id": "msis-q257-03",
+      "author": "msis-bench (spherical-split-sieve)",
+      "date": "2026-12-24",
+      "solver": "spherical-split-sieve",
+      "uses_ring_structure": false,
+      "code_url": "https://github.com/Praz314159/msis-bench/blob/main/crates/msis-lattice/src/solver/spherical_split_sieve.rs",
+      "repro_command": "cargo run --release -p msis-cli -- sweep --spec challenges/ladder.toml --filter msis-q257-03 --solvers spherical-split-sieve --max-n 128 --beta 42 --budget-ms 150000",
+      "blocksize_used": 42,
+      "wall_seconds": 73.518,
+      "hardware": "Apple Silicon (single-threaded pure Rust)",
+      "notes": "Flatter-BKZ-42 + pruned enumeration + platykurtic L4 shaping + direct L=2 shifted-grid scan (enum_dim=54, k1=24, r_enum=275.0, |L0|=44632, meanR0=266.9, L2_dir(z1=2), d2(|L1|=0, z1=0)), achieved ||x||_inf=55 (0.982*s), ||x||_2=368.22",
+      "achieved_linf": 55,
+      "achieved_l2": 368.22411653774117,
+      "target_s": 56,
+      "vector_sha256": "b4333481ce60cd1d"
+    },
+    {
       "filename": "msis-q257-01_msis-bench-baseline.json",
       "challenge_id": "msis-q257-01",
       "author": "msis-bench (baseline)",
       "date": "2026-12-15",
       "solver": "passive-split-sieve",
       "uses_ring_structure": false,
-      "code_url": "https://github.com/Praz314159/msis-bench/blob/main/crates/msis-lattice/src/solver.rs",
+      "code_url": "https://github.com/Praz314159/msis-bench/blob/main/crates/msis-lattice/src/solver/passive_split_sieve.rs",
       "repro_command": "cargo run --release -p msis-cli -- sweep --spec challenges/ladder.toml --filter msis-q257-01 --solvers passive-split-sieve --beta 10 --budget-ms 10000",
       "blocksize_used": 10,
       "wall_seconds": 1.187,
@@ -426,6 +478,24 @@
       "achieved_l2": 269.12822222873615,
       "target_s": 56,
       "vector_sha256": "f0b7f51a216df584"
+    },
+    {
+      "filename": "msis-mldsa-q-01_flatter-bkz.json",
+      "challenge_id": "msis-mldsa-q-01",
+      "author": "msis-bench (flatter-bkz)",
+      "date": "2026-12-24",
+      "solver": "bkz-l2",
+      "uses_ring_structure": false,
+      "code_url": "https://github.com/Praz314159/msis-bench/blob/main/crates/msis-lattice/src/flatter.rs",
+      "repro_command": "cargo run --release -p msis-cli -- sweep --spec challenges/ladder.toml --filter msis-mldsa-q-01 --solvers bkz-l2 --max-n 256 --beta 22 --budget-ms 120000",
+      "blocksize_used": 20,
+      "wall_seconds": 66.496,
+      "hardware": "Apple Silicon (single-threaded pure Rust)",
+      "notes": "Flatter-style R-matrix Givens Block-LLL/BKZ (sub_m=480, q_plateau=0), achieved ||x||_inf=963419 (0.919*s), ||x||_2=7496199.21 (0.894*q)",
+      "achieved_linf": 963419,
+      "achieved_l2": 7496199.206491981,
+      "target_s": 1048576,
+      "vector_sha256": "b18c9e9e6f1d50e5"
     }
   ]
 }

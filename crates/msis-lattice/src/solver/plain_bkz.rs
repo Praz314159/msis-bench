@@ -41,6 +41,7 @@ impl SisSolver for PlainBkzSolver {
                 max_enum_nodes: 2_000_000,
                 time_budget_ms: cfg.time_budget_ms,
                 target_s: Some(inst.spec().bound.bound_r()),
+                q_modulus: Some(q.value()),
             },
         );
         let q_plat = gso.q_plateau_len(q);
