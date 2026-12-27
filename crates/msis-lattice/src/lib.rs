@@ -1,5 +1,6 @@
 pub mod audit;
 pub mod bkz;
+pub mod enumeration;
 pub mod flatter;
 pub mod gso;
 pub mod sieve;
@@ -7,16 +8,14 @@ pub mod solver;
 
 pub use audit::{
     audit_sieve_pool, audit_subspace_basis, audit_zshape, run_e2e_audit, E2eAuditReport,
-    LeverageAuditMetrics, MergeLevelMetrics, PoolAuditReport, SubspaceAuditReport,
+    LeverageAuditMetrics, MergeLevelMetrics, PoolAuditParams, PoolAuditReport, SubspaceAuditReport,
     ZShapeAuditReport,
 };
 pub use bkz::{bkz_reduce, lll_reduce, BasisSource, BkzParams, BkzReport};
+pub use enumeration::{enumerate_short_pool, EnumPoolParams};
 pub use flatter::{flatter_bkz_reduce, FlatterBkz};
 pub use gso::GsoState;
-pub use sieve::{
-    enumerate_short_pool, gauss_sieve_sublattice, klein_sample_sublattice,
-    sample_discrete_gaussian_1d, EnumPoolParams,
-};
+pub use sieve::{gauss_sieve_sublattice, klein_sample_sublattice, sample_discrete_gaussian_1d};
 pub use solver::{
     build_base_entries, coprime_code_sublattice_basis, count_trivial_q_basis_rows,
     extended_hamming_parity_check, passive_merge_level, random_coprime_parity_check,
@@ -176,11 +175,13 @@ mod tests {
             "test-pool",
             Some(16),
             Some(&gso),
-            0.25,
-            0.20,
-            2,
-            120,
-            9,
+            &PoolAuditParams {
+                tau_test: 0.25,
+                tau_merge: 0.20,
+                levels: 2,
+                merge_cap: 120,
+                seed: 9,
+            },
         )
         .expect("audit_sieve_pool succeeds");
         assert!(audit.base_d_eff > 8.0 && audit.base_d_eff < 28.0);
@@ -417,6 +418,70 @@ mod tests {
             let n2 = l2_norm(v);
             assert!(n2 > 0.0 && n2 <= r_max + 1e-6, "vector norm {n2} > {r_max}");
             assert!(v.iter().any(|&x| x.rem_euclid(qv) != 0));
+        }
+
+        // Verify FlatterBkz::try_to_matrix_i64 and b0_norm match GsoState directly.
+        let mut fb = FlatterBkz::from_matrix(&gso.basis);
+        assert!((fb.b0_norm() - gso.b_norm_sq[0].sqrt()).abs() < 1e-6);
+        let roundtrip = fb
+            .try_to_matrix_i64()
+            .expect("reduced basis fits cleanly in i64");
+        assert_eq!(roundtrip.rows(), gso.n_vecs);
+        assert_eq!(roundtrip.cols(), gso.dim);
+    }
+
+    #[test]
+    fn bkz_reduce_ignores_trivial_q_vectors_on_early_stop() {
+        use msis_model::{FullVec, Matrix};
+
+        // Basis contains trivial `q * e_0` alongside a genuine nontrivial vector with norm 10.
+        // Setting target_s = q with q_modulus = Some(q) must NOT trigger early-stop on `q * e_0`.
+        let q = 61i64;
+        let mat = Matrix::from_rows(&[vec![q, 0, 0], vec![0, q, 0], vec![10, 7, 3]]);
+        let mut gso = GsoState::new(mat, None);
+        let rep = bkz_reduce(
+            &mut gso,
+            &BkzParams {
+                max_blocksize: 2,
+                target_s: Some(q),
+                q_modulus: Some(q),
+                time_budget_ms: 2_000,
+                ..BkzParams::default()
+            },
+        );
+        assert!(rep.hit_target);
+        let bv = rep.best_vec.expect("should report a nontrivial best_vec");
+        assert!(
+            bv.iter().any(|&x| x.rem_euclid(q) != 0),
+            "best_vec must not be a trivial q Z^m vector: {:?}",
+            bv
+        );
+        assert!(rep.best_linf <= 10);
+
+        // Also check FlatterBkz preserves exact kernel membership on a real SIS instance.
+        let specs = load_preset("qbarrier-hard").unwrap();
+        let sp = specs
+            .into_iter()
+            .find(|s| s.id == "qbar-mod-d8-k6-l5-q61")
+            .unwrap();
+        let inst = SisInstance::generate(sp);
+        let mut gso_f = GsoState::new(inst.qary_lattice_basis(None), None);
+        let _ = flatter_bkz_reduce(
+            &mut gso_f,
+            &BkzParams {
+                max_blocksize: 14,
+                max_tours_per_beta: 2,
+                time_budget_ms: 4_000,
+                q_modulus: Some(inst.modulus().value()),
+                ..BkzParams::default()
+            },
+        );
+        for row in gso_f.basis.row_iter() {
+            let (vrep, _) = inst.verify(&FullVec::new(row.to_vec()));
+            assert!(
+                vrep.modular_ok,
+                "every FlatterBkz output row must stay strictly inside Lambda_q^perp(H)"
+            );
         }
     }
 }

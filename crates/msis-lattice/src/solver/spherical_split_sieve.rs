@@ -110,24 +110,28 @@ fn l4_shape_score(v: &[i64]) -> f64 {
     s2.sqrt() + 0.65 * s4.powf(0.25) + 0.40 * (mx as f64)
 }
 
+const MAX_FAST_Z1_COORDS: usize = 32;
+
 #[derive(Clone)]
 struct SignedZ1Entry {
-    u: [i16; 32],
+    u: [i16; MAX_FAST_Z1_COORDS],
     v: Vec<i64>,
     norm_sq: f64,
 }
 
-fn expand_signed_z1(entries: &[SplitSieveEntry], q_val: i64) -> Vec<SignedZ1Entry> {
+fn expand_signed_z1(entries: &[SplitSieveEntry], k1: usize, q_val: i64) -> Vec<SignedZ1Entry> {
+    debug_assert!(k1 <= MAX_FAST_Z1_COORDS && q_val <= i16::MAX as i64);
     let half = q_val / 2;
+    let take_k = k1.min(MAX_FAST_Z1_COORDS);
     let mut out = Vec::with_capacity(entries.len() * 2);
     for e in entries {
-        let mut u_pos = [0i16; 32];
-        let mut u_neg = [0i16; 32];
-        for (idx, &x) in e.u_z1.as_slice().iter().enumerate().take(32) {
+        let mut u_pos = [0i16; MAX_FAST_Z1_COORDS];
+        let mut u_neg = [0i16; MAX_FAST_Z1_COORDS];
+        for (idx, &x) in e.u_z1.as_slice().iter().enumerate().take(take_k) {
             let r = x.rem_euclid(q_val);
             let cp = (if r > half { r - q_val } else { r }) as i16;
             u_pos[idx] = cp;
-            let rn = (-(cp as i64)).rem_euclid(q_val);
+            let rn = (-i64::from(cp)).rem_euclid(q_val);
             u_neg[idx] = (if rn > half { rn - q_val } else { rn }) as i16;
         }
         let v_pos = e.v_z2.as_slice().to_vec();
@@ -151,7 +155,7 @@ struct BucketMergeCfg {
     k1: usize,
     coord_off: usize,
     active_end: usize,
-    r_z1_sq: i32,
+    r_z1_sq: i64,
     r2_max_sq: f64,
     n_shifts: usize,
     target_out: usize,
@@ -164,8 +168,11 @@ fn bucketed_z1_spherical_merge(
 ) -> Vec<SplitSieveEntry> {
     let q = inst.modulus();
     let q_val = q.value();
-    let q_i16 = q_val as i16;
-    let half_q = (q_val / 2) as i16;
+    if cfg.k1 == 0 || cfg.k1 > MAX_FAST_Z1_COORDS || q_val > i16::MAX as i64 {
+        return Vec::new();
+    }
+    let q_i32 = q_val as i32;
+    let half_q = (q_val / 2) as i32;
     let n_bins = 4usize;
     let kc = 4usize.min(cfg.active_end).max(1);
     let n_buckets = n_bins.pow(kc as u32);
@@ -187,7 +194,7 @@ fn bucketed_z1_spherical_merge(
             let mut h = 0usize;
             for (c, &sh) in shifts.iter().enumerate() {
                 let rc = (cfg.coord_off + c) % cfg.k1;
-                let u_val = (e.u[rc] as i64 + sh).rem_euclid(q_val);
+                let u_val = (i64::from(e.u[rc]) + sh).rem_euclid(q_val);
                 let bin = ((u_val as usize) * n_bins / (q_val as usize)).min(n_bins - 1);
                 h = h * n_bins + bin;
             }
@@ -205,11 +212,11 @@ fn bucketed_z1_spherical_merge(
                 for bj in (bi + 1)..blen {
                     let ej = &input[bucket[bj]];
                     let uj = &ej.u;
-                    let mut sq: i32 = 0;
+                    let mut sq: i64 = 0;
                     let mut z1_ok = true;
                     for r in 0..cfg.active_end {
                         let rc = (cfg.coord_off + r) % cfg.k1;
-                        let d = center_diff_i16(ui[rc], uj[rc], q_i16, half_q) as i32;
+                        let d = i64::from(center_diff_mod_q(ui[rc], uj[rc], q_i32, half_q));
                         sq += d * d;
                         if sq > cfg.r_z1_sq {
                             z1_ok = false;
@@ -252,13 +259,14 @@ fn bucketed_z1_spherical_merge(
     out
 }
 
+/// Centered modular difference `(a - b) mod q` in `i32`, overflow-free for all `q <= i16::MAX`.
 #[inline]
-fn center_diff_i16(a: i16, b: i16, q_i16: i16, half_q: i16) -> i16 {
-    let mut d = a - b;
+pub(crate) fn center_diff_mod_q(a: i16, b: i16, q_val: i32, half_q: i32) -> i32 {
+    let mut d = i32::from(a) - i32::from(b);
     if d > half_q {
-        d -= q_i16;
+        d -= q_val;
     } else if d < -half_q {
-        d += q_i16;
+        d += q_val;
     }
     d
 }
@@ -282,13 +290,13 @@ fn bucketed_final_box_scan(
     let q = inst.modulus();
     let q_val = q.value();
     let k1 = cfg.k1;
-    if k1 == 0 || k1 > 32 || q_val > i16::MAX as i64 {
+    if k1 == 0 || k1 > MAX_FAST_Z1_COORDS || q_val > i16::MAX as i64 {
         return 0;
     }
-    let q_i16 = q_val as i16;
-    let half_q = (q_val / 2) as i16;
+    let q_i32 = q_val as i32;
+    let half_q = (q_val / 2) as i32;
     let s_r = inst.spec().bound.bound_r();
-    let s_i16 = s_r as i16;
+    let s_i32 = s_r.min(i64::from(i32::MAX)) as i32;
     let kc = cfg
         .n_key_coords
         .min(k1.saturating_sub(cfg.key_start))
@@ -324,7 +332,7 @@ fn bucketed_final_box_scan(
             let mut h = 0usize;
             for (c, &sh) in shifts.iter().enumerate() {
                 let rc = (cfg.coord_off + cfg.key_start + c) % k1;
-                let u_val = (e.u[rc] as i64 + sh).rem_euclid(q_val);
+                let u_val = (i64::from(e.u[rc]) + sh).rem_euclid(q_val);
                 let bin = ((u_val as usize) * 2 / (q_val as usize)).min(1);
                 h = (h << 1) | bin;
             }
@@ -344,7 +352,7 @@ fn bucketed_final_box_scan(
                     let uj = &ej.u;
                     let mut z1_ok = true;
                     for &rc in &check_order {
-                        if center_diff_i16(ui[rc], uj[rc], q_i16, half_q).abs() > s_i16 {
+                        if center_diff_mod_q(ui[rc], uj[rc], q_i32, half_q).abs() > s_i32 {
                             z1_ok = false;
                             break;
                         }
@@ -657,6 +665,147 @@ impl SphericalSplitSieveSolver {
         );
         SphericalTreeSummary { best, notes, iters }
     }
+    /// High-blocksize pruned-enumeration + platykurtic `L_4` shaping + shifted-grid `L = 2` /
+    /// depth-2 merge path using dimensionless modulus- and basis-scaled thresholds.
+    fn solve_pruned_enum_regime(
+        &self,
+        inst: &SisInstance,
+        z2_gso: &GsoState,
+        k1: usize,
+        beta_bkz: usize,
+        peeled_qplat: usize,
+    ) -> SphericalTreeSummary {
+        let q = inst.modulus();
+        let m2 = z2_gso.dim;
+        let enum_dim = (beta_bkz + 12).min(56).min(m2);
+        let start = peeled_qplat.min(m2.saturating_sub(enum_dim));
+        let b0 = z2_gso.b_norm_sq[start].sqrt();
+        let s_r = inst.spec().bound.bound_r();
+        let spike_cap = s_r + (s_r / 25).max(2);
+        let l1_spike_cap = s_r + (s_r / 8).max(6);
+
+        // Seed enumeration radius from the exact Gaussian Heuristic of the `enum_dim`-dimensional
+        // subblock (invariant to noisy single-vector `b_0` fluctuations) and expand adaptively
+        // until the minimum shell holding >= 40,000 spike-free vectors is reached.
+        let mean_log_bstar: f64 = z2_gso.b_norm_sq[start..(start + enum_dim)]
+            .iter()
+            .map(|&bs| 0.5 * bs.max(1e-12).ln())
+            .sum::<f64>()
+            / (enum_dim as f64);
+        let gh_sub = ((enum_dim as f64) / (2.0 * std::f64::consts::PI * std::f64::consts::E))
+            .sqrt()
+            * mean_log_bstar.exp();
+        let mut r_enum = (1.06 * gh_sub).max(1.15 * b0);
+        let mut l0 = Vec::new();
+        for _ in 0..16 {
+            let raw_pool = enumerate_short_pool(
+                z2_gso,
+                start,
+                &EnumPoolParams {
+                    dim: enum_dim,
+                    r_max: r_enum,
+                    max_out: 150_000,
+                    max_nodes: 900_000_000,
+                    q_modulus: q.value(),
+                },
+            );
+            l0 = build_base_entries(inst, k1, raw_pool);
+            l0.retain(|e| e.v_z2.as_slice().iter().all(|&x| x.abs() <= spike_cap));
+            if l0.len() >= 40_000 {
+                break;
+            }
+            let step = if l0.len() < 15_000 { 1.025 } else { 1.012 };
+            r_enum *= step;
+        }
+        l0.sort_by(|a, b| {
+            l4_shape_score(a.v_z2.as_slice()).total_cmp(&l4_shape_score(b.v_z2.as_slice()))
+        });
+        let mean_r0 = if l0.is_empty() {
+            b0
+        } else {
+            l0.iter().map(|e| e.norm2).sum::<f64>() / l0.len() as f64
+        };
+
+        let mut best = BestCandidate::default();
+        for entry in &l0 {
+            let x = inst.lift_zone2(&entry.v_z2, &entry.u_z1);
+            if q.is_nontrivial(x.as_slice()) {
+                best.inspect(inst, x, true);
+            }
+        }
+        let s0 = expand_signed_z1(&l0, k1, q.value());
+        let mut l2_hits = 0usize;
+        for l2_off in [0usize, k1 / 4, k1 / 2, (3 * k1) / 4] {
+            if best.verified.is_some() {
+                break;
+            }
+            l2_hits += bucketed_final_box_scan(
+                inst,
+                &s0,
+                &FinalScanCfg {
+                    k1,
+                    coord_off: l2_off,
+                    key_start: 0,
+                    n_key_coords: 8,
+                    n_shifts: 32,
+                },
+                &mut best,
+            );
+        }
+
+        let mut d2_hits = 0usize;
+        let mut last_l1 = 0usize;
+        if best.verified.is_none() {
+            let g1 = ((k1 * 42) / 100).clamp(8, 11).min(k1);
+            let z1_rms = (0.145 * q.as_f64()).max(1.0);
+            let r_z1_sq = ((g1 as f64) * z1_rms * z1_rms).round() as i64;
+            let r1_cap = 1.17 * mean_r0;
+            for part in 0..8usize {
+                if best.verified.is_some() {
+                    break;
+                }
+                let off = (part * 3) % k1;
+                let mut l1 = bucketed_z1_spherical_merge(
+                    inst,
+                    &s0,
+                    &BucketMergeCfg {
+                        k1,
+                        coord_off: off,
+                        active_end: g1,
+                        r_z1_sq,
+                        r2_max_sq: r1_cap * r1_cap,
+                        n_shifts: 18,
+                        target_out: 65_000,
+                    },
+                );
+                l1.retain(|e| e.v_z2.as_slice().iter().all(|&x| x.abs() <= l1_spike_cap));
+                l1.truncate(28_000);
+                last_l1 = l1.len();
+                let s1 = expand_signed_z1(&l1, k1, q.value());
+                d2_hits += bucketed_final_box_scan(
+                    inst,
+                    &s1,
+                    &FinalScanCfg {
+                        k1,
+                        coord_off: off,
+                        key_start: g1,
+                        n_key_coords: 7,
+                        n_shifts: 28,
+                    },
+                    &mut best,
+                );
+            }
+        }
+        let notes = format!(
+            "enum_dim={enum_dim}, k1={k1}, r_enum={r_enum:.1}, |L0|={}, meanR0={mean_r0:.1}, L2_dir(z1={l2_hits}), d2(|L1|={last_l1}, z1={d2_hits})",
+            l0.len()
+        );
+        SphericalTreeSummary {
+            best,
+            notes,
+            iters: (l0.len() + l2_hits + d2_hits) as u64,
+        }
+    }
 }
 
 impl SisSolver for SphericalSplitSieveSolver {
@@ -701,129 +850,26 @@ impl SisSolver for SphericalSplitSieveSolver {
         );
         let peeled_qplat = z2_gso.q_plateau_len(q);
 
-        // High-blocksize pruned-enumeration + platykurtic L4 shaping + bucketed L=2 / depth-2 scan.
-        if beta_bkz >= 36 && m2 >= 180 && q.value() <= i16::MAX as i64 {
-            let enum_dim = 54usize.min(m2);
-            let start = peeled_qplat.min(m2.saturating_sub(enum_dim));
-            let b0 = z2_gso.b_norm_sq[start].sqrt();
-            let spike_cap = inst.spec().bound.bound_r() + 2;
-            // Adaptive enumeration radius: expand gently until spike-free |L0| >= 40,000.
-            let mut r_enum = (1.26 * b0).max(275.0);
-            let mut l0 = Vec::new();
-            for _ in 0..5 {
-                let raw_pool = enumerate_short_pool(
-                    &z2_gso,
-                    start,
-                    &EnumPoolParams {
-                        dim: enum_dim,
-                        r_max: r_enum,
-                        max_out: 150_000,
-                        max_nodes: 900_000_000,
-                        q_modulus: q.value(),
-                    },
-                );
-                l0 = build_base_entries(inst, k1, raw_pool);
-                l0.retain(|e| e.v_z2.as_slice().iter().all(|&x| x.abs() <= spike_cap));
-                if l0.len() >= 40_000 {
-                    break;
-                }
-                r_enum *= 1.015;
-            }
-            l0.sort_by(|a, b| {
-                l4_shape_score(a.v_z2.as_slice()).total_cmp(&l4_shape_score(b.v_z2.as_slice()))
-            });
-            let mean_r0 = if l0.is_empty() {
-                b0
-            } else {
-                l0.iter().map(|e| e.norm2).sum::<f64>() / l0.len() as f64
-            };
-
-            let mut best = BestCandidate::default();
-            for entry in &l0 {
-                let x = inst.lift_zone2(&entry.v_z2, &entry.u_z1);
-                if q.is_nontrivial(x.as_slice()) {
-                    best.inspect(inst, x, true);
-                }
-            }
-            let s0 = expand_signed_z1(&l0, q.value());
-            let mut l2_hits = 0usize;
-            for l2_off in [0usize, k1 / 4, k1 / 2, (3 * k1) / 4] {
-                if best.verified.is_some() {
-                    break;
-                }
-                l2_hits += bucketed_final_box_scan(
-                    inst,
-                    &s0,
-                    &FinalScanCfg {
-                        k1,
-                        coord_off: l2_off,
-                        key_start: 0,
-                        n_key_coords: 8,
-                        n_shifts: 32,
-                    },
-                    &mut best,
-                );
-            }
-
-            let mut d2_hits = 0usize;
-            let mut last_l1 = 0usize;
-            if best.verified.is_none() {
-                let g1 = ((k1 * 42) / 100).clamp(8, 11);
-                let r_z1_sq = (g1 as i32) * (37 * 37);
-                let r1_cap = (1.17 * mean_r0).clamp(306.0, 330.0);
-                for part in 0..8usize {
-                    if best.verified.is_some() {
-                        break;
-                    }
-                    let off = (part * 3) % k1;
-                    let mut l1 = bucketed_z1_spherical_merge(
-                        inst,
-                        &s0,
-                        &BucketMergeCfg {
-                            k1,
-                            coord_off: off,
-                            active_end: g1,
-                            r_z1_sq,
-                            r2_max_sq: r1_cap * r1_cap,
-                            n_shifts: 18,
-                            target_out: 65_000,
-                        },
-                    );
-                    l1.retain(|e| e.v_z2.as_slice().iter().all(|&x| x.abs() <= spike_cap + 6));
-                    l1.truncate(28_000);
-                    last_l1 = l1.len();
-                    let s1 = expand_signed_z1(&l1, q.value());
-                    d2_hits += bucketed_final_box_scan(
-                        inst,
-                        &s1,
-                        &FinalScanCfg {
-                            k1,
-                            coord_off: off,
-                            key_start: g1,
-                            n_key_coords: 7,
-                            n_shifts: 28,
-                        },
-                        &mut best,
-                    );
-                }
-            }
-            let notes = format!(
-                "enum_dim={enum_dim}, k1={k1}, r_enum={r_enum:.1}, |L0|={}, meanR0={mean_r0:.1}, L2_dir(z1={l2_hits}), d2(|L1|={last_l1}, z1={d2_hits})",
-                l0.len()
-            );
+        if beta_bkz >= 36
+            && m2 >= 180
+            && k1 > 0
+            && k1 <= MAX_FAST_Z1_COORDS
+            && q.value() <= i16::MAX as i64
+        {
+            let res = self.solve_pruned_enum_regime(inst, &z2_gso, k1, beta_bkz, peeled_qplat);
             return SolveOutcome {
                 solver: self.name().into(),
-                verified: best.verified,
-                best_vector: best.best_vector,
-                best_linf: best.best_linf,
-                best_l2: best.best_l2,
+                verified: res.best.verified,
+                best_vector: res.best.best_vector,
+                best_linf: res.best.best_linf,
+                best_l2: res.best.best_l2,
                 stats: SolveStats {
                     wall_ms: t0.elapsed().as_millis() as u64,
                     svp_calls: bkz_res.svp_calls,
                     max_blocksize_used: bkz_res.max_beta_reached,
-                    iterations: (l0.len() + l2_hits + d2_hits) as u64,
+                    iterations: res.iters,
                     q_plateau_len: Some(peeled_qplat),
-                    notes,
+                    notes: res.notes,
                 },
             };
         }
@@ -859,6 +905,45 @@ impl SisSolver for SphericalSplitSieveSolver {
                 q_plateau_len: Some(peeled_qplat),
                 notes: format!("beta_sub={beta_sub}, {}", res.notes),
             },
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn center_diff_mod_q_and_z1_sq_handle_large_i16_moduli_without_overflow() {
+        for q_val in [257i32, 12_289, 20_011, 32_749] {
+            let half = q_val / 2;
+            let pos = half as i16;
+            let neg = (-half) as i16;
+
+            // Worst-case opposite-sign centered endpoints previously overflowed i16 subtraction.
+            let d = center_diff_mod_q(pos, neg, q_val, half);
+            assert!(
+                d.abs() <= half,
+                "centered diff {d} out of range [-{half}, {half}] for q={q_val}"
+            );
+            let exact = (i64::from(pos) - i64::from(neg)).rem_euclid(i64::from(q_val));
+            let expected = if exact > i64::from(half) {
+                exact - i64::from(q_val)
+            } else {
+                exact
+            };
+            assert_eq!(i64::from(d), expected);
+
+            // Confirm 32-coordinate squared Euclidean sum stays overflow-free in i64 (> i32::MAX).
+            let mut sq = 0i64;
+            for _ in 0..MAX_FAST_Z1_COORDS {
+                let c = i64::from(center_diff_mod_q(pos, 0, q_val, half));
+                sq = sq.checked_add(c * c).expect("i64 z1 sum must not overflow");
+            }
+            assert_eq!(
+                sq,
+                (MAX_FAST_Z1_COORDS as i64) * i64::from(half) * i64::from(half)
+            );
         }
     }
 }

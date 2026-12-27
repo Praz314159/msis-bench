@@ -3,6 +3,7 @@ use std::time::{Duration, Instant};
 
 use msis_model::{linf_norm, read_fplll_file, Matrix, SisInstance};
 
+use crate::enumeration::{combine_basis_rows_checked, enumerate_svp_block, SvpEnumConfig};
 use crate::flatter::flatter_bkz_reduce;
 use crate::gso::GsoState;
 
@@ -91,6 +92,76 @@ impl BasisSource {
     }
 }
 
+/// Inspect a basis row for shortest nontrivial `l_infty` norm (centering modulo `q_modulus`
+/// when provided so trivial `q Z^m` rows are ignored consistently with `flatter_bkz_reduce`).
+fn inspect_basis_row(
+    row: &[i64],
+    q_modulus: Option<i64>,
+    target_s: Option<i64>,
+    best_linf: &mut i64,
+    best_vec: &mut Option<Vec<i64>>,
+) -> bool {
+    let (li, nontrivial) = match q_modulus {
+        Some(q) if q > 0 => {
+            let half = q / 2;
+            let mut max_a = 0i64;
+            let mut nz = false;
+            for &x in row {
+                let r = x.rem_euclid(q);
+                let c = if r > half { r - q } else { r };
+                if c != 0 {
+                    nz = true;
+                }
+                let a = c.abs();
+                if a > max_a {
+                    max_a = a;
+                }
+            }
+            (max_a, nz)
+        }
+        _ => {
+            let li = linf_norm(row);
+            (li, li > 0)
+        }
+    };
+
+    if nontrivial && li < *best_linf {
+        *best_linf = li;
+        let vec = match q_modulus {
+            Some(q) if q > 0 => {
+                let half = q / 2;
+                row.iter()
+                    .map(|&x| {
+                        let r = x.rem_euclid(q);
+                        if r > half {
+                            r - q
+                        } else {
+                            r
+                        }
+                    })
+                    .collect()
+            }
+            _ => row.to_vec(),
+        };
+        *best_vec = Some(vec);
+        if let Some(s) = target_s {
+            if li <= s {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+#[derive(Clone, Copy)]
+struct LllCfg {
+    delta: f64,
+    start_k: usize,
+    deadline: Option<Instant>,
+    target_s: Option<i64>,
+    q_modulus: Option<i64>,
+}
+
 /// Standard LLL reduction on `gso`.
 pub fn lll_reduce(
     gso: &mut GsoState,
@@ -101,47 +172,59 @@ pub fn lll_reduce(
     best_linf: &mut i64,
     best_vec: &mut Option<Vec<i64>>,
 ) -> bool {
+    lll_reduce_inner(
+        gso,
+        LllCfg {
+            delta,
+            start_k,
+            deadline,
+            target_s,
+            q_modulus: None,
+        },
+        best_linf,
+        best_vec,
+    )
+}
+
+fn lll_reduce_inner(
+    gso: &mut GsoState,
+    cfg: LllCfg,
+    best_linf: &mut i64,
+    best_vec: &mut Option<Vec<i64>>,
+) -> bool {
     let n = gso.n_vecs;
     if n <= 1 {
         return false;
     }
-    let mut k = start_k.max(1);
+    let mut k = cfg.start_k.max(1);
     let mut swaps = 0usize;
 
     for row in gso.basis.row_iter() {
-        let li = linf_norm(row);
-        if li > 0 && li < *best_linf {
-            *best_linf = li;
-            *best_vec = Some(row.to_vec());
-            if let Some(s) = target_s {
-                if li <= s {
-                    return true;
-                }
-            }
+        if inspect_basis_row(row, cfg.q_modulus, cfg.target_s, best_linf, best_vec) {
+            return true;
         }
     }
 
     while k < n {
-        if let Some(dl) = deadline {
+        if let Some(dl) = cfg.deadline {
             if Instant::now() >= dl {
                 return false;
             }
         }
         gso.size_reduce_row(k);
-        let li = linf_norm(gso.basis.row(k));
-        if li > 0 && li < *best_linf {
-            *best_linf = li;
-            *best_vec = Some(gso.basis.row(k).to_vec());
-            if let Some(s) = target_s {
-                if li <= s {
-                    return true;
-                }
-            }
+        if inspect_basis_row(
+            gso.basis.row(k),
+            cfg.q_modulus,
+            cfg.target_s,
+            best_linf,
+            best_vec,
+        ) {
+            return true;
         }
 
         let mu_k_km1 = *gso.mu.get(k, k - 1);
         let lhs = gso.b_norm_sq[k] + mu_k_km1 * mu_k_km1 * gso.b_norm_sq[k - 1];
-        let rhs = delta * gso.b_norm_sq[k - 1];
+        let rhs = cfg.delta * gso.b_norm_sq[k - 1];
 
         if lhs < rhs - 1e-12 {
             gso.swap_rows_fast(k);
@@ -170,113 +253,38 @@ fn schnorr_euchner_enum(
     max_nodes: u64,
     deadline: Option<Instant>,
 ) -> Option<(Vec<i64>, f64)> {
-    let len = block_end - block_start;
+    let len = block_end.saturating_sub(block_start);
     if len <= 1 {
         return None;
     }
 
     let mut b_sq = vec![0.0f64; len];
-    let mut mu = Matrix::zeros(len, len);
+    let mut mu = vec![0.0f64; len * len];
     for i in 0..len {
         b_sq[i] = gso.b_norm_sq[block_start + i];
         let src = gso.mu.row(block_start + i);
-        let dst = mu.row_mut(i);
-        dst[..i].copy_from_slice(&src[block_start..(block_start + i)]);
+        mu[i * len..i * len + i].copy_from_slice(&src[block_start..(block_start + i)]);
     }
 
-    let mut best_rho = 0.999_999 * b_sq[0];
-    let mut best_x: Option<Vec<i64>> = None;
-
-    let mut prune_bounds = vec![1.0f64; len];
-    if len >= 20 {
-        for (k, pb) in prune_bounds.iter_mut().enumerate() {
-            let depth = (len - k) as f64 / (len as f64);
-            *pb = (0.35 + 0.65 * depth.powf(0.75)).min(1.0);
-        }
-    }
-
-    let mut rho = vec![0.0f64; len + 1];
-    let mut v = vec![0i64; len];
-    let mut c = vec![0.0f64; len];
-    let mut w = vec![0i64; len];
-    let mut last_nonzero = 0usize;
-
-    v[0] = 1;
-    let mut k = 0usize;
-    let mut nodes = 0u64;
-
-    loop {
-        nodes += 1;
-        if nodes >= max_nodes {
-            break;
-        }
-        if nodes & 4095 == 0 {
-            if let Some(dl) = deadline {
-                if Instant::now() >= dl {
-                    break;
-                }
-            }
-        }
-
-        let diff = (v[k] as f64) - c[k];
-        rho[k] = rho[k + 1] + diff * diff * b_sq[k];
-
-        if rho[k] < best_rho * prune_bounds[k] {
-            if k == 0 {
-                if last_nonzero > 0 || v[0].abs() > 1 {
-                    best_rho = rho[0];
-                    best_x = Some(v.clone());
-                }
-                if (v[0] as f64) > c[0] {
-                    v[0] -= w[0];
-                } else {
-                    v[0] += w[0];
-                }
-                w[0] += 1;
-            } else {
-                k -= 1;
-                let mut center = 0.0f64;
-                for (i, &vi) in v.iter().enumerate().take(len).skip(k + 1) {
-                    center -= (vi as f64) * (*mu.get(i, k));
-                }
-                c[k] = center;
-                v[k] = center.round() as i64;
-                w[k] = 1;
-            }
-        } else {
-            k += 1;
-            if k == len {
-                break;
-            }
-            if k >= last_nonzero {
-                last_nonzero = k;
-                v[k] += 1;
-            } else {
-                let step = w[k];
-                if (v[k] as f64) > c[k] {
-                    v[k] -= step;
-                } else {
-                    v[k] += step;
-                }
-                w[k] += 1;
-            }
-        }
-    }
-
-    best_x.map(|x| (x, best_rho))
+    enumerate_svp_block(
+        &b_sq,
+        &mu,
+        len,
+        &SvpEnumConfig {
+            max_nodes,
+            deadline,
+            init_radius_factor: 0.999_999,
+            prune_min_len: 20,
+            prune_floor: 0.35,
+            prune_exp: 0.75,
+        },
+    )
 }
 
 fn insert_short_vector(gso: &mut GsoState, block_start: usize, coeffs: &[i64], delta: f64) {
-    let dim = gso.dim;
-    let mut new_vec = vec![0i64; dim];
-    for (i, &ci) in coeffs.iter().enumerate() {
-        if ci != 0 {
-            let row = gso.basis.row(block_start + i);
-            for d in 0..dim {
-                new_vec[d] = new_vec[d].saturating_add(ci.saturating_mul(row[d]));
-            }
-        }
-    }
+    let Some(new_vec) = combine_basis_rows_checked(gso, block_start, coeffs) else {
+        return;
+    };
     if linf_norm(&new_vec) == 0 {
         return;
     }
@@ -296,12 +304,15 @@ fn insert_short_vector(gso: &mut GsoState, block_start: usize, coeffs: &[i64], d
     let mut ext_gso = GsoState::new(Matrix::from_rows(&ext_rows), Some(gso.weights.clone()));
     let mut dummy_best = i64::MAX;
     let mut dummy_vec = None;
-    lll_reduce(
+    lll_reduce_inner(
         &mut ext_gso,
-        delta,
-        block_start.max(1),
-        None,
-        None,
+        LllCfg {
+            delta,
+            start_k: block_start.max(1),
+            deadline: None,
+            target_s: None,
+            q_modulus: None,
+        },
         &mut dummy_best,
         &mut dummy_vec,
     );
@@ -339,12 +350,15 @@ pub fn bkz_reduce(gso: &mut GsoState, params: &BkzParams) -> BkzReport {
         ..Default::default()
     };
 
-    if lll_reduce(
+    if lll_reduce_inner(
         gso,
-        params.delta,
-        1,
-        deadline,
-        params.target_s,
+        LllCfg {
+            delta: params.delta,
+            start_k: 1,
+            deadline,
+            target_s: params.target_s,
+            q_modulus: params.q_modulus,
+        },
         &mut report.best_linf,
         &mut report.best_vec,
     ) {
@@ -400,12 +414,15 @@ pub fn bkz_reduce(gso: &mut GsoState, params: &BkzParams) -> BkzReport {
                 {
                     tour_changed = true;
                     insert_short_vector(gso, k, &coeffs, params.delta);
-                    if lll_reduce(
+                    if lll_reduce_inner(
                         gso,
-                        params.delta,
-                        k.max(1),
-                        deadline,
-                        params.target_s,
+                        LllCfg {
+                            delta: params.delta,
+                            start_k: k.max(1),
+                            deadline,
+                            target_s: params.target_s,
+                            q_modulus: params.q_modulus,
+                        },
                         &mut report.best_linf,
                         &mut report.best_vec,
                     ) {
