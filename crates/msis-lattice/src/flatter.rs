@@ -3,6 +3,7 @@ use std::time::{Duration, Instant};
 use msis_model::Matrix;
 
 use crate::bkz::{BkzParams, BkzReport};
+use crate::enumeration::{enumerate_svp_block, SvpEnumConfig};
 use crate::gso::GsoState;
 
 /// Local LLL parameters inside a single `W x W` lower-triangular `R`-matrix window.
@@ -15,6 +16,7 @@ struct LocalLllCfg {
     u_limit: i128,
     deadline: Instant,
 }
+
 /// Configuration for reducing a single `W x W` lower-triangular `R`-matrix window.
 struct WindowSpec {
     start: usize,
@@ -26,6 +28,19 @@ struct WindowSpec {
     deadline: Instant,
 }
 
+/// Configuration for one bidirectional overlapping window sweep across the full basis.
+struct BidirectionalSweepCfg {
+    win: usize,
+    stride: usize,
+    delta: f64,
+    bkz_beta: usize,
+    fwd_tours: usize,
+    bwd_tours: usize,
+    max_nodes: u64,
+    refresh_qr_after_bwd: bool,
+    deadline: Instant,
+}
+
 /// Flatter-inspired `R`-matrix Givens/Householder Block-LLL and Block-BKZ engine.
 ///
 /// Works on L1-cache-resident `W x W` lower-triangular subblocks `R[a..b, a..b]` of the
@@ -34,7 +49,7 @@ struct WindowSpec {
 ///
 /// Compared to ambient-basis LLL/BKZ, this avoids `O(m)` integer updates on every swap,
 /// keeps `2x2` orthogonal reflections backward-stable even on 23-bit FIPS 204 moduli
-/// (`q = 8,380,417`), and prevents silent `i64` saturation during large reductions.
+/// (`q = 8,380,417`), and rejects any transform that would exceed `i64` basis bounds.
 pub struct FlatterBkz {
     pub n: usize,
     pub dim: usize,
@@ -53,7 +68,7 @@ impl FlatterBkz {
             let src = mat.row(i);
             let dst = &mut basis[i * dim..(i + 1) * dim];
             for (d, &s) in dst.iter_mut().zip(src.iter()) {
-                *d = s as i128;
+                *d = i128::from(s);
             }
         }
         let mut st = Self {
@@ -125,10 +140,16 @@ impl FlatterBkz {
     }
 
     /// Size-reduce ambient rows `start..end` against all earlier rows `0..i` using `R`.
+    /// Runs up to 2 inner passes per row when a large `i128` entry exceeds 53-bit `f64`
+    /// precision, using an upfront magnitude guard to keep the common path vectorizable.
     fn size_reduce_ambient(&mut self, start: usize, end: usize) {
+        const FAST_Q_LIMIT: i128 = 1_000_000_000_000_000; // 1e15
+        const FAST_B_LIMIT: i128 = 100_000_000_000_000_000_000; // 1e20 (1e15 * 1e20 = 1e35 << i128::MAX)
+
         let end = end.min(self.n);
         let n = self.n;
         let dim = self.dim;
+        let mut scratch = vec![0i128; dim];
         for i in start.max(1)..end {
             let mut modified = false;
             for j in (0..i).rev() {
@@ -138,25 +159,55 @@ impl FlatterBkz {
                 }
                 let m = self.r_mat[i * n + j] / rjj;
                 if m.abs() > 0.501 {
-                    let q_int = m.round() as i128;
+                    let qf_raw = m.round();
+                    if !qf_raw.is_finite() || qf_raw.abs() > 1e28 {
+                        continue;
+                    }
+                    let q_int = qf_raw as i128;
                     if q_int != 0 {
-                        modified = true;
                         let (lo_b, hi_b) = self.basis.split_at_mut(i * dim);
                         let bj = &lo_b[j * dim..(j + 1) * dim];
                         let bi = &mut hi_b[0..dim];
-                        if q_int == 1 {
-                            for (bc, &bjc) in bi.iter_mut().zip(bj.iter()) {
-                                *bc -= bjc;
-                            }
-                        } else if q_int == -1 {
-                            for (bc, &bjc) in bi.iter_mut().zip(bj.iter()) {
-                                *bc += bjc;
+                        let max_b = bi
+                            .iter()
+                            .chain(bj.iter())
+                            .fold(0i128, |acc, &x| acc.max(x.saturating_abs()));
+                        if q_int.abs() <= FAST_Q_LIMIT && max_b <= FAST_B_LIMIT {
+                            if q_int == 1 {
+                                for (bc, &bjc) in bi.iter_mut().zip(bj.iter()) {
+                                    *bc -= bjc;
+                                }
+                            } else if q_int == -1 {
+                                for (bc, &bjc) in bi.iter_mut().zip(bj.iter()) {
+                                    *bc += bjc;
+                                }
+                            } else {
+                                for (bc, &bjc) in bi.iter_mut().zip(bj.iter()) {
+                                    *bc -= q_int * bjc;
+                                }
                             }
                         } else {
-                            for (bc, &bjc) in bi.iter_mut().zip(bj.iter()) {
-                                *bc -= q_int * bjc;
+                            let mut valid = true;
+                            for (sc, (&bc, &bjc)) in
+                                scratch.iter_mut().zip(bi.iter().zip(bj.iter()))
+                            {
+                                let Some(prod) = q_int.checked_mul(bjc) else {
+                                    valid = false;
+                                    break;
+                                };
+                                let Some(val) = bc.checked_sub(prod) else {
+                                    valid = false;
+                                    break;
+                                };
+                                *sc = val;
                             }
+                            if !valid {
+                                continue;
+                            }
+                            bi.copy_from_slice(&scratch);
                         }
+                        modified = true;
+
                         let qf = q_int as f64;
                         let (lo_r, hi_r) = self.r_mat.split_at_mut(i * n);
                         let rj = &lo_r[j * n..(j + 1) * n];
@@ -174,7 +225,8 @@ impl FlatterBkz {
     }
 
     /// Reduce a single L1-cached `W x W` lower-triangular `R`-matrix window and apply its
-    /// unimodular transform `U` back to `basis[a..b]`. Returns `(swaps, svp_calls)`.
+    /// exact unimodular transform `U` (`det(U) = +-1`) back to `basis[a..b]`.
+    /// Returns `(swaps, svp_calls)`.
     fn reduce_window(&mut self, spec: &WindowSpec) -> (usize, u64) {
         let a = spec.start;
         let b = spec.end.min(self.n);
@@ -194,6 +246,7 @@ impl FlatterBkz {
         for i in 0..w {
             u[i * w + i] = 1;
         }
+        let mut scratch_u = vec![0i128; w];
 
         const U_LIMIT: i128 = 1_000_000_000_000;
         let mut total_swaps = 0usize;
@@ -202,6 +255,7 @@ impl FlatterBkz {
         let (sw0, ok) = run_local_lll(
             &mut r_loc,
             &mut u,
+            &mut scratch_u,
             LocalLllCfg {
                 w,
                 start_k: 1,
@@ -253,26 +307,41 @@ impl FlatterBkz {
                         continue;
                     }
                     svp_calls += 1;
-                    if let Some(coeffs) =
-                        enum_local_block(&b_sq, &mu, len, spec.max_nodes, spec.deadline)
-                    {
+                    let enum_cfg = SvpEnumConfig {
+                        max_nodes: spec.max_nodes,
+                        deadline: Some(spec.deadline),
+                        init_radius_factor: 0.999_99,
+                        prune_min_len: 22,
+                        prune_floor: 0.30,
+                        prune_exp: 0.80,
+                    };
+                    if let Some((coeffs, _)) = enumerate_svp_block(&b_sq, &mu, len, &enum_cfg) {
                         if let Some((pos, _)) =
                             coeffs.iter().enumerate().rev().find(|(_, &c)| c.abs() == 1)
                         {
-                            let mut new_u = vec![0i128; w];
+                            scratch_u.fill(0);
                             let mut new_r = vec![0.0f64; w];
                             let mut overflow = false;
-                            for (i, &ci) in coeffs.iter().enumerate() {
+                            'acc: for (i, &ci) in coeffs.iter().enumerate() {
                                 if ci != 0 {
-                                    let ci128 = ci as i128;
+                                    let ci128 = i128::from(ci);
                                     let cf = ci as f64;
                                     let row_u = &u[(k + i) * w..(k + i + 1) * w];
                                     let row_r = &r_loc[(k + i) * w..(k + i + 1) * w];
                                     for c in 0..w {
-                                        new_u[c] += ci128 * row_u[c];
-                                        if new_u[c].abs() > U_LIMIT {
+                                        let Some(prod) = ci128.checked_mul(row_u[c]) else {
                                             overflow = true;
+                                            break 'acc;
+                                        };
+                                        let Some(sum) = scratch_u[c].checked_add(prod) else {
+                                            overflow = true;
+                                            break 'acc;
+                                        };
+                                        if sum.abs() > U_LIMIT {
+                                            overflow = true;
+                                            break 'acc;
                                         }
+                                        scratch_u[c] = sum;
                                         new_r[c] += cf * row_r[c];
                                     }
                                 }
@@ -281,7 +350,7 @@ impl FlatterBkz {
                                 break 'tours;
                             }
                             let rep = k + pos;
-                            u[rep * w..(rep + 1) * w].copy_from_slice(&new_u);
+                            u[rep * w..(rep + 1) * w].copy_from_slice(&scratch_u);
                             r_loc[rep * w..(rep + 1) * w].copy_from_slice(&new_r);
                             for i in (k..rep).rev() {
                                 let (lo_u, hi_u) = u.split_at_mut((i + 1) * w);
@@ -295,6 +364,7 @@ impl FlatterBkz {
                             let (sw_l, ok_l) = run_local_lll(
                                 &mut r_loc,
                                 &mut u,
+                                &mut scratch_u,
                                 LocalLllCfg {
                                     w,
                                     start_k: k.max(1),
@@ -321,24 +391,52 @@ impl FlatterBkz {
             return (0, svp_calls);
         }
 
+        // Apply U * B[a..b]. Since |U[i, k]| <= U_LIMIT (1e12) and w <= 128, an upfront
+        // O(w * dim) max-entry bound <= 1e22 guarantees |sum U[i,k] * B[a+k, c]| <= 1.28e36 << i128::MAX,
+        // preserving full SIMD speed while falling back to checked i128 if entries grow huge.
+        const FAST_WIN_BASIS_LIMIT: i128 = 10_000_000_000_000_000_000_000; // 1e22
+        let max_win_abs = self.basis[a * dim..b * dim]
+            .iter()
+            .fold(0i128, |acc, &x| acc.max(x.saturating_abs()));
         let mut new_rows = vec![0i128; w * dim];
-        for i in 0..w {
-            let dst = &mut new_rows[i * dim..(i + 1) * dim];
-            let ui = &u[i * w..(i + 1) * w];
-            for (k, &coeff) in ui.iter().enumerate() {
-                if coeff != 0 {
-                    let src = &self.basis[(a + k) * dim..(a + k + 1) * dim];
-                    if coeff == 1 {
-                        for (d, &s) in dst.iter_mut().zip(src.iter()) {
-                            *d += s;
+        if max_win_abs <= FAST_WIN_BASIS_LIMIT && w <= 256 {
+            for i in 0..w {
+                let dst = &mut new_rows[i * dim..(i + 1) * dim];
+                let ui = &u[i * w..(i + 1) * w];
+                for (k, &coeff) in ui.iter().enumerate() {
+                    if coeff != 0 {
+                        let src = &self.basis[(a + k) * dim..(a + k + 1) * dim];
+                        if coeff == 1 {
+                            for (d, &s) in dst.iter_mut().zip(src.iter()) {
+                                *d += s;
+                            }
+                        } else if coeff == -1 {
+                            for (d, &s) in dst.iter_mut().zip(src.iter()) {
+                                *d -= s;
+                            }
+                        } else {
+                            for (d, &s) in dst.iter_mut().zip(src.iter()) {
+                                *d += coeff * s;
+                            }
                         }
-                    } else if coeff == -1 {
+                    }
+                }
+            }
+        } else {
+            for i in 0..w {
+                let dst = &mut new_rows[i * dim..(i + 1) * dim];
+                let ui = &u[i * w..(i + 1) * w];
+                for (k, &coeff) in ui.iter().enumerate() {
+                    if coeff != 0 {
+                        let src = &self.basis[(a + k) * dim..(a + k + 1) * dim];
                         for (d, &s) in dst.iter_mut().zip(src.iter()) {
-                            *d -= s;
-                        }
-                    } else {
-                        for (d, &s) in dst.iter_mut().zip(src.iter()) {
-                            *d += coeff * s;
+                            let Some(prod) = coeff.checked_mul(s) else {
+                                return (0, svp_calls);
+                            };
+                            let Some(sum) = d.checked_add(prod) else {
+                                return (0, svp_calls);
+                            };
+                            *d = sum;
                         }
                     }
                 }
@@ -350,6 +448,79 @@ impl FlatterBkz {
         (total_swaps, svp_calls)
     }
 
+    /// Execute one forward + backward overlapping window sweep across the full basis.
+    fn sweep_bidirectional(&mut self, cfg: &BidirectionalSweepCfg) -> (usize, u64) {
+        let mut sweep_swaps = 0usize;
+        let mut sweep_calls = 0u64;
+
+        let mut a = 0usize;
+        let fwd_limit = if cfg.bkz_beta > 2 {
+            self.n.saturating_sub(2)
+        } else {
+            self.n.saturating_sub(1)
+        };
+        while a < fwd_limit {
+            if Instant::now() >= cfg.deadline {
+                break;
+            }
+            let b = (a + cfg.win).min(self.n);
+            let (sw, calls) = self.reduce_window(&WindowSpec {
+                start: a,
+                end: b,
+                delta: cfg.delta,
+                bkz_beta: cfg.bkz_beta,
+                bkz_tours: cfg.fwd_tours,
+                max_nodes: cfg.max_nodes,
+                deadline: cfg.deadline,
+            });
+            sweep_swaps += sw;
+            sweep_calls += calls;
+            if sw > 0 && b < self.n {
+                self.recompute_qr_range(b, (b + cfg.stride).min(self.n));
+            }
+            if b == self.n {
+                break;
+            }
+            a += cfg.stride;
+        }
+        self.recompute_qr_range(0, self.n);
+        self.size_reduce_ambient(1, self.n);
+        if cfg.refresh_qr_after_bwd {
+            self.recompute_qr_range(0, self.n);
+        }
+
+        let mut b = self.n;
+        let bwd_stop = if cfg.bkz_beta > 2 { 2 } else { 1 };
+        while b > bwd_stop {
+            if Instant::now() >= cfg.deadline {
+                break;
+            }
+            let a = b.saturating_sub(cfg.win);
+            let (sw, calls) = self.reduce_window(&WindowSpec {
+                start: a,
+                end: b,
+                delta: cfg.delta,
+                bkz_beta: cfg.bkz_beta,
+                bkz_tours: cfg.bwd_tours,
+                max_nodes: cfg.max_nodes,
+                deadline: cfg.deadline,
+            });
+            sweep_swaps += sw;
+            sweep_calls += calls;
+            if a == 0 {
+                break;
+            }
+            b = b.saturating_sub(cfg.stride);
+        }
+        self.recompute_qr_range(0, self.n);
+        self.size_reduce_ambient(1, self.n);
+        if cfg.refresh_qr_after_bwd {
+            self.recompute_qr_range(0, self.n);
+        }
+
+        (sweep_swaps, sweep_calls)
+    }
+
     /// Run overlapping forward/backward `Flatter-LLL` sweeps across the full basis.
     pub fn lll_sweeps(
         &mut self,
@@ -359,65 +530,23 @@ impl FlatterBkz {
         deadline: Instant,
     ) -> usize {
         let stride = (win / 2).max(16);
+        let cfg = BidirectionalSweepCfg {
+            win,
+            stride,
+            delta,
+            bkz_beta: 2,
+            fwd_tours: 0,
+            bwd_tours: 0,
+            max_nodes: 0,
+            refresh_qr_after_bwd: true,
+            deadline,
+        };
         let mut total_swaps = 0usize;
         for _ in 0..max_sweeps {
             if Instant::now() >= deadline {
                 break;
             }
-            let mut sweep_swaps = 0usize;
-            let mut a = 0usize;
-            while a < self.n.saturating_sub(1) {
-                if Instant::now() >= deadline {
-                    break;
-                }
-                let b = (a + win).min(self.n);
-                let (sw, _) = self.reduce_window(&WindowSpec {
-                    start: a,
-                    end: b,
-                    delta,
-                    bkz_beta: 2,
-                    bkz_tours: 0,
-                    max_nodes: 0,
-                    deadline,
-                });
-                sweep_swaps += sw;
-                if sw > 0 && b < self.n {
-                    self.recompute_qr_range(b, (b + stride).min(self.n));
-                }
-                if b == self.n {
-                    break;
-                }
-                a += stride;
-            }
-            self.recompute_qr_range(0, self.n);
-            self.size_reduce_ambient(1, self.n);
-            self.recompute_qr_range(0, self.n);
-
-            let mut b = self.n;
-            while b > 1 {
-                if Instant::now() >= deadline {
-                    break;
-                }
-                let a = b.saturating_sub(win);
-                let (sw, _) = self.reduce_window(&WindowSpec {
-                    start: a,
-                    end: b,
-                    delta,
-                    bkz_beta: 2,
-                    bkz_tours: 0,
-                    max_nodes: 0,
-                    deadline,
-                });
-                sweep_swaps += sw;
-                if a == 0 {
-                    break;
-                }
-                b = b.saturating_sub(stride);
-            }
-            self.recompute_qr_range(0, self.n);
-            self.size_reduce_ambient(1, self.n);
-            self.recompute_qr_range(0, self.n);
-
+            let (sweep_swaps, _) = self.sweep_bidirectional(&cfg);
             total_swaps += sweep_swaps;
             if sweep_swaps == 0 {
                 break;
@@ -431,7 +560,7 @@ impl FlatterBkz {
     fn best_basis_vector(&self, q_modulus: Option<i64>) -> (i64, Option<Vec<i64>>) {
         let mut best_linf = i64::MAX;
         let mut best_vec: Option<Vec<i64>> = None;
-        let qv = q_modulus.map(|q| q as i128);
+        let qv = q_modulus.map(i128::from);
         for i in 0..self.n {
             let row = &self.basis[i * self.dim..(i + 1) * self.dim];
             let mut max_a = 0i128;
@@ -456,36 +585,69 @@ impl FlatterBkz {
                     max_a = a;
                 }
             }
-            if nontrivial && max_a < best_linf as i128 {
-                best_linf = max_a as i64;
-                let vec_i64: Vec<i64> = row
+            if nontrivial && max_a < i128::from(best_linf) {
+                let maybe_vec: Option<Vec<i64>> = row
                     .iter()
                     .map(|&x| match qv {
                         Some(q) => {
                             let r = x.rem_euclid(q);
-                            (if r > q / 2 { r - q } else { r }) as i64
+                            i64::try_from(if r > q / 2 { r - q } else { r }).ok()
                         }
-                        None => x.clamp(i64::MIN as i128, i64::MAX as i128) as i64,
+                        None => i64::try_from(x).ok(),
                     })
                     .collect();
-                best_vec = Some(vec_i64);
+                if let Some(vec_i64) = maybe_vec {
+                    best_linf = max_a as i64;
+                    best_vec = Some(vec_i64);
+                }
             }
         }
         (best_linf, best_vec)
     }
 
-    /// Export exact basis back to `Matrix<i64>`.
-    pub fn to_matrix_i64(&self) -> Matrix<i64> {
+    /// Export exact basis back to `Matrix<i64>`, running up to 3 extra ambient
+    /// size-reduction passes first if any transient `i128` entry still exceeds `i64`.
+    pub fn try_to_matrix_i64(&mut self) -> Result<Matrix<i64>, String> {
+        for _ in 0..3 {
+            if self.basis.iter().all(|&s| i64::try_from(s).is_ok()) {
+                break;
+            }
+            self.recompute_qr_range(0, self.n);
+            self.size_reduce_ambient(1, self.n);
+        }
         let mut mat = Matrix::zeros(self.n, self.dim);
         for i in 0..self.n {
             let src = &self.basis[i * self.dim..(i + 1) * self.dim];
             let dst = mat.row_mut(i);
-            for (d, &s) in dst.iter_mut().zip(src.iter()) {
-                *d = s.clamp(i64::MIN as i128, i64::MAX as i128) as i64;
+            for (j, (d, &s)) in dst.iter_mut().zip(src.iter()).enumerate() {
+                *d = i64::try_from(s)
+                    .map_err(|_| format!("FlatterBkz basis entry ({i}, {j}) = {s} exceeds i64"))?;
             }
         }
-        mat
+        Ok(mat)
     }
+}
+
+/// Build a smooth progressive BKZ blocksize schedule ending at `max_blocksize`.
+fn progressive_beta_ladder(max_blocksize: usize) -> Vec<usize> {
+    let mut betas = Vec::new();
+    let mut b = if max_blocksize >= 30 { 14 } else { 10 }.min(max_blocksize);
+    while b < max_blocksize {
+        betas.push(b);
+        let remaining = max_blocksize - b;
+        let step = if max_blocksize >= 30 && remaining > 10 {
+            6
+        } else if remaining > 6 {
+            4
+        } else {
+            2
+        };
+        b = (b + step).min(max_blocksize);
+    }
+    if betas.last().copied() != Some(max_blocksize) {
+        betas.push(max_blocksize);
+    }
+    betas
 }
 
 /// Run Flatter-style `R`-matrix Block-LLL + progressive Block-BKZ directly on `gso`.
@@ -499,11 +661,18 @@ pub fn flatter_bkz_reduce(gso: &mut GsoState, params: &BkzParams) -> BkzReport {
         ..Default::default()
     };
 
-    if fb.n >= 300 {
-        let _ = fb.lll_sweeps(128.min(fb.n), 0.88, 3, deadline);
-        let _ = fb.lll_sweeps(128.min(fb.n), 0.96, 2, deadline);
+    // Multi-delta LLL warm-start avoids intermediate coefficient swell on large bases.
+    let lll_win = (fb.n / 3).clamp(96, 128).min(fb.n);
+    if fb.n >= 256 {
+        let _ = fb.lll_sweeps(lll_win, params.delta.min(0.88), 3, deadline);
+        let warm_delta = if params.max_blocksize > 2 {
+            params.delta.min(0.96)
+        } else {
+            params.delta
+        };
+        let _ = fb.lll_sweeps(lll_win, warm_delta, 2, deadline);
     } else {
-        let _ = fb.lll_sweeps(96.min(fb.n), params.delta, 12, deadline);
+        let _ = fb.lll_sweeps(lll_win, params.delta, 12, deadline);
     }
 
     let (li0, bv0) = fb.best_basis_vector(params.q_modulus);
@@ -512,68 +681,39 @@ pub fn flatter_bkz_reduce(gso: &mut GsoState, params: &BkzParams) -> BkzReport {
     if let Some(target_s) = params.target_s {
         if report.best_linf <= target_s {
             report.hit_target = true;
-            gso.basis = fb.to_matrix_i64();
-            gso.recompute_from(0);
+            if let Ok(mat) = fb.try_to_matrix_i64() {
+                gso.basis = mat;
+                gso.recompute_from(0);
+            }
             report.wall_ms = t0.elapsed().as_millis() as u64;
             return report;
         }
     }
 
     if params.max_blocksize <= 2 {
-        gso.basis = fb.to_matrix_i64();
-        gso.recompute_from(0);
+        if let Ok(mat) = fb.try_to_matrix_i64() {
+            gso.basis = mat;
+            gso.recompute_from(0);
+        }
         report.wall_ms = t0.elapsed().as_millis() as u64;
         return report;
     }
 
-    // Progressive block-size ladder: step by 4 up to 18 (or 32 on smaller bases), then finer steps.
-    let mut betas = Vec::new();
-    if fb.n >= 300 {
-        let mut b = 10usize.min(params.max_blocksize);
-        while b < params.max_blocksize {
-            betas.push(b);
-            let step = if b < 18 { 4 } else { 2 };
-            b = (b + step).min(params.max_blocksize);
-        }
-    } else {
-        let mut b = 14usize.min(params.max_blocksize);
-        while b < params.max_blocksize {
-            betas.push(b);
-            let step = if b < 32 {
-                6
-            } else if b < 36 {
-                4
-            } else {
-                2
-            };
-            b = (b + step).min(params.max_blocksize);
-        }
-    }
-    if betas.last().copied() != Some(params.max_blocksize) {
-        betas.push(params.max_blocksize);
-    }
-
-    let bkz_delta = if fb.n >= 300 {
+    let betas = progressive_beta_ladder(params.max_blocksize);
+    let bkz_delta = if fb.n >= 256 {
         params.delta.min(0.97)
     } else {
         params.delta
     };
-    let top_tours = if fb.n >= 300 {
-        params.max_tours_per_beta.max(12)
-    } else {
-        params.max_tours_per_beta
-    };
+    let top_tours = params.max_tours_per_beta;
 
     'outer: for (idx, &beta) in betas.iter().enumerate() {
         if Instant::now() >= deadline {
             break;
         }
         report.max_beta_reached = beta;
-        let win = if fb.n >= 350 {
-            128usize.min(fb.n)
-        } else {
-            (beta * 3).clamp(80, 112).min(fb.n)
-        };
+        let min_win = if fb.n >= 256 { (fb.n / 3).min(128) } else { 80 };
+        let win = (beta * 3).clamp(min_win, 112.max(min_win)).min(fb.n);
         let stride = (win * 3 / 8).max(28);
         let nodes_cap = if beta <= 16 {
             params.max_enum_nodes.min(250_000)
@@ -582,66 +722,25 @@ pub fn flatter_bkz_reduce(gso: &mut GsoState, params: &BkzParams) -> BkzReport {
         };
         let is_top = idx + 4 >= betas.len();
         let n_tours = if is_top { top_tours } else { top_tours.min(4) };
+        let sweep_cfg = BidirectionalSweepCfg {
+            win,
+            stride,
+            delta: bkz_delta,
+            bkz_beta: beta,
+            fwd_tours: 2,
+            bwd_tours: 1,
+            max_nodes: nodes_cap,
+            refresh_qr_after_bwd: false,
+            deadline,
+        };
 
         for _tour in 0..n_tours {
             if Instant::now() >= deadline {
                 break 'outer;
             }
             report.tours += 1;
-            let mut tour_swaps = 0usize;
-
-            let mut a = 0usize;
-            while a < fb.n.saturating_sub(2) {
-                if Instant::now() >= deadline {
-                    break;
-                }
-                let b = (a + win).min(fb.n);
-                let (sw, calls) = fb.reduce_window(&WindowSpec {
-                    start: a,
-                    end: b,
-                    delta: bkz_delta,
-                    bkz_beta: beta,
-                    bkz_tours: 2,
-                    max_nodes: nodes_cap,
-                    deadline,
-                });
-                tour_swaps += sw;
-                report.svp_calls += calls;
-                if sw > 0 && b < fb.n {
-                    fb.recompute_qr_range(b, (b + stride).min(fb.n));
-                }
-                if b == fb.n {
-                    break;
-                }
-                a += stride;
-            }
-            fb.recompute_qr_range(0, fb.n);
-            fb.size_reduce_ambient(1, fb.n);
-
-            let mut b = fb.n;
-            while b > 2 {
-                if Instant::now() >= deadline {
-                    break;
-                }
-                let a = b.saturating_sub(win);
-                let (sw, calls) = fb.reduce_window(&WindowSpec {
-                    start: a,
-                    end: b,
-                    delta: bkz_delta,
-                    bkz_beta: beta,
-                    bkz_tours: 1,
-                    max_nodes: nodes_cap,
-                    deadline,
-                });
-                tour_swaps += sw;
-                report.svp_calls += calls;
-                if a == 0 {
-                    break;
-                }
-                b = b.saturating_sub(stride);
-            }
-            fb.recompute_qr_range(0, fb.n);
-            fb.size_reduce_ambient(1, fb.n);
+            let (tour_swaps, calls) = fb.sweep_bidirectional(&sweep_cfg);
+            report.svp_calls += calls;
 
             let (li, bv) = fb.best_basis_vector(params.q_modulus);
             if li < report.best_linf {
@@ -660,15 +759,22 @@ pub fn flatter_bkz_reduce(gso: &mut GsoState, params: &BkzParams) -> BkzReport {
         }
     }
 
-    gso.basis = fb.to_matrix_i64();
-    gso.recompute_from(0);
+    if let Ok(mat) = fb.try_to_matrix_i64() {
+        gso.basis = mat;
+        gso.recompute_from(0);
+    }
     report.wall_ms = t0.elapsed().as_millis() as u64;
     report
 }
 
+/// Atomically size-reduce row `k` of `(r_loc, u)` against rows `0..k`.
+///
+/// Computes each candidate integer row into `scratch_u` first and commits only if every
+/// entry stays within `u_limit`, guaranteeing `det(U) = +-1` even on early abort.
 fn size_reduce_local_row(
     r_loc: &mut [f64],
     u: &mut [i128],
+    scratch_u: &mut [i128],
     w: usize,
     k: usize,
     u_limit: i128,
@@ -689,13 +795,31 @@ fn size_reduce_local_row(
                 let (lo_u, hi_u) = u.split_at_mut(k * w);
                 let uj = &lo_u[j * w..(j + 1) * w];
                 let uk = &mut hi_u[0..w];
-                for c in 0..w {
-                    let val = uk[c] - q_int * uj[c];
-                    if val.abs() > u_limit {
-                        return false;
+                // |q_int| <= 1e11 and |uj[c]|, |uk[c]| <= u_limit <= 1e18 => |uk - q*uj| <= 1e29 << i128::MAX.
+                if u_limit <= 1_000_000_000_000_000_000 {
+                    for c in 0..w {
+                        let val = uk[c] - q_int * uj[c];
+                        if val.abs() > u_limit {
+                            return false;
+                        }
+                        scratch_u[c] = val;
                     }
-                    uk[c] = val;
+                } else {
+                    for c in 0..w {
+                        let Some(prod) = q_int.checked_mul(uj[c]) else {
+                            return false;
+                        };
+                        let Some(val) = uk[c].checked_sub(prod) else {
+                            return false;
+                        };
+                        if val.abs() > u_limit {
+                            return false;
+                        }
+                        scratch_u[c] = val;
+                    }
                 }
+                uk.copy_from_slice(&scratch_u[..w]);
+
                 let qf = q_int as f64;
                 let (lo_r, hi_r) = r_loc.split_at_mut(k * w);
                 let rj = &lo_r[j * w..(j + 1) * w];
@@ -741,7 +865,12 @@ fn swap_local_rows(r_loc: &mut [f64], u: &mut [i128], w: usize, k: usize) -> boo
     true
 }
 
-fn run_local_lll(r_loc: &mut [f64], u: &mut [i128], cfg: LocalLllCfg) -> (usize, bool) {
+fn run_local_lll(
+    r_loc: &mut [f64],
+    u: &mut [i128],
+    scratch_u: &mut [i128],
+    cfg: LocalLllCfg,
+) -> (usize, bool) {
     let w = cfg.w;
     let mut k = cfg.start_k.max(1);
     let mut sw = 0usize;
@@ -749,7 +878,7 @@ fn run_local_lll(r_loc: &mut [f64], u: &mut [i128], cfg: LocalLllCfg) -> (usize,
         if (sw & 4095) == 0 && Instant::now() >= cfg.deadline {
             return (sw, false);
         }
-        if !size_reduce_local_row(r_loc, u, w, k, cfg.u_limit) {
+        if !size_reduce_local_row(r_loc, u, scratch_u, w, k, cfg.u_limit) {
             return (sw, false);
         }
         let r00 = r_loc[(k - 1) * w + (k - 1)];
@@ -801,83 +930,43 @@ fn retriangularize_block(r_loc: &mut [f64], w: usize, k: usize, end_row: usize) 
     }
 }
 
-fn enum_local_block(
-    b_sq: &[f64],
-    mu: &[f64],
-    len: usize,
-    max_nodes: u64,
-    deadline: Instant,
-) -> Option<Vec<i64>> {
-    let mut best_rho = 0.999_99 * b_sq[0];
-    let mut best_x: Option<Vec<i64>> = None;
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    let mut prune = vec![1.0f64; len];
-    if len >= 22 {
-        for (k, pb) in prune.iter_mut().enumerate() {
-            let frac = (len - k) as f64 / (len as f64);
-            *pb = (0.30 + 0.70 * frac.powf(0.80)).min(1.0);
-        }
+    /// Exact integer determinant for small `3 x 3` matrices.
+    fn det_3x3(m: &[i128]) -> i128 {
+        m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6])
+            + m[2] * (m[3] * m[7] - m[4] * m[6])
     }
 
-    let mut rho = vec![0.0f64; len + 1];
-    let mut v = vec![0i64; len];
-    let mut c = vec![0.0f64; len];
-    let mut w = vec![0i64; len];
-    let mut last_nz = 0usize;
-    v[0] = 1;
-    let mut k = 0usize;
-    let mut nodes = 0u64;
+    #[test]
+    fn size_reduce_local_row_u_limit_abort_is_atomic_and_preserves_unimodularity() {
+        // Construct a 3x3 unimodular state where cols 0..2 stay within u_limit=10 while col 2 overflows.
+        let w = 3usize;
+        let mut r_loc = vec![1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 5.0, 1.0];
+        // Unimodular U: [[1, 0, 0], [1, 1, 3], [0, 0, 1]] (det = 1).
+        // Row 2 - 5 * row 1 = [-5, -5, -14]: cols 0 and 1 pass (|-5| <= 10), col 2 fails (|-14| > 10).
+        let mut u = vec![1, 0, 0, 1, 1, 3, 0, 0, 1];
+        assert_eq!(det_3x3(&u).abs(), 1);
+        let u_before = u.clone();
+        let mut scratch = vec![0i128; w];
 
-    loop {
-        nodes += 1;
-        if nodes >= max_nodes {
-            break;
-        }
-        if (nodes & 4095) == 0 && Instant::now() >= deadline {
-            break;
-        }
-        let diff = (v[k] as f64) - c[k];
-        rho[k] = rho[k + 1] + diff * diff * b_sq[k];
-        if rho[k] < best_rho * prune[k] {
-            if k == 0 {
-                if last_nz > 0 || v[0].abs() > 1 {
-                    best_rho = rho[0];
-                    best_x = Some(v.clone());
-                }
-                if (v[0] as f64) > c[0] {
-                    v[0] -= w[0];
-                } else {
-                    v[0] += w[0];
-                }
-                w[0] += 1;
-            } else {
-                k -= 1;
-                let mut center = 0.0f64;
-                for i in (k + 1)..len {
-                    center -= (v[i] as f64) * mu[i * len + k];
-                }
-                c[k] = center;
-                v[k] = center.round() as i64;
-                w[k] = 1;
-            }
-        } else {
-            k += 1;
-            if k == len {
-                break;
-            }
-            if k >= last_nz {
-                last_nz = k;
-                v[k] += 1;
-            } else {
-                let step = w[k];
-                if (v[k] as f64) > c[k] {
-                    v[k] -= step;
-                } else {
-                    v[k] += step;
-                }
-                w[k] += 1;
-            }
-        }
+        let ok = size_reduce_local_row(&mut r_loc, &mut u, &mut scratch, w, 2, 10);
+        assert!(!ok, "expected abort when column 2 exceeds u_limit=10");
+        assert_eq!(
+            u, u_before,
+            "aborted row reduction must not partially mutate U"
+        );
+        assert_eq!(det_3x3(&u).abs(), 1, "det(U) must remain strictly +-1");
     }
-    best_x
+
+    #[test]
+    fn progressive_beta_ladder_steps_smoothly_into_target_blocksize() {
+        assert_eq!(progressive_beta_ladder(22), vec![10, 14, 18, 20, 22]);
+        assert_eq!(
+            progressive_beta_ladder(42),
+            vec![14, 20, 26, 32, 36, 38, 40, 42]
+        );
+    }
 }

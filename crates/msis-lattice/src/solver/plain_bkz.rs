@@ -37,7 +37,7 @@ impl SisSolver for PlainBkzSolver {
             &BkzParams {
                 delta: 0.99,
                 max_blocksize: cfg.max_blocksize,
-                max_tours_per_beta: 6,
+                max_tours_per_beta: 12,
                 max_enum_nodes: 2_000_000,
                 time_budget_ms: cfg.time_budget_ms,
                 target_s: Some(inst.spec().bound.bound_r()),

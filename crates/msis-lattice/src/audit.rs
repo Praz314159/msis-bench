@@ -415,20 +415,37 @@ fn compute_leverage_metrics(gso: &GsoState, beta_sub: usize) -> LeverageAuditMet
     }
 }
 
+/// Configuration for auditing an external Zone-2 sieve pool (`audit_sieve_pool`).
+#[derive(Debug, Clone, Copy)]
+pub struct PoolAuditParams {
+    pub tau_test: f64,
+    pub tau_merge: f64,
+    pub levels: usize,
+    pub merge_cap: usize,
+    pub seed: u64,
+}
+
+impl Default for PoolAuditParams {
+    fn default() -> Self {
+        Self {
+            tau_test: 0.25,
+            tau_merge: 0.20,
+            levels: 2,
+            merge_cap: 200,
+            seed: 42,
+        }
+    }
+}
+
 /// Audit an externally supplied sieve pool (`G6K`, `fpylll`, `flatter`, or `.fplll` vector list)
 /// for base angular concentration `d_eff`, spherical-cap hit rates, multi-level norm growth,
 /// and optional coordinatewise leverage scores when a reduced basis is also provided.
-#[allow(clippy::too_many_arguments)]
 pub fn audit_sieve_pool(
     raw_pool: &[Vec<i64>],
     backend: &str,
     beta_ref: Option<usize>,
     reduced_basis: Option<&GsoState>,
-    tau_test: f64,
-    tau_merge: f64,
-    levels: usize,
-    merge_cap: usize,
-    seed: u64,
+    params: &PoolAuditParams,
 ) -> Result<PoolAuditReport, String> {
     let base_pool: Vec<Vec<i64>> = raw_pool
         .iter()
@@ -448,9 +465,9 @@ pub fn audit_sieve_pool(
 
     let pool_size = base_pool.len();
     let mean_r0 = base_pool.iter().map(|v| l2_norm(v)).sum::<f64>() / (pool_size as f64);
-    let mut rng = ChaCha20Rng::seed_from_u64(seed);
+    let mut rng = ChaCha20Rng::seed_from_u64(params.seed);
     let (base_d_eff, base_cap, shrink) =
-        measure_angular_stats(&base_pool, tau_test, 25_000, &mut rng);
+        measure_angular_stats(&base_pool, params.tau_test, 25_000, &mut rng);
 
     let beta_ref_eff = beta_ref
         .unwrap_or_else(|| (base_d_eff.round() as usize).clamp(2, dim_m2))
@@ -459,10 +476,10 @@ pub fn audit_sieve_pool(
     let lvl_metrics = simulate_pruned_levels(
         base_pool,
         mean_r0,
-        merge_cap.max(16),
-        tau_test,
-        tau_merge,
-        levels,
+        params.merge_cap.max(16),
+        params.tau_test,
+        params.tau_merge,
+        params.levels,
         &mut rng,
     );
 
@@ -474,12 +491,12 @@ pub fn audit_sieve_pool(
         pool_size,
         beta_ref: beta_ref_eff,
         mean_r0,
-        tau_test,
-        tau_merge,
+        tau_test: params.tau_test,
+        tau_merge: params.tau_merge,
         base_d_eff,
         base_cap_hit_rate: base_cap,
-        theory_cap_hit_rate: p_cap_exact(tau_test, beta_ref_eff),
-        ambient_cap_hit_rate: p_cap_exact(tau_test, dim_m2),
+        theory_cap_hit_rate: p_cap_exact(params.tau_test, beta_ref_eff),
+        ambient_cap_hit_rate: p_cap_exact(params.tau_test, dim_m2),
         coord_shrinkage: shrink,
         levels: lvl_metrics,
         leverage,

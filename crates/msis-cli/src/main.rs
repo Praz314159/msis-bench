@@ -11,7 +11,8 @@ use msis_estimate::{
 use msis_lattice::{
     audit_sieve_pool, audit_subspace_basis, audit_zshape, run_e2e_audit, BasisSource, BkzParams,
     CoprimeCodeConfig, CoprimeCodeSolver, GsoState, IrlsBkzSolver, PassiveSplitSieveConfig,
-    PassiveSplitSieveSolver, PlainBkzSolver, SisSolver, SolverConfig, SphericalSplitSieveSolver,
+    PassiveSplitSieveSolver, PlainBkzSolver, PoolAuditParams, SisSolver, SolverConfig,
+    SphericalSplitSieveSolver,
 };
 use msis_model::{
     all_presets, export_fplll_basis, export_fplll_zone2_basis, export_json, load_preset,
@@ -953,11 +954,13 @@ fn main() {
                     &ext.backend,
                     b_ref,
                     basis_gso.as_ref(),
-                    tau_test,
-                    tau_merge,
-                    levels,
-                    merge_cap,
-                    seed,
+                    &PoolAuditParams {
+                        tau_test,
+                        tau_merge,
+                        levels,
+                        merge_cap,
+                        seed,
+                    },
                 )
                 .unwrap_or_else(|e| die(&e));
 
