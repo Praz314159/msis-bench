@@ -131,11 +131,8 @@ pub struct SplitSieveOperatingPoint {
     pub gh_ratio: f64,
 }
 
-/// Exact `log2` runtime of one Split-Sieve merge level (Algorithms 2 & 3),
-/// allocation-free using stack arrays and precomputed BDGL cap tables.
-#[allow(clippy::too_many_arguments)]
-#[inline]
-fn level_bdgl_time_log2(
+/// Parameters for one Split-Sieve merge level in `level_bdgl_time_log2`.
+struct LevelBdglInput<'a> {
     log_m_in: f64,
     log_m_out: f64,
     g_new: usize,
@@ -144,9 +141,26 @@ fn level_bdgl_time_log2(
     r_step: f64,
     log_p_ex: f64,
     log_p_cap: f64,
-    gam_table: &GamTable,
+    gam_table: &'a GamTable,
     log_rot: f64,
-) -> f64 {
+}
+
+/// Exact `log2` runtime of one Split-Sieve merge level (Algorithms 2 & 3),
+/// allocation-free using stack arrays and precomputed BDGL cap tables.
+#[inline]
+fn level_bdgl_time_log2(inp: &LevelBdglInput<'_>) -> f64 {
+    let LevelBdglInput {
+        log_m_in,
+        log_m_out,
+        g_new,
+        g_prev,
+        rho_l,
+        r_step,
+        log_p_ex,
+        log_p_cap,
+        gam_table,
+        log_rot,
+    } = *inp;
     let log_p_new = if g_new > 0 {
         (g_new as f64) * (2.0 * rho_l).log2()
     } else {
@@ -266,9 +280,8 @@ fn level_bdgl_time_log2(
     best_t
 }
 
-#[allow(clippy::too_many_arguments)]
-#[inline]
-fn evaluate_tree(
+/// Shared operating context for evaluating one Split-Sieve tree schedule.
+struct TreeEvalCtx<'a> {
     s_z: f64,
     s_r: f64,
     q: f64,
@@ -280,9 +293,8 @@ fn evaluate_tree(
     beta_s: usize,
     gh_ratio: f64,
     k1: usize,
-    tau_idxs: &[usize],
     r_step: f64,
-    log_survs: &[f64; 4],
+    log_survs: &'a [f64; 4],
     slack: f64,
     eta_max: f64,
     ram_cap: f64,
@@ -291,10 +303,41 @@ fn evaluate_tree(
     f_sieve: usize,
     t_bkz: f64,
     t_sieve: f64,
-    pcap_arr: &[f64; 15],
-    gam_tables: &[GamTable; 15],
+    pcap_arr: &'a [f64; 15],
+    gam_tables: &'a [GamTable; 15],
+}
+
+#[inline]
+fn evaluate_tree(
+    ctx: &TreeEvalCtx<'_>,
+    tau_idxs: &[usize],
     cur_cut: f64,
 ) -> Option<SplitSieveOperatingPoint> {
+    let TreeEvalCtx {
+        s_z,
+        s_r,
+        q,
+        m_z,
+        m_r2,
+        wz,
+        l1,
+        beta,
+        beta_s,
+        gh_ratio,
+        k1,
+        r_step,
+        log_survs,
+        slack,
+        eta_max,
+        ram_cap,
+        log_rot_1,
+        f_bkz,
+        f_sieve,
+        t_bkz,
+        t_sieve,
+        pcap_arr,
+        gam_tables,
+    } = *ctx;
     let depth = tau_idxs.len();
     let m2 = m_z + m_r2;
 
@@ -394,18 +437,18 @@ fn evaluate_tree(
         for i in 0..j {
             log_pex += (g[i] as f64) * log_survs[j - i - 1];
         }
-        let tj = level_bdgl_time_log2(
-            m_list[j],
-            m_list[j + 1],
-            g[j],
+        let tj = level_bdgl_time_log2(&LevelBdglInput {
+            log_m_in: m_list[j],
+            log_m_out: m_list[j + 1],
+            g_new: g[j],
             g_prev,
-            rhos[j],
+            rho_l: rhos[j],
             r_step,
-            log_pex,
-            log_pcaps[j],
-            &gam_tables[tau_idxs[j]],
-            rot_j,
-        );
+            log_p_ex: log_pex,
+            log_p_cap: log_pcaps[j],
+            gam_table: &gam_tables[tau_idxs[j]],
+            log_rot: rot_j,
+        });
         if tj >= 1e8 || tj >= cur_cut + 0.05 {
             return None;
         }
@@ -636,34 +679,33 @@ impl SplitSieveEstimator {
                         };
                         for &(r_step, log_survs) in &[(0.85_f64, surv_085), (1.00_f64, surv_100)] {
                             for &eta_max in &eta_cands {
+                                let eval_ctx = TreeEvalCtx {
+                                    s_z,
+                                    s_r,
+                                    q,
+                                    m_z,
+                                    m_r2,
+                                    wz,
+                                    l1,
+                                    beta,
+                                    beta_s,
+                                    gh_ratio,
+                                    k1,
+                                    r_step,
+                                    log_survs,
+                                    slack,
+                                    eta_max,
+                                    ram_cap,
+                                    log_rot_1,
+                                    f_bkz,
+                                    f_sieve,
+                                    t_bkz,
+                                    t_sieve,
+                                    pcap_arr: &pcap_arr,
+                                    gam_tables: &gam_tables,
+                                };
                                 for taus in tau3_list {
-                                    if let Some(res) = evaluate_tree(
-                                        s_z,
-                                        s_r,
-                                        q,
-                                        m_z,
-                                        m_r2,
-                                        wz,
-                                        l1,
-                                        beta,
-                                        beta_s,
-                                        gh_ratio,
-                                        k1,
-                                        taus,
-                                        r_step,
-                                        log_survs,
-                                        slack,
-                                        eta_max,
-                                        ram_cap,
-                                        log_rot_1,
-                                        f_bkz,
-                                        f_sieve,
-                                        t_bkz,
-                                        t_sieve,
-                                        &pcap_arr,
-                                        &gam_tables,
-                                        cur_cut,
-                                    ) {
+                                    if let Some(res) = evaluate_tree(&eval_ctx, taus, cur_cut) {
                                         cur_cut = res.t_tot;
                                         if res.t_tot >= 0.0 {
                                             global_cut
@@ -673,33 +715,7 @@ impl SplitSieveEstimator {
                                     }
                                 }
                                 for taus in tau4_list {
-                                    if let Some(res) = evaluate_tree(
-                                        s_z,
-                                        s_r,
-                                        q,
-                                        m_z,
-                                        m_r2,
-                                        wz,
-                                        l1,
-                                        beta,
-                                        beta_s,
-                                        gh_ratio,
-                                        k1,
-                                        taus,
-                                        r_step,
-                                        log_survs,
-                                        slack,
-                                        eta_max,
-                                        ram_cap,
-                                        log_rot_1,
-                                        f_bkz,
-                                        f_sieve,
-                                        t_bkz,
-                                        t_sieve,
-                                        &pcap_arr,
-                                        &gam_tables,
-                                        cur_cut,
-                                    ) {
+                                    if let Some(res) = evaluate_tree(&eval_ctx, taus, cur_cut) {
                                         cur_cut = res.t_tot;
                                         if res.t_tot >= 0.0 {
                                             global_cut

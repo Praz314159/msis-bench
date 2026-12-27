@@ -1,0 +1,4 @@
+# Collapse machine-generated benchmark data & witness JSON diffs in GitHub PR views
+# so code reviews surface actual Rust/JS/spec edits cleanly.
+site/data/*.json linguist-generated=true
+challenges/submissions/*.json linguist-generated=true
