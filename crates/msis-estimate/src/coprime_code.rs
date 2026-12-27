@@ -427,6 +427,260 @@ impl Default for CoprimeCodeSplitSieveEstimator {
     }
 }
 
+struct K1GridCfg {
+    n: usize,
+    m: usize,
+    m_z: usize,
+    q: f64,
+    wz: f64,
+    beta: usize,
+    k1_no_plat: usize,
+    k1_hi: usize,
+    step_k: usize,
+    k1_center: Option<usize>,
+}
+
+/// Build the compact candidate `k1` grid for one `beta` and precompute smooth `l1` + optimal
+/// Coprime-Code parameters once outside the `f_sieve` loop.
+fn build_coprime_k1_precomp(cfg: &K1GridCfg) -> Vec<(usize, f64, usize, usize, CoprimeCodeParams)> {
+    let mut k1_grid = Vec::with_capacity(64);
+    k1_grid.push(0usize);
+    if let Some(kc) = cfg.k1_center {
+        if kc <= cfg.k1_hi && !k1_grid.contains(&kc) {
+            k1_grid.push(kc);
+        }
+        if cfg.k1_no_plat <= cfg.k1_hi && !k1_grid.contains(&cfg.k1_no_plat) {
+            k1_grid.push(cfg.k1_no_plat);
+        }
+        let mut k = cfg.step_k;
+        while k <= cfg.k1_hi {
+            if !k1_grid.contains(&k) {
+                k1_grid.push(k);
+            }
+            k += cfg.step_k;
+        }
+        let mut k = cfg.k1_no_plat;
+        while k <= cfg.k1_hi {
+            if !k1_grid.contains(&k) {
+                k1_grid.push(k);
+            }
+            k += 4;
+        }
+    } else {
+        let mut k = cfg.step_k;
+        while k <= cfg.k1_hi {
+            k1_grid.push(k);
+            k += cfg.step_k;
+        }
+        if !k1_grid.contains(&cfg.k1_no_plat) && cfg.k1_no_plat <= cfg.k1_hi {
+            k1_grid.push(cfg.k1_no_plat);
+        }
+    }
+
+    k1_grid
+        .into_iter()
+        .filter_map(|k1| {
+            if k1 >= cfg.k1_no_plat {
+                let (kr, ls) = l1_after_peel(cfg.n, cfg.m, cfg.q, k1, cfg.beta, cfg.wz, cfg.m_z);
+                if kr > 0 {
+                    return None;
+                }
+                Some((
+                    k1,
+                    ls,
+                    cfg.m_z,
+                    cfg.n - k1,
+                    CoprimeCodeParams {
+                        p_code: 1,
+                        r_rows: 0,
+                        overhead_bits: 0.0,
+                        gv_bits: 0.0,
+                        rankin_delta_area: 0.0,
+                    },
+                ))
+            } else {
+                let (l1, mze, mr2e, code) =
+                    smooth_l1_with_code(cfg.n - k1, cfg.m - k1, cfg.m_z, cfg.q, cfg.beta, cfg.wz);
+                Some((k1, l1, mze, mr2e, code))
+            }
+        })
+        .collect()
+}
+
+struct CoprimeBetaSlice<'a> {
+    n: usize,
+    m: usize,
+    m_z: usize,
+    q: f64,
+    s_z: f64,
+    s_r: f64,
+    wz: f64,
+    rho_r: f64,
+    c_last: f64,
+    slack: f64,
+    d4f: D4fModel,
+    beta: usize,
+    beta_s: usize,
+    f_bkz: usize,
+    f_sieve: usize,
+    k1_nat: usize,
+    t_bkz: f64,
+    t_sieve: f64,
+    t_base_min: f64,
+    gh_ratio: f64,
+    m0: f64,
+    final_box_curve: &'a [(f64, f64); 18],
+}
+
+/// Evaluate Depth-0 (`L = 1` single-vector) Coprime-Code candidates at `k1 = 0`.
+fn eval_coprime_depth0(
+    sl: &CoprimeBetaSlice<'_>,
+    k1_0_entry: (f64, usize, usize, CoprimeCodeParams),
+    cur_cut: &mut f64,
+    fs_best: &mut f64,
+    global_cut: &AtomicU64,
+    local_best: &mut Option<CoprimeCodeSplitSieveOperatingPoint>,
+) {
+    let (l1_sm, mze_sm, mr2e_sm, code_sm) =
+        smooth_l1_with_code(sl.n, sl.m, sl.m_z, sl.q, sl.beta, sl.wz);
+    for (l1_c, mze_c, mr2e_c, code_c) in [k1_0_entry, (l1_sm, mze_sm, mr2e_sm, code_sm)] {
+        let m2_c = mze_c + mr2e_c;
+        let r0_c = sl.slack * l1_c * sl.gh_ratio;
+        let lp_z2 = p_z2_log2(
+            r0_c / (m2_c as f64).sqrt(),
+            sl.s_z,
+            mze_c,
+            sl.s_r,
+            mr2e_c,
+            sl.wz,
+        );
+        if lp_z2 <= -1e8 {
+            continue;
+        }
+        let t_single = if sl.d4f == D4fModel::None {
+            sl.t_bkz + (-lp_z2 - sl.m0).max(0.0)
+        } else {
+            sl.t_sieve.max(sl.t_bkz) + (-lp_z2 - sl.m0).max(0.0)
+        };
+        if t_single < *fs_best {
+            *fs_best = t_single;
+        }
+        if t_single < *cur_cut {
+            *cur_cut = t_single;
+            if t_single >= 0.0 {
+                global_cut.fetch_min(t_single.to_bits(), Ordering::Relaxed);
+            }
+            *local_best = Some(CoprimeCodeSplitSieveOperatingPoint {
+                t_tot: t_single,
+                t_bkz: sl.t_bkz,
+                t_sieve: if sl.d4f == D4fModel::None {
+                    0.0
+                } else {
+                    sl.t_sieve
+                },
+                t_tree: 0.0,
+                ram: sl.m0,
+                beta: sl.beta,
+                beta_sieve: sl.beta_s,
+                f_bkz: sl.f_bkz,
+                f_sieve: sl.f_sieve,
+                k1: 0,
+                k1_nat: sl.k1_nat,
+                depth: 0,
+                l1_over_q: l1_c / sl.q,
+                code: code_c,
+                gh_ratio: sl.gh_ratio,
+            });
+        }
+    }
+}
+
+/// Evaluate Depth-1 (`L = 2` direct 2-sums with Quenched Torus-Ball Carving + Zone-2 angle).
+fn eval_coprime_depth1(
+    sl: &CoprimeBetaSlice<'_>,
+    k1_entry: (usize, f64, usize, usize, CoprimeCodeParams),
+    pcap_z2: &[f64; 12],
+    cur_cut: &mut f64,
+    fs_best: &mut f64,
+    global_cut: &AtomicU64,
+    local_best: &mut Option<CoprimeCodeSplitSieveOperatingPoint>,
+) {
+    let (k1, l1, mze, mr2e, code) = k1_entry;
+    let m2 = mze + mr2e;
+    let r0 = sl.slack * l1 * sl.gh_ratio;
+    for (tidx, &tau) in TAU_Z2_VALS.iter().enumerate() {
+        let r1 = r0 * (2.0 * (1.0 - tau)).sqrt();
+        let lp_z2 = p_z2_log2(r1 / (m2 as f64).sqrt(), sl.s_z, mze, sl.s_r, mr2e, sl.wz);
+        if lp_z2 <= -1e8 {
+            continue;
+        }
+        let n_req_z2 = -lp_z2;
+        let log_avail = 2.0 * sl.m0 - (k1 as f64) * sl.c_last + pcap_z2[tidx];
+        if log_avail < n_req_z2 - 1e-9 {
+            continue;
+        }
+        let mut facs = [(0usize, 0.0_f64); 1];
+        let nf = if tau > 0.0 {
+            facs[0] = (sl.beta_s, tau);
+            1
+        } else {
+            0
+        };
+        let t1 = kkt_product_bdgl_time_log2(
+            sl.m0,
+            n_req_z2,
+            log_avail,
+            &facs[..nf],
+            Some((k1, sl.final_box_curve)),
+            Some((k1, sl.rho_r)),
+            sl.t_base_min - 8.0,
+        );
+        if t1 >= 1e8 || t1 >= *cur_cut + 0.5 {
+            continue;
+        }
+        let t_tot = if sl.d4f == D4fModel::None {
+            let mx = sl.t_bkz.max(t1);
+            mx + (2.0_f64.powf(sl.t_bkz - mx) + 2.0_f64.powf(t1 - mx)).log2()
+        } else {
+            let mx = sl.t_bkz.max(sl.t_sieve).max(t1);
+            mx + (2.0_f64.powf(sl.t_bkz - mx)
+                + 2.0_f64.powf(sl.t_sieve - mx)
+                + 2.0_f64.powf(t1 - mx))
+            .log2()
+        };
+        if t_tot < *fs_best {
+            *fs_best = t_tot;
+        }
+        if t_tot < *cur_cut {
+            *cur_cut = t_tot;
+            if t_tot >= 0.0 {
+                global_cut.fetch_min(t_tot.to_bits(), Ordering::Relaxed);
+            }
+            *local_best = Some(CoprimeCodeSplitSieveOperatingPoint {
+                t_tot,
+                t_bkz: sl.t_bkz,
+                t_sieve: if sl.d4f == D4fModel::None {
+                    0.0
+                } else {
+                    sl.t_sieve
+                },
+                t_tree: t1,
+                ram: sl.m0.max(n_req_z2),
+                beta: sl.beta,
+                beta_sieve: sl.beta_s,
+                f_bkz: sl.f_bkz,
+                f_sieve: sl.f_sieve,
+                k1,
+                k1_nat: sl.k1_nat,
+                depth: 1,
+                l1_over_q: l1 / sl.q,
+                code,
+                gh_ratio: sl.gh_ratio,
+            });
+        }
+    }
+}
+
 impl CoprimeCodeSplitSieveEstimator {
     pub const DEFAULT_EXPANDED_BUDGET: RamBudget =
         SphericalSplitSieveEstimator::DEFAULT_EXPANDED_BUDGET;
@@ -559,75 +813,18 @@ impl CoprimeCodeSplitSieveEstimator {
                         k1_no_plat += 1;
                     }
                     let k1_hi = (k1_no_plat + 40).min(k1_limit);
-
-                    // Build compact candidate k1 grid once per beta and precompute smooth_l1_with_code
-                    // outside the f_sieve loop (depends only on beta and k1).
-                    let mut k1_grid = Vec::with_capacity(64);
-                    k1_grid.push(0usize);
-                    if let Some(kc) = k1_center {
-                        // Seed incumbent `kc` and `k1_no_plat` first so early-exit triggers immediately
-                        // at suboptimal betas, then sweep the full `0..=k1_hi` range so a small coarse
-                        // `L=2` `cr.k1` can never blind-spot larger `L=4/8` `k1` values at lower beta.
-                        if kc <= k1_hi && !k1_grid.contains(&kc) {
-                            k1_grid.push(kc);
-                        }
-                        if k1_no_plat <= k1_hi && !k1_grid.contains(&k1_no_plat) {
-                            k1_grid.push(k1_no_plat);
-                        }
-                        let mut k = step_k;
-                        while k <= k1_hi {
-                            if !k1_grid.contains(&k) {
-                                k1_grid.push(k);
-                            }
-                            k += step_k;
-                        }
-                        // Also sample near k1_no_plat at step 4 to preserve exact zero-code monotonicity.
-                        let mut k = k1_no_plat;
-                        while k <= k1_hi {
-                            if !k1_grid.contains(&k) {
-                                k1_grid.push(k);
-                            }
-                            k += 4;
-                        }
-                    } else {
-                        let mut k = step_k;
-                        while k <= k1_hi {
-                            k1_grid.push(k);
-                            k += step_k;
-                        }
-                        if !k1_grid.contains(&k1_no_plat) && k1_no_plat <= k1_hi {
-                            k1_grid.push(k1_no_plat);
-                        }
-                    }
-
-                    let k1_precomp: Vec<(usize, f64, usize, usize, CoprimeCodeParams)> = k1_grid
-                        .into_iter()
-                        .filter_map(|k1| {
-                            if k1 >= k1_no_plat {
-                                let (kr, ls) = l1_after_peel(n, m, q, k1, beta, wz, m_z);
-                                if kr > 0 {
-                                    return None;
-                                }
-                                Some((
-                                    k1,
-                                    ls,
-                                    m_z,
-                                    n - k1,
-                                    CoprimeCodeParams {
-                                        p_code: 1,
-                                        r_rows: 0,
-                                        overhead_bits: 0.0,
-                                        gv_bits: 0.0,
-                                        rankin_delta_area: 0.0,
-                                    },
-                                ))
-                            } else {
-                                let (l1, mze, mr2e, code) =
-                                    smooth_l1_with_code(n - k1, m - k1, m_z, q, beta, wz);
-                                Some((k1, l1, mze, mr2e, code))
-                            }
-                        })
-                        .collect();
+                    let k1_precomp = build_coprime_k1_precomp(&K1GridCfg {
+                        n,
+                        m,
+                        m_z,
+                        q,
+                        wz,
+                        beta,
+                        k1_no_plat,
+                        k1_hi,
+                        step_k,
+                        k1_center,
+                    });
 
                     for &f_sieve in &fs_cands {
                         if beta <= f_sieve + 20 {
@@ -643,81 +840,52 @@ impl CoprimeCodeSplitSieveEstimator {
                             mx + (2.0_f64.powf(t_bkz - mx) + 2.0_f64.powf(t_sieve - mx)).log2()
                         };
                         cur_cut = cur_cut.min(f64::from_bits(global_cut.load(Ordering::Relaxed)));
-                        // Note: Depth 0 (L = 1 single-vector) uses `t_sieve.max(t_bkz)` (no separate
-                        // Stage-2 sieve), so prune by `t_bkz.max(t_sieve)` first, check `k1 == 0`,
-                        // then prune tree depths >= 1 by `t_base_min`.
                         if t_bkz.max(t_sieve) > cur_cut + 1e-9 {
                             continue;
                         }
                         let mut fs_best = f64::INFINITY;
-
                         let gh_ratio = if f_sieve > 0 {
                             ((beta_s as f64) / (beta as f64)).sqrt()
                                 * delta_0(beta).powi(f_sieve as i32)
                         } else {
                             1.0
                         };
-
                         let m0 = C_MEM_SIEVE * (beta_s as f64);
-                        if let Some(&(_, l1_0, mze_0, mr2e_0, code_0)) = k1_precomp.first() {
-                            let (l1_sm, mze_sm, mr2e_sm, code_sm) =
-                                smooth_l1_with_code(n, m, m_z, q, beta, wz);
-                            let cands_d0 = [
-                                (l1_0, mze_0, mr2e_0, code_0),
-                                (l1_sm, mze_sm, mr2e_sm, code_sm),
-                            ];
-                            for (l1_c, mze_c, mr2e_c, code_c) in cands_d0 {
-                                let m2_c = mze_c + mr2e_c;
-                                let r0_c = slack * l1_c * gh_ratio;
-                                let lp_z2 = p_z2_log2(
-                                    r0_c / (m2_c as f64).sqrt(),
-                                    s_z,
-                                    mze_c,
-                                    s_r,
-                                    mr2e_c,
-                                    wz,
-                                );
-                                if lp_z2 > -1e8 {
-                                    let t_single = if self.d4f == D4fModel::None {
-                                        t_bkz + (-lp_z2 - m0).max(0.0)
-                                    } else {
-                                        t_sieve.max(t_bkz) + (-lp_z2 - m0).max(0.0)
-                                    };
-                                    if t_single < fs_best {
-                                        fs_best = t_single;
-                                    }
-                                    if t_single < cur_cut {
-                                        cur_cut = t_single;
-                                        if t_single >= 0.0 {
-                                            global_cut
-                                                .fetch_min(t_single.to_bits(), Ordering::Relaxed);
-                                        }
-                                        local_best = Some(CoprimeCodeSplitSieveOperatingPoint {
-                                            t_tot: t_single,
-                                            t_bkz,
-                                            t_sieve: if self.d4f == D4fModel::None {
-                                                0.0
-                                            } else {
-                                                t_sieve
-                                            },
-                                            t_tree: 0.0,
-                                            ram: m0,
-                                            beta,
-                                            beta_sieve: beta_s,
-                                            f_bkz,
-                                            f_sieve,
-                                            k1: 0,
-                                            k1_nat,
-                                            depth: 0,
-                                            l1_over_q: l1_c / q,
-                                            code: code_c,
-                                            gh_ratio,
-                                        });
-                                    }
-                                }
-                            }
-                        }
+                        let sl = CoprimeBetaSlice {
+                            n,
+                            m,
+                            m_z,
+                            q,
+                            s_z,
+                            s_r,
+                            wz,
+                            rho_r,
+                            c_last,
+                            slack,
+                            d4f: self.d4f,
+                            beta,
+                            beta_s,
+                            f_bkz,
+                            f_sieve,
+                            k1_nat,
+                            t_bkz,
+                            t_sieve,
+                            t_base_min,
+                            gh_ratio,
+                            m0,
+                            final_box_curve: &final_box_curve,
+                        };
 
+                        if let Some(&(_, l1_0, mze_0, mr2e_0, code_0)) = k1_precomp.first() {
+                            eval_coprime_depth0(
+                                &sl,
+                                (l1_0, mze_0, mr2e_0, code_0),
+                                &mut cur_cut,
+                                &mut fs_best,
+                                &global_cut,
+                                &mut local_best,
+                            );
+                        }
                         if t_base_min > cur_cut + 1e-9 {
                             continue;
                         }
@@ -739,84 +907,17 @@ impl CoprimeCodeSplitSieveEstimator {
                             if t_base_min > cur_cut + 1e-9 || fs_best <= t_base_min + 0.02 {
                                 break 'k1_loop;
                             }
-                            let m2 = mze + mr2e;
-                            let r0 = slack * l1 * gh_ratio;
 
-                            // --- Depth 1 (L = 2 direct 2-sums with Quenched Torus-Ball Carving + Z2 angle) ---
-                            for (tidx, &tau) in TAU_Z2_VALS.iter().enumerate() {
-                                let r1 = r0 * (2.0 * (1.0 - tau)).sqrt();
-                                let lp_z2 =
-                                    p_z2_log2(r1 / (m2 as f64).sqrt(), s_z, mze, s_r, mr2e, wz);
-                                if lp_z2 <= -1e8 {
-                                    continue;
-                                }
-                                let n_req_z2 = -lp_z2;
-                                let log_avail = 2.0 * m0 - (k1 as f64) * c_last + pcap_z2[tidx];
-                                if log_avail < n_req_z2 - 1e-9 {
-                                    continue;
-                                }
-                                let mut facs = [(0usize, 0.0_f64); 1];
-                                let nf = if tau > 0.0 {
-                                    facs[0] = (beta_s, tau);
-                                    1
-                                } else {
-                                    0
-                                };
-                                let t1 = kkt_product_bdgl_time_log2(
-                                    m0,
-                                    n_req_z2,
-                                    log_avail,
-                                    &facs[..nf],
-                                    Some((k1, &final_box_curve)),
-                                    Some((k1, rho_r)),
-                                    t_base_min - 8.0,
-                                );
-                                if t1 >= 1e8 || t1 >= cur_cut + 0.5 {
-                                    continue;
-                                }
-                                let t_tot = if self.d4f == D4fModel::None {
-                                    let mx = t_bkz.max(t1);
-                                    mx + (2.0_f64.powf(t_bkz - mx) + 2.0_f64.powf(t1 - mx)).log2()
-                                } else {
-                                    let mx = t_bkz.max(t_sieve).max(t1);
-                                    mx + (2.0_f64.powf(t_bkz - mx)
-                                        + 2.0_f64.powf(t_sieve - mx)
-                                        + 2.0_f64.powf(t1 - mx))
-                                    .log2()
-                                };
-                                if t_tot < fs_best {
-                                    fs_best = t_tot;
-                                }
-                                if t_tot < cur_cut {
-                                    cur_cut = t_tot;
-                                    if t_tot >= 0.0 {
-                                        global_cut.fetch_min(t_tot.to_bits(), Ordering::Relaxed);
-                                    }
-                                    local_best = Some(CoprimeCodeSplitSieveOperatingPoint {
-                                        t_tot,
-                                        t_bkz,
-                                        t_sieve: if self.d4f == D4fModel::None {
-                                            0.0
-                                        } else {
-                                            t_sieve
-                                        },
-                                        t_tree: t1,
-                                        ram: m0.max(n_req_z2),
-                                        beta,
-                                        beta_sieve: beta_s,
-                                        f_bkz,
-                                        f_sieve,
-                                        k1,
-                                        k1_nat,
-                                        depth: 1,
-                                        l1_over_q: l1 / q,
-                                        code,
-                                        gh_ratio,
-                                    });
-                                }
-                            }
+                            eval_coprime_depth1(
+                                &sl,
+                                (k1, l1, mze, mr2e, code),
+                                &pcap_z2,
+                                &mut cur_cut,
+                                &mut fs_best,
+                                &global_cut,
+                                &mut local_best,
+                            );
 
-                            // --- Depth 2..=7 (Shared Staggered Spherical Zone-1 + Quenched Torus-Ball Carving) ---
                             let search_ctx = StaggeredSearchCtx {
                                 k1,
                                 l1,
@@ -827,7 +928,7 @@ impl CoprimeCodeSplitSieveEstimator {
                                 wz,
                                 rho_r,
                                 c_last,
-                                r0,
+                                r0: slack * l1 * gh_ratio,
                                 gh_ratio,
                                 beta_s,
                                 m0,
