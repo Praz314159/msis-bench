@@ -138,3 +138,27 @@ Auto-generated directly from runnable `CostEstimator` implementations in [`crate
 | `thresh-mldsa-87-q6` | `threshold-mldsa` | 259.4 | 220.5 | 222.9 | 216.4 | 216.3 | 216.3 | 210.7 | 210.7 | 209.1 | 208.9 | -11.6 |
 | `thresh-mldsa-87-q4` | `threshold-mldsa` | 247.7 | 208.0 | 211.2 | 223.3 | 214.6 | 214.6 | 189.7 | 189.7 | 186.0 | 186.0 | -22.0 |
 
+## Concrete Gates (MATZOV22 RAM Model, Physical Slack √(4/3))
+
+> **Units:** `log2` classical RAM-model logic gates (MATZOV 2022 §5.3 / `RC.MATZOV`: progressive BKZ tours with Ducas18 D4f across all 10 models, single-shot oversized Stage-2 head sieve, and full `+22.4 b` gate-priced Stage-3 merge trees). Compare against NIST classical gate ceilings: **143** (Cat 1 / AES-128), **146** (Cat 2 / SHA-256), **207** (Cat 3 / AES-192), **272** (Cat 5 / AES-256). Note: RAM-model gates exclude physical memory-access penalties (e.g., NIST `2^{20}`–`2^{30}` gate surcharge for `2^{160+}` RAM).
+
+| Target | Suite | LE (ZGSA) | Rand. Basis | Coprime-Code L=1 | Split Strict (Pass) | Split Strict (BDGL) | Split Exp. | Spherical Strict | Spherical Exp. | Code Split Strict | Code Split Exp. | Best Δ vs Rand |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `dilithium-r2-ii-suf` | `dilithium-r2` | 141.1 | 132.6 | 132.9 | 132.9 | 132.8 | 132.1 | 132.5 | 131.9 | 132.0 | 131.6 | -1.0 |
+| `dilithium-r2-iii-euf` | `dilithium-r2` | 179.0 | 167.0 | 167.6 | 166.1 | 166.1 | 165.0 | 165.8 | 164.2 | 165.2 | 164.2 | -2.8 |
+| `dilithium-r2-iii-suf` | `dilithium-r2` | 180.1 | 167.2 | 167.8 | 166.3 | 166.2 | 165.1 | 165.7 | 164.2 | 165.1 | 164.2 | -3.0 |
+| `dilithium-r2-iv-euf` | `dilithium-r2` | 220.4 | 203.6 | 204.5 | 201.9 | 201.9 | 200.4 | 200.9 | 198.9 | 200.5 | 198.9 | -4.7 |
+| `dilithium-r2-iv-suf` | `dilithium-r2` | 221.1 | 203.2 | 204.0 | 201.6 | 201.6 | 199.7 | 200.5 | 198.3 | 199.8 | 197.9 | -5.2 |
+| `mldsa-44-euf` | `fips204` | 150.9 | 151.7 | 151.7 | 155.7 | 155.1 | 155.3 | 152.0 | 152.0 | 150.9 | 150.9 | -0.7 |
+| `mldsa-44-suf` | `fips204` | 150.1 | 150.1 | 150.1 | 154.6 | 153.9 | 154.2 | 150.7 | 150.7 | 150.1 | 150.1 | +0.0 |
+| `mldsa-65-euf` | `fips204` | 222.7 | 213.0 | 213.5 | 213.7 | 213.0 | 212.3 | 212.3 | 211.6 | 212.0 | 211.6 | -1.4 |
+| `mldsa-65-euf-ai` | `fips204` | 223.7 | 214.0 | 214.6 | 215.1 | 214.5 | 213.6 | 213.5 | 212.8 | 213.1 | 212.8 | -1.2 |
+| `mldsa-65-suf` | `fips204` | 221.1 | 203.2 | 204.0 | 201.3 | 201.3 | 199.6 | 200.4 | 198.2 | 199.6 | 197.9 | -5.3 |
+| `mldsa-87-euf` | `fips204` | 311.1 | 290.8 | 291.4 | 288.8 | 288.8 | 286.7 | 287.3 | 285.0 | 287.3 | 284.9 | -5.9 |
+| `mldsa-87-euf-ai` | `fips204` | 311.4 | 291.1 | 292.0 | 289.5 | 289.5 | 287.1 | 288.0 | 285.5 | 287.6 | 285.4 | -5.7 |
+| `mldsa-87-suf` | `fips204` | 308.2 | 279.1 | 280.4 | 274.5 | 274.2 | 270.6 | 271.9 | 267.7 | 271.5 | 267.7 | -11.4 |
+| `thresh-mldsa-65-q6` | `threshold-mldsa` | 218.0 | 195.6 | 196.5 | 191.0 | 190.9 | 188.5 | 189.2 | 186.6 | 188.5 | 186.0 | -9.6 |
+| `thresh-mldsa-65-q4` | `threshold-mldsa` | 209.8 | 185.6 | 187.1 | 179.8 | 179.8 | 179.8 | 171.8 | 169.3 | 170.3 | 168.5 | -17.0 |
+| `thresh-mldsa-87-q6` | `threshold-mldsa` | 303.5 | 268.6 | 270.3 | 259.8 | 259.8 | 255.8 | 256.1 | 251.5 | 255.5 | 251.3 | -17.2 |
+| `thresh-mldsa-87-q4` | `threshold-mldsa` | 291.2 | 255.1 | 257.7 | 246.3 | 246.3 | 246.3 | 230.5 | 226.7 | 229.3 | 225.9 | -29.2 |
+

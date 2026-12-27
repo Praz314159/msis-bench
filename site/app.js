@@ -10,6 +10,9 @@
     SPECTRUM_MIN,
     SPECTRUM_MAX,
     NIST_REFS,
+    GATE_SPECTRUM_MIN,
+    GATE_SPECTRUM_MAX,
+    NIST_GATE_REFS,
     SCHEME_META,
     TARGET_META,
     SOLVER_META,
@@ -155,21 +158,80 @@
     return Number(v).toLocaleString("en-US");
   }
 
-  function fmtDelta(v) {
-    if (v === null || v === undefined || Number.isNaN(v)) return "—";
-    if (Math.abs(v) < 0.05) return "baseline";
-    if (v < 0) return `−${Math.abs(v).toFixed(1)} b`;
-    return `+${v.toFixed(1)} b`;
+  function isConcreteGatesRegime(regime) {
+    return Boolean(regime && regime.metric === "matzov22-gates");
   }
 
-  function pctOnSpectrum(bits) {
-    const clamped = Math.max(SPECTRUM_MIN, Math.min(SPECTRUM_MAX, bits));
-    return ((clamped - SPECTRUM_MIN) / (SPECTRUM_MAX - SPECTRUM_MIN)) * 100;
+  function spectrumConfig(regime) {
+    if (isConcreteGatesRegime(regime)) {
+      return {
+        min: GATE_SPECTRUM_MIN,
+        max: GATE_SPECTRUM_MAX,
+        refs: NIST_GATE_REFS,
+        unit: "g",
+        unitCol: "Gates (log₂)",
+        unitLong: "log₂ RAM gates",
+        scaleTitle: "Concrete Gates Scale (log₂ RAM gates)",
+        scaleRangeTitle: `Head-to-Head Concrete Gates Scale (${GATE_SPECTRUM_MIN}–${GATE_SPECTRUM_MAX} log₂ gates)`,
+        legendRef: "NIST 146, 207, 272 g",
+        dossierLegend: "plotted against NIST 146 (L2), 207 (L3), 272 (L5) gate ceilings",
+      };
+    }
+    return {
+      min: SPECTRUM_MIN,
+      max: SPECTRUM_MAX,
+      refs: NIST_REFS,
+      unit: "b",
+      unitCol: "Core-SVP",
+      unitLong: "Core-SVP bits",
+      scaleTitle: "Core-SVP Scale (bits)",
+      scaleRangeTitle: `Head-to-Head Core-SVP Scale (${SPECTRUM_MIN}–${SPECTRUM_MAX} bits)`,
+      legendRef: "NIST 128, 192, 256 b",
+      dossierLegend: "plotted against NIST 128, 192, 256 b marks",
+    };
+  }
+
+  function tierFor(tMeta, regime) {
+    return isConcreteGatesRegime(regime) && tMeta.tierGates ? tMeta.tierGates : tMeta.tier;
+  }
+
+  function tierShortFor(tMeta, regime) {
+    return isConcreteGatesRegime(regime) && tMeta.tierShortGates
+      ? tMeta.tierShortGates
+      : tMeta.tierShort;
+  }
+
+  function fmtCost(v, regime, digits = 1) {
+    if (v === null || v === undefined || Number.isNaN(v)) return "—";
+    return `${fmtNum(v, digits)} ${spectrumConfig(regime).unit}`;
+  }
+
+  function fmtDelta(v, regime) {
+    if (v === null || v === undefined || Number.isNaN(v)) return "—";
+    if (Math.abs(v) < 0.05) return "baseline";
+    const u = spectrumConfig(regime).unit;
+    if (v < 0) return `−${Math.abs(v).toFixed(1)} ${u}`;
+    return `+${v.toFixed(1)} ${u}`;
+  }
+
+  function pctOnSpectrum(bits, regime) {
+    const cfg = spectrumConfig(regime);
+    const clamped = Math.max(cfg.min, Math.min(cfg.max, bits));
+    return ((clamped - cfg.min) / (cfg.max - cfg.min)) * 100;
   }
 
   function activeRegime() {
     if (!state.standings) return null;
     return state.standings.regimes.find((r) => r.id === state.regimeId) || state.standings.regimes[0];
+  }
+
+  function lookupRegimeAnalysis(regimeId, targetId) {
+    if (!state.standings) return null;
+    const reg = state.standings.regimes.find((r) => r.id === regimeId);
+    if (!reg) return null;
+    const row = reg.rows.find((r) => r.target_id === targetId);
+    if (!row) return null;
+    return { regime: reg, row, analysis: analyzeRow(row) };
   }
 
   function getSchemeMeta(suiteId) {
@@ -292,8 +354,13 @@
           ? "cons"
           : "none";
     const slackArg = regime.slack === "physical" ? "physical" : "1.0";
-    const metricArg = regime.metric === "quantum-core-svp" ? " --metric quantum" : "";
-    return `cargo run --release -p msis-cli -- estimate --spec schemes/ --filter ${targetId} --d4f ${d4fArg} --slack ${slackArg}${metricArg}`;
+    const metricArg =
+      regime.metric === "quantum-core-svp"
+        ? " --metric quantum"
+        : regime.metric === "matzov22-gates"
+          ? " --metric matzov22"
+          : "";
+    return `cargo run --release -p msis-cli -- compare --spec schemes/ --filter ${targetId} --d4f ${d4fArg} --slack ${slackArg}${metricArg}`;
   }
 
   /* ---- ROUTING ---- */
@@ -362,12 +429,13 @@
   }
 
   /* ---- BRAUN PRECISION VERNIER DIAL ---- */
-  function buildCompetitionDial(analysis, tall = false) {
+  function buildCompetitionDial(analysis, tall = false, regime = activeRegime()) {
     const { ranked, leader, specEst, deltaVsSpec } = analysis;
     const isShift = deltaVsSpec !== null && deltaVsSpec < -0.049;
+    const cfg = spectrumConfig(regime);
 
     const tooltip = ranked
-      .map((e, i) => `#${i + 1} ${e.model}: ${e.core_svp_bits.toFixed(1)} b`)
+      .map((e, i) => `#${i + 1} ${e.model}: ${e.core_svp_bits.toFixed(1)} ${cfg.unit}`)
       .join(" | ");
 
     const track = el("div", {
@@ -379,18 +447,18 @@
 
     track.appendChild(el("span", { class: "dial-wire" }));
 
-    for (const ref of NIST_REFS) {
+    for (const ref of cfg.refs) {
       track.appendChild(
         el("span", {
           class: "dial-ref",
-          style: `left:${pctOnSpectrum(ref.bits).toFixed(2)}%`,
+          style: `left:${pctOnSpectrum(ref.bits, regime).toFixed(2)}%`,
         })
       );
     }
 
     if (ranked.length >= 2) {
-      const minPct = pctOnSpectrum(ranked[0].core_svp_bits);
-      const maxPct = pctOnSpectrum(ranked[ranked.length - 1].core_svp_bits);
+      const minPct = pctOnSpectrum(ranked[0].core_svp_bits, regime);
+      const maxPct = pctOnSpectrum(ranked[ranked.length - 1].core_svp_bits, regime);
       track.appendChild(
         el("span", {
           class: "dial-span",
@@ -400,8 +468,8 @@
     }
 
     if (leader && specEst && isShift) {
-      const pLead = pctOnSpectrum(leader.core_svp_bits);
-      const pSpec = pctOnSpectrum(specEst.core_svp_bits);
+      const pLead = pctOnSpectrum(leader.core_svp_bits, regime);
+      const pSpec = pctOnSpectrum(specEst.core_svp_bits, regime);
       const left = Math.min(pLead, pSpec);
       const width = Math.abs(pSpec - pLead);
       track.appendChild(
@@ -418,8 +486,8 @@
       track.appendChild(
         el("span", {
           class: "dial-dot-other",
-          style: `left:${pctOnSpectrum(est.core_svp_bits).toFixed(2)}%`,
-          title: `${est.model}: ${est.core_svp_bits.toFixed(1)} b`,
+          style: `left:${pctOnSpectrum(est.core_svp_bits, regime).toFixed(2)}%`,
+          title: `${est.model}: ${est.core_svp_bits.toFixed(1)} ${cfg.unit}`,
         })
       );
     }
@@ -428,8 +496,8 @@
       track.appendChild(
         el("span", {
           class: "dial-tick-spec",
-          style: `left:${pctOnSpectrum(specEst.core_svp_bits).toFixed(2)}%`,
-          title: `Spec Baseline (${specEst.model}): ${specEst.core_svp_bits.toFixed(1)} b`,
+          style: `left:${pctOnSpectrum(specEst.core_svp_bits, regime).toFixed(2)}%`,
+          title: `Spec Baseline (${specEst.model}): ${specEst.core_svp_bits.toFixed(1)} ${cfg.unit}`,
         })
       );
     }
@@ -438,8 +506,8 @@
       track.appendChild(
         el("span", {
           class: isShift ? "dial-dot-leader is-shift" : "dial-dot-leader",
-          style: `left:${pctOnSpectrum(leader.core_svp_bits).toFixed(2)}%`,
-          title: `Leading Solver (${leader.model}): ${leader.core_svp_bits.toFixed(1)} b`,
+          style: `left:${pctOnSpectrum(leader.core_svp_bits, regime).toFixed(2)}%`,
+          title: `Leading Solver (${leader.model}): ${leader.core_svp_bits.toFixed(1)} ${cfg.unit}`,
         })
       );
     }
@@ -474,10 +542,32 @@
     if (!state.standings) return;
     const regime = activeRegime();
     const rInfo = REGIME_INFO[regime.id] || { tag: regime.label, caption: regime.label };
+    const cfg = spectrumConfig(regime);
 
     renderRegimeStrip($("#regime-strip"), renderStandings);
     $("#summary-regime-tag").textContent = rInfo.tag;
     renderRegimeCaption($("#standings-regime-caption"), regime);
+
+    const scaleTitle = $("#standings-scale-title");
+    if (scaleTitle) scaleTitle.textContent = cfg.scaleTitle;
+    const legendNist = $("#standings-legend-nist");
+    if (legendNist) legendNist.textContent = cfg.legendRef;
+    const axisScale = $("#standings-axis-scale");
+    if (axisScale) {
+      axisScale.innerHTML = "";
+      for (const ref of cfg.refs) {
+        axisScale.appendChild(
+          el(
+            "span",
+            {
+              class: "axis-mark",
+              style: `left:${pctOnSpectrum(ref.bits, regime).toFixed(2)}%`,
+            },
+            [ref.label + " ", el("small", { text: ref.tier })]
+          )
+        );
+      }
+    }
 
     const fipsRows = regime.rows.filter(
       (r) => r.suite === "fips204" && !HIDDEN_SECONDARY_TARGETS.has(r.target_id)
@@ -493,7 +583,7 @@
     const sopShift = $("#sop-best-shift");
     sopShift.innerHTML = "";
     if (bestShift && bestShift.delta < -0.049) {
-      sopShift.appendChild(el("span", { class: "val-shift", text: fmtDelta(bestShift.delta) }));
+      sopShift.appendChild(el("span", { class: "val-shift", text: fmtDelta(bestShift.delta, regime) }));
       sopShift.appendChild(document.createTextNode(" on "));
       sopShift.appendChild(
         el("a", { href: `#target/${encodeURIComponent(bestShift.target)}`, text: bestShift.target })
@@ -586,7 +676,7 @@
       );
 
       for (const row of groupRows) {
-        tbody.appendChild(buildStandingsRow(row));
+        tbody.appendChild(buildStandingsRow(row, regime));
       }
     }
   }
@@ -629,7 +719,7 @@
     }
   }
 
-  function buildStandingsRow(row) {
+  function buildStandingsRow(row, regime = activeRegime()) {
     const info = state.standings.targets.find((t) => t.spec.id === row.target_id);
     const tMeta = getTargetMeta(row.target_id, info ? info.spec : null);
     const analysis = analyzeRow(row);
@@ -664,7 +754,7 @@
 
     tr.appendChild(
       el("td", {}, [
-        el("span", { class: "tier-tag", text: tMeta.tier }),
+        el("span", { class: "tier-tag", text: tierFor(tMeta, regime) }),
       ])
     );
 
@@ -672,7 +762,7 @@
       el("td", { class: "num" }, [
         el("span", {
           class: "best-bits",
-          text: leader ? `${fmtNum(leader.core_svp_bits, 1)} b` : "—",
+          text: leader ? fmtCost(leader.core_svp_bits, regime, 1) : "—",
         }),
       ])
     );
@@ -689,7 +779,7 @@
       ])
     );
 
-    const deltaText = fmtDelta(deltaVsSpec);
+    const deltaText = fmtDelta(deltaVsSpec, regime);
     tr.appendChild(
       el("td", { class: "num" }, [
         el("div", { class: "delta-cell" }, [
@@ -705,7 +795,7 @@
     );
 
     tr.appendChild(
-      el("td", { class: "dial-cell" }, [buildCompetitionDial(analysis, false)])
+      el("td", { class: "dial-cell" }, [buildCompetitionDial(analysis, false, regime)])
     );
 
     return tr;
@@ -783,7 +873,7 @@
                 el("dt", { text: "Strongest shift" }),
                 el("dd", {
                   class: strongest && strongest.delta < -0.049 ? "val-shift" : "val-muted",
-                  text: strongest ? `${fmtDelta(strongest.delta)} (${strongest.target})` : "—",
+                  text: strongest ? `${fmtDelta(strongest.delta, regime)} (${strongest.target})` : "—",
                 }),
               ]),
               el("div", { class: "facts-row" }, [
@@ -869,7 +959,7 @@
             }),
             el("td", {
               class: isShift ? "num val-shift" : "num val-muted",
-              text: fmtDelta(s.bestShift),
+              text: fmtDelta(s.bestShift, regime),
             }),
             el("td", {}, mathNodes(s.meta.memory)),
             el("td", {}, [el("code", { class: "code-inline", text: s.meta.sourcePath.split("/").pop() })]),
@@ -959,6 +1049,7 @@
     renderRegimeCaption(cap, regime);
     root.appendChild(cap);
 
+    const cfg = spectrumConfig(regime);
     const table = el("table", { class: "data-table" }, [
       el("thead", {}, [
         el("tr", {}, [
@@ -969,14 +1060,14 @@
           el("th", { class: "num", text: "vs. Spec" }),
           el("th", { class: "col-dial" }, [
             el("div", { class: "dial-head" }, [
-              el("span", { text: "Core-SVP Scale (bits)" }),
+              el("span", { text: cfg.scaleTitle }),
               el(
                 "div",
                 { class: "axis-scale", "aria-hidden": "true" },
-                NIST_REFS.map((r) =>
+                cfg.refs.map((r) =>
                   el("span", {
                     class: "axis-mark",
-                    style: `left:${pctOnSpectrum(r.bits).toFixed(2)}%`,
+                    style: `left:${pctOnSpectrum(r.bits, regime).toFixed(2)}%`,
                   }, [r.label + " ", el("small", { text: r.tier })])
                 )
               ),
@@ -984,7 +1075,7 @@
           ]),
         ]),
       ]),
-      el("tbody", {}, rows.map((r) => buildStandingsRow(r))),
+      el("tbody", {}, rows.map((r) => buildStandingsRow(r, regime))),
     ]);
 
     root.appendChild(el("div", { class: "surface-panel" }, [el("div", { class: "table-scroll" }, [table])]));
@@ -1041,15 +1132,17 @@
     renderRegimeCaption(targetCap, regime);
     root.appendChild(targetCap);
 
+    const cfg = spectrumConfig(regime);
+    const isGates = isConcreteGatesRegime(regime);
     const regTag = (REGIME_INFO[regime.id] || { tag: regime.label }).tag;
     let leadSentence;
     if (leader && specEst) {
       if (isShift) {
-        leadSentence = `Under ${regTag}, ${leader.model} gives the lowest cost at ${fmtNum(leader.core_svp_bits, 1)} Core-SVP bits (${fmtDelta(deltaVsSpec)} below the ${fmtNum(specEst.core_svp_bits, 1)}-bit spec baseline).`;
+        leadSentence = `Under ${regTag}, ${leader.model} gives the lowest cost at ${fmtNum(leader.core_svp_bits, 1)} ${cfg.unitLong} (${fmtDelta(deltaVsSpec, regime)} below the ${fmtNum(specEst.core_svp_bits, 1)} ${cfg.unit} spec baseline).`;
       } else if (leader.model === specEst.model) {
-        leadSentence = `Under ${regTag}, the published spec baseline (${specEst.model}) gives the lowest cost at ${fmtNum(specEst.core_svp_bits, 1)} Core-SVP bits; no competing solver improves on it.`;
+        leadSentence = `Under ${regTag}, the published spec baseline (${specEst.model}) gives the lowest cost at ${fmtNum(specEst.core_svp_bits, 1)} ${cfg.unitLong}; no competing solver improves on it.`;
       } else {
-        leadSentence = `Under ${regTag}, ${leader.model} and the spec baseline (${specEst.model}) tie within 0.05 bits at ${fmtNum(leader.core_svp_bits, 1)} Core-SVP bits.`;
+        leadSentence = `Under ${regTag}, ${leader.model} and the spec baseline (${specEst.model}) tie within 0.05 at ${fmtNum(leader.core_svp_bits, 1)} ${cfg.unitLong}.`;
       }
       if (REGIME_INFO[regime.id] && REGIME_INFO[regime.id].asymmetricD4f) {
         leadSentence += " Note: D4f is credited to the Split-Sieve and Coprime-Code estimators; le-zgsa and dilithium-rand remain at zero-D4f.";
@@ -1058,10 +1151,40 @@
       leadSentence = `Evaluated across ${ranked.length} competing Rust estimators.`;
     }
 
+    const peerId = isGates ? "classical-nod4f-physical" : "classical-matzov22-gates";
+    const peer = lookupRegimeAnalysis(peerId, targetId);
+    let crossModelRow = null;
+    if (peer && peer.analysis.leader && leader) {
+      const pLead = peer.analysis.leader;
+      const shiftBetween = isGates
+        ? leader.core_svp_bits - pLead.core_svp_bits
+        : pLead.core_svp_bits - leader.core_svp_bits;
+      const peerLabel = isGates ? "Core-SVP (Physical)" : "Concrete Gates (RAM)";
+      const peerText = isGates
+        ? `${fmtNum(pLead.core_svp_bits, 1)} b (+${shiftBetween.toFixed(1)} to gates)`
+        : `${fmtNum(pLead.core_svp_bits, 1)} g (+${shiftBetween.toFixed(1)} vs Core-SVP)`;
+      crossModelRow = el("div", { class: "facts-row" }, [
+        el("dt", { text: peerLabel }),
+        el("dd", {}, [
+          el("a", {
+            href: `#target/${encodeURIComponent(targetId)}`,
+            text: peerText,
+            onclick: (ev) => {
+              ev.preventDefault();
+              state.regimeId = peerId;
+              renderTargetDossier(targetId);
+            },
+          }),
+        ]),
+      ]);
+    }
+
     const rolePhrase = tMeta.role.charAt(0).toLowerCase() + tMeta.role.slice(1);
     const safetySentence = tMeta.isFips
-      ? `This target models ${rolePhrase} for ${sMeta.title} (${tMeta.tierShort}). Because Core-SVP omits concrete gate counts and large-RAM access overheads, NIST's concrete security category remains intact.`
-      : `This target models ${rolePhrase} in ${sMeta.title} (${tMeta.tierShort}), with q-barrier parameters ρ₂ = ${fmtNum(info.qbarrier.rho_2, 2)}, ρ₄ = ${fmtNum(info.qbarrier.rho_4, 2)}, β_q = ${info.qbarrier.beta_q}.`;
+      ? isGates
+        ? `This target models ${rolePhrase} for ${sMeta.title} (${tierShortFor(tMeta, regime)}). MATZOV22 counts bit-level logic gates in the RAM model (unit-cost access to ${leader ? `2^${fmtNum(leader.ram_bits, 0)}` : "exponential"} memory); charging physical memory-access latency restores NIST's concrete security category.`
+        : `This target models ${rolePhrase} for ${sMeta.title} (${tierShortFor(tMeta, regime)}). Because Core-SVP omits concrete gate counts and large-RAM access overheads, NIST's concrete security category remains intact.`
+      : `This target models ${rolePhrase} in ${sMeta.title} (${tierShortFor(tMeta, regime)}), with q-barrier parameters ρ₂ = ${fmtNum(info.qbarrier.rho_2, 2)}, ρ₄ = ${fmtNum(info.qbarrier.rho_4, 2)}, β_q = ${info.qbarrier.beta_q}.`;
 
     root.appendChild(
       el("div", { class: "dossier-brief-grid" }, [
@@ -1075,11 +1198,11 @@
           el("dl", { class: "facts-dl" }, [
             el("div", { class: "facts-row" }, [
               el("dt", { text: "Security tier" }),
-              el("dd", { text: tMeta.tierShort }),
+              el("dd", { text: tierShortFor(tMeta, regime) }),
             ]),
             el("div", { class: "facts-row" }, [
               el("dt", { text: "Best known attack" }),
-              el("dd", { text: leader ? `${fmtNum(leader.core_svp_bits, 1)} b` : "—" }),
+              el("dd", { text: leader ? fmtCost(leader.core_svp_bits, regime, 1) : "—" }),
             ]),
             el("div", { class: "facts-row" }, [
               el("dt", { text: "Leading solver" }),
@@ -1093,9 +1216,10 @@
               el("dt", { text: "vs. Spec baseline" }),
               el("dd", {
                 class: isShift ? "val-shift" : "val-muted",
-                text: fmtDelta(deltaVsSpec),
+                text: fmtDelta(deltaVsSpec, regime),
               }),
             ]),
+            crossModelRow,
           ]),
         ]),
       ])
@@ -1103,20 +1227,20 @@
 
     const specBox = el("div", { class: "dossier-dial-box" }, [
       el("div", { class: "dossier-dial-head" }, [
-        el("strong", { text: "Head-to-Head Core-SVP Scale (88–304 bits)" }),
-        el("span", { class: "meta-inline", text: `${ranked.length} competing solvers plotted against NIST 128, 192, 256 b marks` }),
+        el("strong", { text: cfg.scaleRangeTitle }),
+        el("span", { class: "meta-inline", text: `${ranked.length} competing solvers ${cfg.dossierLegend}` }),
       ]),
       el(
         "div",
         { class: "dossier-axis-wrap", "aria-hidden": "true" },
-        NIST_REFS.map((r) =>
+        cfg.refs.map((r) =>
           el("span", {
             class: "axis-mark",
-            style: `left:${pctOnSpectrum(r.bits).toFixed(2)}%`,
+            style: `left:${pctOnSpectrum(r.bits, regime).toFixed(2)}%`,
           }, [r.label + " ", el("small", { text: r.tier })])
         )
       ),
-      buildCompetitionDial(analysis, true),
+      buildCompetitionDial(analysis, true, regime),
     ]);
     root.appendChild(specBox);
 
@@ -1137,11 +1261,11 @@
             text: est.model,
           }),
         ]),
-        el("td", { class: "num", text: `${fmtNum(est.core_svp_bits, 2)} b` }),
+        el("td", { class: "num", text: fmtCost(est.core_svp_bits, regime, 2) }),
         el("td", { class: "num", text: `${fmtNum(est.ram_bits, 1)} b` }),
         el("td", {
           class: isBetter ? "num val-shift" : "num val-muted",
-          text: fmtDelta(d),
+          text: fmtDelta(d, regime),
         }),
         el("td", { class: "num", text: String(est.beta) }),
         el("td", { class: "num", text: String(est.k1) }),
@@ -1159,7 +1283,7 @@
                 el("tr", {}, [
                   el("th", { text: "Rank" }),
                   el("th", { text: "Solver" }),
-                  el("th", { class: "num", text: "Core-SVP" }),
+                  el("th", { class: "num", text: cfg.unitCol }),
                   el("th", { class: "num", text: "RAM" }),
                   el("th", { class: "num", text: "vs. Spec" }),
                   el("th", { class: "num", text: "β" }),
@@ -1305,7 +1429,7 @@
               el("dt", { text: "Best shift vs. spec" }),
               el("dd", {
                 class: bestGain !== null && bestGain < -0.049 ? "val-shift" : "val-muted",
-                text: fmtDelta(bestGain),
+                text: fmtDelta(bestGain, regime),
               }),
             ]),
             el("div", { class: "facts-row" }, [
@@ -1325,6 +1449,7 @@
       ])
     );
 
+    const cfg = spectrumConfig(regime);
     const scoreRows = entries.map(({ row, est, rank, total, delta }) => {
       const tMeta = getTargetMeta(row.target_id);
       const isBetter = delta !== null && delta < -0.049;
@@ -1336,18 +1461,18 @@
             text: row.target_id,
           }),
         ]),
-        el("td", { text: tMeta.tier }),
+        el("td", { text: tierFor(tMeta, regime) }),
         el("td", {}, [
           el("span", {
             class: rank === 1 ? "rank-num is-first" : "rank-num",
             text: `#${rank} / ${total}`,
           }),
         ]),
-        el("td", { class: "num", text: `${fmtNum(est.core_svp_bits, 1)} b` }),
+        el("td", { class: "num", text: fmtCost(est.core_svp_bits, regime, 1) }),
         el("td", { class: "num", text: `${fmtNum(est.ram_bits, 1)} b` }),
         el("td", {
           class: isBetter ? "num val-shift" : "num val-muted",
-          text: fmtDelta(delta),
+          text: fmtDelta(delta, regime),
         }),
         el("td", { class: "num", text: String(est.beta) }),
         el("td", { class: "num", text: String(est.k1) }),
@@ -1366,7 +1491,7 @@
                   el("th", { text: "Target" }),
                   el("th", { text: "Tier" }),
                   el("th", { text: "Rank" }),
-                  el("th", { class: "num", text: "Core-SVP" }),
+                  el("th", { class: "num", text: cfg.unitCol }),
                   el("th", { class: "num", text: "RAM" }),
                   el("th", { class: "num", text: "vs. Spec" }),
                   el("th", { class: "num", text: "β" }),

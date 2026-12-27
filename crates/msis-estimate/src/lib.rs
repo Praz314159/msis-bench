@@ -7,8 +7,9 @@ pub mod spherical_split_sieve;
 pub mod split_sieve;
 
 pub use baselines::{
-    CostEstimator, CostMetric, DilithiumRandomizedModel, LatticeEstimatorModel, SecurityEstimate,
-    C_SVP_QUANTUM_CL21,
+    log2_sum, log2_sum3, CostEstimator, CostMetric, DilithiumRandomizedModel,
+    LatticeEstimatorModel, SecurityEstimate, C_SVP_QUANTUM_CL21, MATZOV22_C_PROG,
+    MATZOV22_SIEVE_GATE_OFFSET,
 };
 pub use coprime_code::{
     coprime_code_overhead, smooth_l1_with_code, CoprimeCodeParams,
@@ -463,6 +464,83 @@ mod tests {
             "Expected genuine under-peeling: k1={} vs nat={}",
             code_q4.k1,
             code_q4.k1_nat
+        );
+    }
+
+    #[test]
+    fn matzov22_concrete_gates_calibration_and_invariants() {
+        // 1. CLI metric aliases parse cleanly.
+        for alias in ["matzov22", "matzov", "gates", "concrete-gates"] {
+            assert_eq!(
+                alias.parse::<CostMetric>().unwrap(),
+                CostMetric::Matzov22Gates
+            );
+        }
+        assert!(CostMetric::Matzov22Gates.is_concrete_gates());
+        assert!(!CostMetric::ClassicalCoreSvp.is_concrete_gates());
+
+        // 2. Kyber / ML-KEM primal uSVP gate calibration against RC.MATZOV (143.8 / 205.4 / 276.0).
+        let k512 = CostMetric::Matzov22Gates.bkz_cost_log2(413, f_ducas(413), 1015);
+        let k768 = CostMetric::Matzov22Gates.bkz_cost_log2(635, f_ducas(635), 1480);
+        let k1024 = CostMetric::Matzov22Gates.bkz_cost_log2(889, f_ducas(889), 2000);
+        assert!((k512 - 143.8).abs() < 1.5, "Kyber-512 gates={k512:.2}");
+        assert!((k768 - 205.4).abs() < 1.5, "Kyber-768 gates={k768:.2}");
+        assert!((k1024 - 276.0).abs() < 1.5, "Kyber-1024 gates={k1024:.2}");
+
+        // 3. End-to-end ML-DSA-87 SUF concrete gates (Physical Slack √(4/3)):
+        //    - Gate cost strictly exceeds Classical Core-SVP (by BKZ tours + 22.4 offset - D4f).
+        //    - Coprime-Code Split-Sieve strictly dominates or equals Coprime-Code L=1 and LE (ZGSA).
+        //    - Stage-2 oversized head sieve (f_sieve < f_bkz) is actively exploited.
+        let fips = load_preset("fips204").unwrap();
+        let suf87 = fips
+            .into_iter()
+            .find(|s| s.id == "mldsa-87-suf")
+            .unwrap()
+            .with_unified_bound();
+
+        let le_gates = LatticeEstimatorModel::new(SieveSlack::Physical, false)
+            .with_metric(CostMetric::Matzov22Gates)
+            .evaluate(&suf87);
+        let le_core = LatticeEstimatorModel::new(SieveSlack::Physical, false).evaluate(&suf87);
+        assert!(
+            le_gates.core_svp_bits > le_core.core_svp_bits + 8.0,
+            "LE gates ({:.1}) should exceed LE Core-SVP ({:.1})",
+            le_gates.core_svp_bits,
+            le_core.core_svp_bits
+        );
+
+        let code_l1 = CoprimeCodeSingleVectorEstimator {
+            slack: SieveSlack::Physical,
+            d4f: D4fModel::StandardDucas18,
+            metric: CostMetric::Matzov22Gates,
+            use_rescaling: false,
+            beta_range: None,
+        }
+        .optimize(&suf87)
+        .expect("code-l1 gates feasible");
+        assert!(
+            code_l1.beta_sieve > code_l1.beta - code_l1.f_bkz,
+            "Expected oversized single-shot Stage-2 sieve (beta_s={} > beta-f_bkz={})",
+            code_l1.beta_sieve,
+            code_l1.beta - code_l1.f_bkz
+        );
+
+        let sph_exp = SphericalSplitSieveEstimator {
+            slack: SieveSlack::Physical,
+            ram_budget: SphericalSplitSieveEstimator::DEFAULT_EXPANDED_BUDGET,
+            d4f: D4fModel::StandardDucas18,
+            metric: CostMetric::Matzov22Gates,
+            use_rescaling: false,
+            beta_range: Some((860, 895)),
+        }
+        .optimize(&suf87)
+        .expect("Spherical Exp gates feasible");
+        assert!(
+            sph_exp.t_tot < code_l1.t_tot && sph_exp.t_tot < le_gates.core_svp_bits - 30.0,
+            "Spherical Exp gates ({:.1}) vs code-l1 ({:.1}) vs LE ({:.1})",
+            sph_exp.t_tot,
+            code_l1.t_tot,
+            le_gates.core_svp_bits
         );
     }
 }

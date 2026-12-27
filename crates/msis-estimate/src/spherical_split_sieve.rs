@@ -6,7 +6,8 @@ use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::baselines::{
-    CostEstimator, CostMetric, DilithiumRandomizedModel, LatticeEstimatorModel, SecurityEstimate,
+    log2_sum, log2_sum3, CostEstimator, CostMetric, DilithiumRandomizedModel,
+    LatticeEstimatorModel, SecurityEstimate,
 };
 use crate::geometry::{
     delta_0, exact_sphere_box_rate, f_ducas, f_zzq_conservative, l1_after_peel, p_cap_fast_log2,
@@ -566,7 +567,8 @@ pub(crate) struct StaggeredSearchCtx<'a> {
     pub(crate) beta_s: usize,
     pub(crate) m0: f64,
     pub(crate) ram_cap: f64,
-    pub(crate) d4f: D4fModel,
+    pub(crate) separate_stage2: bool,
+    pub(crate) tree_gate_offset: f64,
     pub(crate) t_bkz: f64,
     pub(crate) t_sieve: f64,
     pub(crate) t_base_min: f64,
@@ -837,7 +839,13 @@ pub(crate) fn search_staggered_tree(
             continue;
         }
         for (start_idx, &t_st) in TAU_Z2_VALS.iter().enumerate() {
+            if ctx.tree_gate_offset > 0.0 && *fs_best <= ctx.t_base_min + 0.02 {
+                break;
+            }
             for (end_idx, &t_en) in TAU_Z2_VALS.iter().enumerate() {
+                if ctx.tree_gate_offset > 0.0 && *fs_best <= ctx.t_base_min + 0.02 {
+                    break;
+                }
                 if end_idx > start_idx
                     && !(ctx.is_fine
                         && matches!(start_idx, 4 | 6)
@@ -863,10 +871,17 @@ pub(crate) fn search_staggered_tree(
                 let n_req_z2 = -lp_z2;
 
                 let mut seen_m: Vec<[f64; 10]> = Vec::with_capacity(ctx.eta_triples.len());
+                let goff = ctx.tree_gate_offset;
                 for &(eta1, eta_mid, eta_last) in ctx.eta_triples {
+                    if goff > 0.0 && *fs_best <= ctx.t_base_min + 0.02 {
+                        break;
+                    }
                     let mut m_list =
                         build_level_ram_profile(ctx, depth, &r_list, eta1, eta_mid, eta_last);
-                    if m_list[0..depth].iter().any(|&mv| mv >= *cur_cut + 1e-6) {
+                    if m_list[0..depth]
+                        .iter()
+                        .any(|&mv| mv + goff >= *cur_cut + 1e-6)
+                    {
                         continue;
                     }
                     if seen_m
@@ -922,7 +937,7 @@ pub(crate) fn search_staggered_tree(
                             // deterministic thread-local ceiling `(fs_best, det_cut)` instead of
                             // the shared atomic `global_cut` so rayon thread scheduling order can
                             // never non-deterministically prune a polishable winner.
-                            let eval_cut = if ctx.is_fine {
+                            let eval_cut_gates = if ctx.is_fine {
                                 let base_ceil = if ctx.det_cut.is_finite() {
                                     ctx.det_cut + 0.8
                                 } else {
@@ -932,7 +947,8 @@ pub(crate) fn search_staggered_tree(
                             } else {
                                 *cur_cut + 1e-6
                             };
-                            if m_list[depth] >= eval_cut {
+                            let eval_cut_raw = eval_cut_gates - goff;
+                            if m_list[depth] >= eval_cut_raw {
                                 continue;
                             }
 
@@ -947,8 +963,8 @@ pub(crate) fn search_staggered_tree(
                                 pcap_z2: ctx.pcap_z2,
                                 sc,
                                 final_box_curve: ctx.final_box_curve,
-                                t_base_min: ctx.t_base_min,
-                                cur_cut: eval_cut,
+                                t_base_min: ctx.t_base_min - goff,
+                                cur_cut: eval_cut_raw,
                             };
 
                             let Some((mut t_lvls, mut t_tree, mut final_m_out)) =
@@ -957,7 +973,8 @@ pub(crate) fn search_staggered_tree(
                                 continue;
                             };
 
-                            if ctx.is_fine {
+                            if ctx.is_fine && (goff == 0.0 || t_tree + goff > ctx.t_base_min - 6.5)
+                            {
                                 polish_minimax_g(
                                     &eval_ctx,
                                     &mut gt,
@@ -968,16 +985,11 @@ pub(crate) fn search_staggered_tree(
                                 );
                             }
 
-                            let t_tot = if ctx.d4f == D4fModel::None {
-                                let mx = ctx.t_bkz.max(t_tree);
-                                mx + (2.0_f64.powf(ctx.t_bkz - mx) + 2.0_f64.powf(t_tree - mx))
-                                    .log2()
+                            let t_tree_eff = t_tree + goff;
+                            let t_tot = if !ctx.separate_stage2 {
+                                log2_sum(ctx.t_bkz, t_tree_eff)
                             } else {
-                                let mx = ctx.t_bkz.max(ctx.t_sieve).max(t_tree);
-                                mx + (2.0_f64.powf(ctx.t_bkz - mx)
-                                    + 2.0_f64.powf(ctx.t_sieve - mx)
-                                    + 2.0_f64.powf(t_tree - mx))
-                                .log2()
+                                log2_sum3(ctx.t_bkz, ctx.t_sieve, t_tree_eff)
                             };
                             if t_tot < *fs_best {
                                 *fs_best = t_tot;
@@ -991,7 +1003,7 @@ pub(crate) fn search_staggered_tree(
                                     m_list[..depth].iter().copied().fold(final_m_out, f64::max);
                                 best_hit = Some(StaggeredTreeHit {
                                     t_tot,
-                                    t_tree,
+                                    t_tree: t_tree_eff,
                                     ram,
                                     depth,
                                     g_sched: gt[..depth].to_vec(),
@@ -1072,7 +1084,10 @@ impl SphericalSplitSieveEstimator {
         let m = spec.m();
         let m_z = spec.a_cols();
         let slack = self.slack.factor();
-        let svp_slope = self.metric.svp_slope();
+        let d4f = self.metric.effective_d4f(self.d4f);
+        let is_gates = self.metric.is_concrete_gates();
+        let separate_stage2 = d4f != D4fModel::None || is_gates;
+        let tree_gate_offset = self.metric.tree_gate_offset();
         let c_last = (1.0 / (2.0 * rho_r)).log2();
         let logq = q.log2();
         let vol_logq = (n as f64) + (m_z as f64) * wz.log2() / logq;
@@ -1090,7 +1105,7 @@ impl SphericalSplitSieveEstimator {
         };
         let eta_triples = eta_profiles(self.ram_budget);
 
-        let f_ref = match self.d4f {
+        let f_ref = match d4f {
             D4fModel::None => 0,
             D4fModel::Conservative => f_zzq_conservative(rand.beta),
             D4fModel::StandardDucas18 => f_ducas(rand.beta),
@@ -1116,36 +1131,42 @@ impl SphericalSplitSieveEstimator {
             betas
                 .par_iter()
                 .filter_map(|&beta| {
-                    let f_bkz = match self.d4f {
+                    let f_bkz = match d4f {
                         D4fModel::None => 0,
                         D4fModel::Conservative => f_zzq_conservative(beta),
                         D4fModel::StandardDucas18 => f_ducas(beta),
                     };
-                    let fs_cands: Vec<usize> = match self.d4f {
-                        D4fModel::None => vec![0],
-                        D4fModel::Conservative | D4fModel::StandardDucas18 => {
-                            vec![f_bkz, f_bkz + 4, f_bkz + 6]
-                        }
-                    };
-
                     let mut local_best: Option<SphericalSplitSieveOperatingPoint> = None;
                     let mut cur_cut = f64::from_bits(global_cut.load(Ordering::Relaxed));
+
+                    let (k1_nat, _) = zshape_k1_l1(m, q, vol_logq, beta);
+                    let mut k1_start = k1_nat;
+                    let k1_limit = n.saturating_sub(32);
+                    while k1_start < k1_limit
+                        && l1_after_peel(n, m, q, k1_start, beta, wz, m_z).0 > 0
+                    {
+                        k1_start += 1;
+                    }
+                    let k1_hi = (k1_start + 40).min(k1_limit);
+                    let eff_dim_floor = m.saturating_sub(k1_hi);
+                    let t_bkz_floor = self.metric.bkz_cost_log2(beta, f_bkz, eff_dim_floor);
+                    let fs_cands =
+                        self.metric
+                            .stage2_fs_candidates(d4f, beta, f_bkz, eff_dim_floor);
 
                     for &f_sieve in &fs_cands {
                         if beta <= f_sieve + 20 {
                             continue;
                         }
                         let beta_s = beta - f_sieve;
-                        let t_bkz = svp_slope * ((beta - f_bkz) as f64);
-                        let t_sieve = svp_slope * (beta_s as f64);
-                        let t_base_min = if self.d4f == D4fModel::None {
-                            t_bkz
+                        let t_sieve = self.metric.single_sieve_cost_log2(beta_s);
+                        let t_base_floor = if !separate_stage2 {
+                            t_bkz_floor
                         } else {
-                            let mx = t_bkz.max(t_sieve);
-                            mx + (2.0_f64.powf(t_bkz - mx) + 2.0_f64.powf(t_sieve - mx)).log2()
+                            log2_sum(t_bkz_floor, t_sieve)
                         };
                         cur_cut = cur_cut.min(f64::from_bits(global_cut.load(Ordering::Relaxed)));
-                        if t_base_min > cur_cut + 1e-9 {
+                        if t_base_floor > cur_cut + 1e-9 {
                             continue;
                         }
                         let mut fs_best = f64::INFINITY;
@@ -1157,15 +1178,6 @@ impl SphericalSplitSieveEstimator {
                             1.0
                         };
 
-                        let (k1_nat, _) = zshape_k1_l1(m, q, vol_logq, beta);
-                        let mut k1_start = k1_nat;
-                        let k1_limit = n.saturating_sub(32);
-                        while k1_start < k1_limit
-                            && l1_after_peel(n, m, q, k1_start, beta, wz, m_z).0 > 0
-                        {
-                            k1_start += 1;
-                        }
-                        let k1_hi = (k1_start + 40).min(k1_limit);
                         let m0 = C_MEM_SIEVE * (beta_s as f64);
                         let pcap_z2: [f64; 12] = std::array::from_fn(|i| {
                             if TAU_Z2_VALS[i] == 0.0 {
@@ -1179,15 +1191,28 @@ impl SphericalSplitSieveEstimator {
                         'k1_loop: while k1 <= k1_hi {
                             cur_cut =
                                 cur_cut.min(f64::from_bits(global_cut.load(Ordering::Relaxed)));
-                            if t_base_min > cur_cut + 1e-9 || fs_best <= t_base_min + 0.02 {
+                            let m_r2 = n - k1;
+                            let t_bkz = self.metric.bkz_cost_log2(beta, f_bkz, m_z + m_r2);
+                            let t_base_min = if !separate_stage2 {
+                                t_bkz
+                            } else {
+                                log2_sum(t_bkz, t_sieve)
+                            };
+                            if fs_best <= t_base_floor + 0.02 {
                                 break 'k1_loop;
+                            }
+                            if t_base_min > cur_cut + 1e-9 || fs_best <= t_base_min + 0.02 {
+                                if !is_gates {
+                                    break 'k1_loop;
+                                }
+                                k1 += step_k;
+                                continue;
                             }
                             let (k1_rem, l1) = l1_after_peel(n, m, q, k1, beta, wz, m_z);
                             if k1_rem > 0 {
                                 k1 += step_k;
                                 continue;
                             }
-                            let m_r2 = n - k1;
                             let r0 = slack * l1 * gh_ratio;
                             let search_ctx = StaggeredSearchCtx {
                                 k1,
@@ -1204,7 +1229,8 @@ impl SphericalSplitSieveEstimator {
                                 beta_s,
                                 m0,
                                 ram_cap,
-                                d4f: self.d4f,
+                                separate_stage2,
+                                tree_gate_offset,
                                 t_bkz,
                                 t_sieve,
                                 t_base_min,
@@ -1225,11 +1251,7 @@ impl SphericalSplitSieveEstimator {
                                 local_best = Some(SphericalSplitSieveOperatingPoint {
                                     t_tot: hit.t_tot,
                                     t_bkz,
-                                    t_sieve: if self.d4f == D4fModel::None {
-                                        0.0
-                                    } else {
-                                        t_sieve
-                                    },
+                                    t_sieve: if !separate_stage2 { 0.0 } else { t_sieve },
                                     t_tree: hit.t_tree,
                                     ram: hit.ram,
                                     beta,

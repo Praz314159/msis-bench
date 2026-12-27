@@ -33,6 +33,14 @@
     { bits: 256, label: "256", tier: "L5" },
   ];
 
+  const GATE_SPECTRUM_MIN = 112;
+  const GATE_SPECTRUM_MAX = 336;
+  const NIST_GATE_REFS = [
+    { bits: 146, label: "146", tier: "L2" },
+    { bits: 207, label: "207", tier: "L3" },
+    { bits: 272, label: "272", tier: "L5" },
+  ];
+
   const SCHEME_META = {
     fips204: {
       title: "FIPS 204 ML-DSA",
@@ -85,14 +93,14 @@
   };
 
   const TARGET_META = {
-    "mldsa-44-euf": { name: "ML-DSA-44, EUF-CMA", role: "Existential forgery [A|I|t]", tier: "L2 (128 b)", tierShort: "Level 2 (128 b)", isFips: true },
-    "mldsa-44-suf": { name: "ML-DSA-44, SUF-CMA", role: "Strong forgery [A|I]", tier: "L2 (128 b)", tierShort: "Level 2 (128 b)", isFips: true },
-    "mldsa-65-euf": { name: "ML-DSA-65, EUF-CMA", role: "Existential forgery [A|I|t]", tier: "L3 (192 b)", tierShort: "Level 3 (192 b)", isFips: true },
-    "mldsa-65-euf-ai": { name: "ML-DSA-65, EUF [A|I]", role: "Secondary [A|I] EUF form", tier: "L3 (192 b)", tierShort: "Level 3 (192 b)", isFips: true },
-    "mldsa-65-suf": { name: "ML-DSA-65, SUF-CMA", role: "Strong forgery [A|I]", tier: "L3 (192 b)", tierShort: "Level 3 (192 b)", isFips: true },
-    "mldsa-87-euf": { name: "ML-DSA-87, EUF-CMA", role: "Existential forgery [A|I|t]", tier: "L5 (256 b)", tierShort: "Level 5 (256 b)", isFips: true },
-    "mldsa-87-euf-ai": { name: "ML-DSA-87, EUF [A|I]", role: "Secondary [A|I] EUF form", tier: "L5 (256 b)", tierShort: "Level 5 (256 b)", isFips: true },
-    "mldsa-87-suf": { name: "ML-DSA-87, SUF-CMA", role: "Strong forgery [A|I]", tier: "L5 (256 b)", tierShort: "Level 5 (256 b)", isFips: true },
+    "mldsa-44-euf": { name: "ML-DSA-44, EUF-CMA", role: "Existential forgery [A|I|t]", tier: "L2 (128 b)", tierShort: "Level 2 (128 b)", tierGates: "L2 (146 g)", tierShortGates: "Level 2 (146 gates)", isFips: true },
+    "mldsa-44-suf": { name: "ML-DSA-44, SUF-CMA", role: "Strong forgery [A|I]", tier: "L2 (128 b)", tierShort: "Level 2 (128 b)", tierGates: "L2 (146 g)", tierShortGates: "Level 2 (146 gates)", isFips: true },
+    "mldsa-65-euf": { name: "ML-DSA-65, EUF-CMA", role: "Existential forgery [A|I|t]", tier: "L3 (192 b)", tierShort: "Level 3 (192 b)", tierGates: "L3 (207 g)", tierShortGates: "Level 3 (207 gates)", isFips: true },
+    "mldsa-65-euf-ai": { name: "ML-DSA-65, EUF [A|I]", role: "Secondary [A|I] EUF form", tier: "L3 (192 b)", tierShort: "Level 3 (192 b)", tierGates: "L3 (207 g)", tierShortGates: "Level 3 (207 gates)", isFips: true },
+    "mldsa-65-suf": { name: "ML-DSA-65, SUF-CMA", role: "Strong forgery [A|I]", tier: "L3 (192 b)", tierShort: "Level 3 (192 b)", tierGates: "L3 (207 g)", tierShortGates: "Level 3 (207 gates)", isFips: true },
+    "mldsa-87-euf": { name: "ML-DSA-87, EUF-CMA", role: "Existential forgery [A|I|t]", tier: "L5 (256 b)", tierShort: "Level 5 (256 b)", tierGates: "L5 (272 g)", tierShortGates: "Level 5 (272 gates)", isFips: true },
+    "mldsa-87-euf-ai": { name: "ML-DSA-87, EUF [A|I]", role: "Secondary [A|I] EUF form", tier: "L5 (256 b)", tierShort: "Level 5 (256 b)", tierGates: "L5 (272 g)", tierShortGates: "Level 5 (272 gates)", isFips: true },
+    "mldsa-87-suf": { name: "ML-DSA-87, SUF-CMA", role: "Strong forgery [A|I]", tier: "L5 (256 b)", tierShort: "Level 5 (256 b)", tierGates: "L5 (272 g)", tierShortGates: "Level 5 (272 gates)", isFips: true },
     "thresh-mldsa-65-q6": { name: "Threshold ML-DSA-65 (q/6)", role: "Multi-party slack s = ⌊q/6⌋", tier: "Slack L3", tierShort: "High-slack L3", isFips: false },
     "thresh-mldsa-65-q4": { name: "Threshold ML-DSA-65 (q/4)", role: "Multi-party slack s = ⌊q/4⌋", tier: "Slack L3", tierShort: "High-slack L3", isFips: false },
     "thresh-mldsa-87-q6": { name: "Threshold ML-DSA-87 (q/6)", role: "Multi-party slack s = ⌊q/6⌋", tier: "Slack L5", tierShort: "High-slack L5", isFips: false },
@@ -272,6 +280,14 @@
       caption:
         "Quantum Core-SVP (0.265β, Laarhoven Grover-accelerated sieving, classical merge tree), zero D4f, nominal slack 1.0.",
     },
+    "classical-matzov22-gates": {
+      short: "Concrete Gates",
+      tag: "Concrete Gates (MATZOV22 RAM)",
+      asymmetricD4f: false,
+      isConcreteGates: true,
+      caption:
+        "Concrete classical RAM-model logic gates (MATZOV 2022 §5.3 / RC.MATZOV): progressive BKZ tours with Ducas18 D4f across all 10 models, physical slack √(4/3), oversized single-shot Stage-2 sieves, and full +22.4 b gate-priced Stage-3 merge trees. Plotted against NIST AES/SHA gate ceilings (146 L2, 207 L3, 272 L5; 143 L1); excludes physical RAM-access penalties.",
+    },
   };
 
   global.MSIS_META = {
@@ -283,6 +299,9 @@
     SPECTRUM_MIN,
     SPECTRUM_MAX,
     NIST_REFS,
+    GATE_SPECTRUM_MIN,
+    GATE_SPECTRUM_MAX,
+    NIST_GATE_REFS,
     SCHEME_META,
     TARGET_META,
     SOLVER_META,
