@@ -10204,6 +10204,1920 @@
           "best_delta_vs_rand": -22.01333413332631
         }
       ]
+    },
+    {
+      "id": "classical-matzov22-gates",
+      "label": "Concrete Gates (MATZOV22 RAM Model, Physical Slack √(4/3))",
+      "metric": "matzov22-gates",
+      "d4f": "standard-ducas18",
+      "slack": "physical",
+      "asymmetric": false,
+      "rows": [
+        {
+          "target_id": "dilithium-r2-ii-suf",
+          "suite": "dilithium-r2",
+          "source": "CRYSTALS-Dilithium Round 2 Spec (2019), Table 1 (Medium)",
+          "metric": "matzov22-gates",
+          "slack": "physical",
+          "d4f": "standard-ducas18",
+          "asymmetric": false,
+          "estimates": [
+            {
+              "model": "le-zgsa",
+              "target_id": "dilithium-r2-ii-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 141.09825249917807,
+              "ram_bits": 82.38494360685051,
+              "beta": 397,
+              "k1": 41,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=397, f_bkz=36"
+            },
+            {
+              "model": "dilithium-rand",
+              "target_id": "dilithium-r2-ii-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 132.59986985219933,
+              "ram_bits": 75.95186236802844,
+              "beta": 366,
+              "k1": 0,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=366, f_bkz=34"
+            },
+            {
+              "model": "code-l1",
+              "target_id": "dilithium-r2-ii-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 132.89145295392174,
+              "ram_bits": 76.15938111766786,
+              "beta": 367,
+              "k1": 0,
+              "notes": "L=1, beta_s=367, f_bkz=34, l1=2.10q, p'=3, r=34 (+54b)"
+            },
+            {
+              "model": "split-strict-passive",
+              "target_id": "dilithium-r2-ii-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 132.8956094635499,
+              "ram_bits": 76.15938111766786,
+              "beta": 367,
+              "k1": 92,
+              "notes": "L=8, beta_s=367, f_bkz=34, f_s=0, t_tree=128.8"
+            },
+            {
+              "model": "split-strict-bdgl",
+              "target_id": "dilithium-r2-ii-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 132.81346632651653,
+              "ram_bits": 76.15938111766786,
+              "beta": 367,
+              "k1": 92,
+              "notes": "L=8, beta_s=367, f_bkz=34, f_s=0, t_tree=125.1"
+            },
+            {
+              "model": "split-expanded",
+              "target_id": "dilithium-r2-ii-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 132.13489245386546,
+              "ram_bits": 82.38494360685051,
+              "beta": 363,
+              "k1": 94,
+              "notes": "L=8, beta_s=363, f_bkz=33, f_s=0, t_tree=129.4"
+            },
+            {
+              "model": "split-spherical-strict",
+              "target_id": "dilithium-r2-ii-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 132.52259959457217,
+              "ram_bits": 75.95186236802844,
+              "beta": 366,
+              "k1": 89,
+              "notes": "L=8, beta_s=366, f_bkz=34, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=124.3"
+            },
+            {
+              "model": "split-spherical-expanded",
+              "target_id": "dilithium-r2-ii-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 131.94600426550886,
+              "ram_bits": 82.38494360685051,
+              "beta": 363,
+              "k1": 94,
+              "notes": "L=8, beta_s=363, f_bkz=33, f_s=0, eta=(0.222->0.235), aZ1=1.85, t_tree=127.0"
+            },
+            {
+              "model": "code-split-strict",
+              "target_id": "dilithium-r2-ii-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 131.954230879793,
+              "ram_bits": 75.32930611911017,
+              "beta": 363,
+              "k1": 36,
+              "notes": "L=2, beta_s=363, k1=36/94 (l1=1.64q), p'=2, r=27 (+27b), t_tree=109.5"
+            },
+            {
+              "model": "code-split-expanded",
+              "target_id": "dilithium-r2-ii-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 131.63514031234158,
+              "ram_bits": 81.45,
+              "beta": 362,
+              "k1": 66,
+              "notes": "L=4, beta_s=362, k1=66/96 (l1=1.29q), p'=2, r=13 (+13b), t_tree=120.8"
+            }
+          ],
+          "best_delta_vs_rand": -0.9647295398577569
+        },
+        {
+          "target_id": "dilithium-r2-iii-euf",
+          "suite": "dilithium-r2",
+          "source": "CRYSTALS-Dilithium Round 2 Spec (2019), Table 1 (Recommended)",
+          "metric": "matzov22-gates",
+          "slack": "physical",
+          "d4f": "standard-ducas18",
+          "asymmetric": false,
+          "estimates": [
+            {
+              "model": "le-zgsa",
+              "target_id": "dilithium-r2-iii-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 179.00207967811727,
+              "ram_bits": 108.94734356069652,
+              "beta": 533,
+              "k1": 53,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=525, f_bkz=44"
+            },
+            {
+              "model": "dilithium-rand",
+              "target_id": "dilithium-r2-iii-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 166.97773694984573,
+              "ram_bits": 101.26914982403792,
+              "beta": 488,
+              "k1": 0,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=488, f_bkz=41"
+            },
+            {
+              "model": "code-l1",
+              "target_id": "dilithium-r2-iii-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 167.5653802091042,
+              "ram_bits": 101.68418732331676,
+              "beta": 490,
+              "k1": 0,
+              "notes": "L=1, beta_s=490, f_bkz=41, l1=2.35q, p'=3, r=53 (+84b)"
+            },
+            {
+              "model": "split-strict-passive",
+              "target_id": "dilithium-r2-iii-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 166.14184678049506,
+              "ram_bits": 100.64659357511965,
+              "beta": 485,
+              "k1": 132,
+              "notes": "L=8, beta_s=485, f_bkz=41, f_s=0, t_tree=161.0"
+            },
+            {
+              "model": "split-strict-bdgl",
+              "target_id": "dilithium-r2-iii-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 166.10354268398726,
+              "ram_bits": 100.64659357511965,
+              "beta": 485,
+              "k1": 132,
+              "notes": "L=8, beta_s=485, f_bkz=41, f_s=0, t_tree=156.7"
+            },
+            {
+              "model": "split-expanded",
+              "target_id": "dilithium-r2-iii-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 165.01827353870962,
+              "ram_bits": 108.94734356069652,
+              "beta": 482,
+              "k1": 137,
+              "notes": "L=8, beta_s=478, f_bkz=41, f_s=4, t_tree=159.7"
+            },
+            {
+              "model": "split-spherical-strict",
+              "target_id": "dilithium-r2-iii-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 165.80840188091705,
+              "ram_bits": 100.43907482548023,
+              "beta": 484,
+              "k1": 134,
+              "notes": "L=8, beta_s=484, f_bkz=41, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=151.1"
+            },
+            {
+              "model": "split-spherical-expanded",
+              "target_id": "dilithium-r2-iii-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 164.2218640407213,
+              "ram_bits": 108.94734356069652,
+              "beta": 479,
+              "k1": 142,
+              "notes": "L=8, beta_s=475, f_bkz=41, f_s=4, eta=(0.235->0.235), aZ1=1.85, t_tree=160.6"
+            },
+            {
+              "model": "code-split-strict",
+              "target_id": "dilithium-r2-iii-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 165.19028568257923,
+              "ram_bits": 100.02403732620138,
+              "beta": 482,
+              "k1": 60,
+              "notes": "L=2, beta_s=482, k1=60/137 (l1=1.71q), p'=2, r=37 (+37b), t_tree=132.7"
+            },
+            {
+              "model": "code-split-expanded",
+              "target_id": "dilithium-r2-iii-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 164.2218640407213,
+              "ram_bits": 108.94734356069652,
+              "beta": 479,
+              "k1": 142,
+              "notes": "L=8, beta_s=475, k1=142/142 (l1=1.00q), p'=1, r=0 (+0b), t_tree=160.6"
+            }
+          ],
+          "best_delta_vs_rand": -2.7558729091244345
+        },
+        {
+          "target_id": "dilithium-r2-iii-suf",
+          "suite": "dilithium-r2",
+          "source": "CRYSTALS-Dilithium Round 2 Spec (2019), Table 1 (Recommended)",
+          "metric": "matzov22-gates",
+          "slack": "physical",
+          "d4f": "standard-ducas18",
+          "asymmetric": false,
+          "estimates": [
+            {
+              "model": "le-zgsa",
+              "target_id": "dilithium-r2-iii-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 180.13949954560553,
+              "ram_bits": 108.7398248110571,
+              "beta": 538,
+              "k1": 54,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=524, f_bkz=44"
+            },
+            {
+              "model": "dilithium-rand",
+              "target_id": "dilithium-r2-iii-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 167.20096436333597,
+              "ram_bits": 101.47666857367734,
+              "beta": 489,
+              "k1": 0,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=489, f_bkz=41"
+            },
+            {
+              "model": "code-l1",
+              "target_id": "dilithium-r2-iii-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 167.78480034569515,
+              "ram_bits": 101.89170607295618,
+              "beta": 491,
+              "k1": 0,
+              "notes": "L=1, beta_s=491, f_bkz=41, l1=2.38q, p'=3, r=55 (+87b)"
+            },
+            {
+              "model": "split-strict-passive",
+              "target_id": "dilithium-r2-iii-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 166.2504815688081,
+              "ram_bits": 100.85411232475907,
+              "beta": 486,
+              "k1": 134,
+              "notes": "L=8, beta_s=486, f_bkz=41, f_s=0, t_tree=157.2"
+            },
+            {
+              "model": "split-strict-bdgl",
+              "target_id": "dilithium-r2-iii-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 166.2486057727499,
+              "ram_bits": 100.85411232475907,
+              "beta": 486,
+              "k1": 134,
+              "notes": "L=8, beta_s=486, f_bkz=41, f_s=0, t_tree=155.4"
+            },
+            {
+              "model": "split-expanded",
+              "target_id": "dilithium-r2-iii-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 165.0996662046373,
+              "ram_bits": 108.7398248110571,
+              "beta": 482,
+              "k1": 140,
+              "notes": "L=8, beta_s=482, f_bkz=41, f_s=0, t_tree=159.1"
+            },
+            {
+              "model": "split-spherical-strict",
+              "target_id": "dilithium-r2-iii-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 165.66239513526185,
+              "ram_bits": 100.43907482548023,
+              "beta": 484,
+              "k1": 137,
+              "notes": "L=8, beta_s=484, f_bkz=41, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=152.3"
+            },
+            {
+              "model": "split-spherical-expanded",
+              "target_id": "dilithium-r2-iii-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 164.2483080458522,
+              "ram_bits": 108.7398248110571,
+              "beta": 479,
+              "k1": 145,
+              "notes": "L=8, beta_s=479, f_bkz=41, f_s=0, eta=(0.235->0.235), aZ1=1.85, t_tree=159.4"
+            },
+            {
+              "model": "code-split-strict",
+              "target_id": "dilithium-r2-iii-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 165.10260213842065,
+              "ram_bits": 100.02403732620138,
+              "beta": 482,
+              "k1": 96,
+              "notes": "L=4, beta_s=482, k1=96/140 (l1=1.36q), p'=2, r=16 (+16b), t_tree=147.6"
+            },
+            {
+              "model": "code-split-expanded",
+              "target_id": "dilithium-r2-iii-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 164.2304283930133,
+              "ram_bits": 108.7398248110571,
+              "beta": 479,
+              "k1": 96,
+              "notes": "L=4, beta_s=479, k1=96/145 (l1=1.41q), p'=2, r=25 (+25b), t_tree=155.6"
+            }
+          ],
+          "best_delta_vs_rand": -2.9705359703226577
+        },
+        {
+          "target_id": "dilithium-r2-iv-euf",
+          "suite": "dilithium-r2",
+          "source": "CRYSTALS-Dilithium Round 2 Spec (2019), Table 1 (Very High)",
+          "metric": "matzov22-gates",
+          "slack": "physical",
+          "d4f": "standard-ducas18",
+          "asymmetric": false,
+          "estimates": [
+            {
+              "model": "le-zgsa",
+              "target_id": "dilithium-r2-iv-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 220.37938317447254,
+              "ram_bits": 137.58493101093677,
+              "beta": 683,
+              "k1": 67,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=663, f_bkz=53"
+            },
+            {
+              "model": "dilithium-rand",
+              "target_id": "dilithium-r2-iv-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 203.58586220447268,
+              "ram_bits": 126.79395602968683,
+              "beta": 621,
+              "k1": 0,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=611, f_bkz=49"
+            },
+            {
+              "model": "code-l1",
+              "target_id": "dilithium-r2-iv-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 204.46506915305864,
+              "ram_bits": 128.03906852752334,
+              "beta": 623,
+              "k1": 0,
+              "notes": "L=1, beta_s=617, f_bkz=49, l1=2.56q, p'=3, r=75 (+119b)"
+            },
+            {
+              "model": "split-strict-passive",
+              "target_id": "dilithium-r2-iv-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 201.88918309972706,
+              "ram_bits": 126.58643728004739,
+              "beta": 613,
+              "k1": 178,
+              "notes": "L=8, beta_s=610, f_bkz=49, f_s=3, t_tree=185.8"
+            },
+            {
+              "model": "split-strict-bdgl",
+              "target_id": "dilithium-r2-iv-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 201.88917816189982,
+              "ram_bits": 126.58643728004739,
+              "beta": 613,
+              "k1": 178,
+              "notes": "L=8, beta_s=610, f_bkz=49, f_s=3, t_tree=185.4"
+            },
+            {
+              "model": "split-expanded",
+              "target_id": "dilithium-r2-iv-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 200.43964383115468,
+              "ram_bits": 137.58493101093677,
+              "beta": 609,
+              "k1": 185,
+              "notes": "L=8, beta_s=599, f_bkz=48, f_s=10, t_tree=196.8"
+            },
+            {
+              "model": "split-spherical-strict",
+              "target_id": "dilithium-r2-iv-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 200.8676988883092,
+              "ram_bits": 125.34132478221086,
+              "beta": 610,
+              "k1": 183,
+              "notes": "L=16, beta_s=604, f_bkz=48, f_s=6, eta=(0.208->0.208), aZ1=1.85, t_tree=192.9"
+            },
+            {
+              "model": "split-spherical-expanded",
+              "target_id": "dilithium-r2-iv-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 198.92723548008823,
+              "ram_bits": 137.58493101093677,
+              "beta": 603,
+              "k1": 210,
+              "notes": "L=16, beta_s=597, f_bkz=48, f_s=6, eta=(0.225->0.248), aZ1=1.85, t_tree=195.3"
+            },
+            {
+              "model": "code-split-strict",
+              "target_id": "dilithium-r2-iv-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 200.51699166509175,
+              "ram_bits": 125.13380603257144,
+              "beta": 609,
+              "k1": 114,
+              "notes": "L=4, beta_s=603, k1=114/185 (l1=1.52q), p'=2, r=28 (+28b), t_tree=185.3"
+            },
+            {
+              "model": "code-split-expanded",
+              "target_id": "dilithium-r2-iv-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 198.92723548008823,
+              "ram_bits": 137.58493101093677,
+              "beta": 603,
+              "k1": 210,
+              "notes": "L=16, beta_s=597, k1=210/194 (l1=0.91q), p'=1, r=0 (+0b), t_tree=195.3"
+            }
+          ],
+          "best_delta_vs_rand": -4.6586267243844475
+        },
+        {
+          "target_id": "dilithium-r2-iv-suf",
+          "suite": "dilithium-r2",
+          "source": "CRYSTALS-Dilithium Round 2 Spec (2019), Table 1 (Very High)",
+          "metric": "matzov22-gates",
+          "slack": "physical",
+          "d4f": "standard-ducas18",
+          "asymmetric": false,
+          "estimates": [
+            {
+              "model": "le-zgsa",
+              "target_id": "dilithium-r2-iv-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 221.07854007687584,
+              "ram_bits": 137.9999685102156,
+              "beta": 686,
+              "k1": 68,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=665, f_bkz=53"
+            },
+            {
+              "model": "dilithium-rand",
+              "target_id": "dilithium-r2-iv-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 203.16419647638557,
+              "ram_bits": 127.00147477932624,
+              "beta": 619,
+              "k1": 0,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=612, f_bkz=49"
+            },
+            {
+              "model": "code-l1",
+              "target_id": "dilithium-r2-iv-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 204.0402489153131,
+              "ram_bits": 127.6240310282445,
+              "beta": 622,
+              "k1": 0,
+              "notes": "L=1, beta_s=615, f_bkz=49, l1=2.61q, p'=3, r=78 (+124b)"
+            },
+            {
+              "model": "split-strict-passive",
+              "target_id": "dilithium-r2-iv-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 201.6179417286124,
+              "ram_bits": 125.96388103112913,
+              "beta": 614,
+              "k1": 181,
+              "notes": "L=8, beta_s=607, f_bkz=49, f_s=7, t_tree=188.2"
+            },
+            {
+              "model": "split-strict-bdgl",
+              "target_id": "dilithium-r2-iv-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 201.61782596166262,
+              "ram_bits": 125.96388103112913,
+              "beta": 614,
+              "k1": 181,
+              "notes": "L=8, beta_s=607, f_bkz=49, f_s=7, t_tree=185.3"
+            },
+            {
+              "model": "split-expanded",
+              "target_id": "dilithium-r2-iv-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 199.6876348132458,
+              "ram_bits": 137.9999685102156,
+              "beta": 607,
+              "k1": 188,
+              "notes": "L=8, beta_s=597, f_bkz=48, f_s=10, t_tree=195.8"
+            },
+            {
+              "model": "split-spherical-strict",
+              "target_id": "dilithium-r2-iv-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 200.45009047940346,
+              "ram_bits": 125.13380603257144,
+              "beta": 609,
+              "k1": 185,
+              "notes": "L=16, beta_s=603, f_bkz=48, f_s=6, eta=(0.208->0.208), aZ1=1.85, t_tree=190.7"
+            },
+            {
+              "model": "split-spherical-expanded",
+              "target_id": "dilithium-r2-iv-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 198.25261727182655,
+              "ram_bits": 137.9999685102156,
+              "beta": 600,
+              "k1": 215,
+              "notes": "L=16, beta_s=594, f_bkz=48, f_s=6, eta=(0.235->0.235), aZ1=1.85, t_tree=196.3"
+            },
+            {
+              "model": "code-split-strict",
+              "target_id": "dilithium-r2-iv-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 199.77727758752786,
+              "ram_bits": 125.13380603257144,
+              "beta": 605,
+              "k1": 120,
+              "notes": "L=4, beta_s=603, k1=120/191 (l1=1.53q), p'=2, r=29 (+29b), t_tree=185.3"
+            },
+            {
+              "model": "code-split-expanded",
+              "target_id": "dilithium-r2-iv-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 197.92866513897187,
+              "ram_bits": 137.9999685102156,
+              "beta": 600,
+              "k1": 180,
+              "notes": "L=8, beta_s=594, k1=180/199 (l1=1.13q), p'=2, r=14 (+14b), t_tree=194.1"
+            }
+          ],
+          "best_delta_vs_rand": -5.235531337413704
+        },
+        {
+          "target_id": "mldsa-44-euf",
+          "suite": "fips204",
+          "source": "NIST FIPS 204 (2024), ML-DSA-44",
+          "metric": "matzov22-gates",
+          "slack": "physical",
+          "d4f": "standard-ducas18",
+          "asymmetric": false,
+          "estimates": [
+            {
+              "model": "le-zgsa",
+              "target_id": "mldsa-44-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 150.94594239773852,
+              "ram_bits": 89.44058109459087,
+              "beta": 431,
+              "k1": 0,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=431, f_bkz=38"
+            },
+            {
+              "model": "dilithium-rand",
+              "target_id": "mldsa-44-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 151.67558147100038,
+              "ram_bits": 90.06313734350913,
+              "beta": 434,
+              "k1": 0,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=434, f_bkz=38"
+            },
+            {
+              "model": "code-l1",
+              "target_id": "mldsa-44-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 151.67558147100038,
+              "ram_bits": 90.06313734350913,
+              "beta": 434,
+              "k1": 0,
+              "notes": "L=1, beta_s=434, f_bkz=38, l1=0.75q, p'=1, r=0 (+0b)"
+            },
+            {
+              "model": "split-strict-passive",
+              "target_id": "mldsa-44-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 155.71826667462093,
+              "ram_bits": 92.96839983846104,
+              "beta": 448,
+              "k1": 56,
+              "notes": "L=8, beta_s=448, f_bkz=39, f_s=0, t_tree=151.5"
+            },
+            {
+              "model": "split-strict-bdgl",
+              "target_id": "mldsa-44-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 155.05495336909235,
+              "ram_bits": 92.5533623391822,
+              "beta": 446,
+              "k1": 56,
+              "notes": "L=8, beta_s=446, f_bkz=39, f_s=0, t_tree=145.1"
+            },
+            {
+              "model": "split-expanded",
+              "target_id": "mldsa-44-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 155.34898075921564,
+              "ram_bits": 92.76088108882162,
+              "beta": 447,
+              "k1": 52,
+              "notes": "L=8, beta_s=447, f_bkz=39, f_s=0, t_tree=145.0"
+            },
+            {
+              "model": "split-spherical-strict",
+              "target_id": "mldsa-44-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 151.99467321756748,
+              "ram_bits": 90.06313734350913,
+              "beta": 434,
+              "k1": 10,
+              "notes": "L=4, beta_s=434, f_bkz=38, f_s=0, eta=(0.208->0.208), aZ1=1.65, t_tree=148.9"
+            },
+            {
+              "model": "split-spherical-expanded",
+              "target_id": "mldsa-44-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 151.9728723924257,
+              "ram_bits": 89.44058109459087,
+              "beta": 435,
+              "k1": 4,
+              "notes": "L=4, beta_s=427, f_bkz=38, f_s=8, eta=(0.222->0.235), aZ1=1.65, t_tree=147.9"
+            },
+            {
+              "model": "code-split-strict",
+              "target_id": "mldsa-44-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 150.94594239773852,
+              "ram_bits": 89.44058109459087,
+              "beta": 431,
+              "k1": 0,
+              "notes": "L=1, beta_s=431, k1=0/0 (l1=0.78q), p'=1, r=0 (+0b), t_tree=0.0"
+            },
+            {
+              "model": "code-split-expanded",
+              "target_id": "mldsa-44-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 150.94594239773852,
+              "ram_bits": 89.44058109459087,
+              "beta": 431,
+              "k1": 0,
+              "notes": "L=1, beta_s=431, k1=0/0 (l1=0.78q), p'=1, r=0 (+0b), t_tree=0.0"
+            }
+          ],
+          "best_delta_vs_rand": -0.7296390732618647
+        },
+        {
+          "target_id": "mldsa-44-suf",
+          "suite": "fips204",
+          "source": "NIST FIPS 204 (2024), ML-DSA-44",
+          "metric": "matzov22-gates",
+          "slack": "physical",
+          "d4f": "standard-ducas18",
+          "asymmetric": false,
+          "estimates": [
+            {
+              "model": "le-zgsa",
+              "target_id": "mldsa-44-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 150.13713721862885,
+              "ram_bits": 88.8180248456726,
+              "beta": 428,
+              "k1": 0,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=428, f_bkz=37"
+            },
+            {
+              "model": "dilithium-rand",
+              "target_id": "mldsa-44-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 150.13713721862885,
+              "ram_bits": 88.8180248456726,
+              "beta": 428,
+              "k1": 0,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=428, f_bkz=37"
+            },
+            {
+              "model": "code-l1",
+              "target_id": "mldsa-44-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 150.13713721862885,
+              "ram_bits": 88.8180248456726,
+              "beta": 428,
+              "k1": 0,
+              "notes": "L=1, beta_s=428, f_bkz=37, l1=0.81q, p'=1, r=0 (+0b)"
+            },
+            {
+              "model": "split-strict-passive",
+              "target_id": "mldsa-44-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 154.5745524836536,
+              "ram_bits": 92.13832483990335,
+              "beta": 444,
+              "k1": 56,
+              "notes": "L=8, beta_s=444, f_bkz=38, f_s=0, t_tree=149.6"
+            },
+            {
+              "model": "split-strict-bdgl",
+              "target_id": "mldsa-44-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 153.94379942238152,
+              "ram_bits": 91.72328734062451,
+              "beta": 442,
+              "k1": 56,
+              "notes": "L=8, beta_s=442, f_bkz=38, f_s=0, t_tree=143.4"
+            },
+            {
+              "model": "split-expanded",
+              "target_id": "mldsa-44-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 154.23807392507544,
+              "ram_bits": 91.93080609026393,
+              "beta": 443,
+              "k1": 52,
+              "notes": "L=8, beta_s=443, f_bkz=38, f_s=0, t_tree=142.9"
+            },
+            {
+              "model": "split-spherical-strict",
+              "target_id": "mldsa-44-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 150.68238044079382,
+              "ram_bits": 89.23306234495145,
+              "beta": 430,
+              "k1": 8,
+              "notes": "L=4, beta_s=430, f_bkz=38, f_s=0, eta=(0.208->0.208), aZ1=1.65, t_tree=147.8"
+            },
+            {
+              "model": "split-spherical-expanded",
+              "target_id": "mldsa-44-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 150.68238044079382,
+              "ram_bits": 89.23306234495145,
+              "beta": 430,
+              "k1": 8,
+              "notes": "L=4, beta_s=430, f_bkz=38, f_s=0, eta=(0.208->0.208), aZ1=1.65, t_tree=147.8"
+            },
+            {
+              "model": "code-split-strict",
+              "target_id": "mldsa-44-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 150.13713721862885,
+              "ram_bits": 88.8180248456726,
+              "beta": 428,
+              "k1": 0,
+              "notes": "L=1, beta_s=428, k1=0/0 (l1=0.81q), p'=1, r=0 (+0b), t_tree=0.0"
+            },
+            {
+              "model": "code-split-expanded",
+              "target_id": "mldsa-44-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 150.13713721862885,
+              "ram_bits": 88.8180248456726,
+              "beta": 428,
+              "k1": 0,
+              "notes": "L=1, beta_s=428, k1=0/0 (l1=0.81q), p'=1, r=0 (+0b), t_tree=0.0"
+            }
+          ],
+          "best_delta_vs_rand": 0.0
+        },
+        {
+          "target_id": "mldsa-65-euf",
+          "suite": "fips204",
+          "source": "NIST FIPS 204 (2024), ML-DSA-65",
+          "metric": "matzov22-gates",
+          "slack": "physical",
+          "d4f": "standard-ducas18",
+          "asymmetric": false,
+          "estimates": [
+            {
+              "model": "le-zgsa",
+              "target_id": "mldsa-65-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 222.72215110729917,
+              "ram_bits": 139.24508100805213,
+              "beta": 691,
+              "k1": 54,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=671, f_bkz=53"
+            },
+            {
+              "model": "dilithium-rand",
+              "target_id": "mldsa-65-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 212.98493074900102,
+              "ram_bits": 133.43455601814833,
+              "beta": 655,
+              "k1": 0,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=643, f_bkz=51"
+            },
+            {
+              "model": "code-l1",
+              "target_id": "mldsa-65-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 213.5140951450574,
+              "ram_bits": 133.64207476778773,
+              "beta": 656,
+              "k1": 0,
+              "notes": "L=1, beta_s=644, f_bkz=51, l1=1.84q, p'=2, r=56 (+56b)"
+            },
+            {
+              "model": "split-strict-passive",
+              "target_id": "mldsa-65-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 213.66513156093643,
+              "ram_bits": 133.64207476778773,
+              "beta": 657,
+              "k1": 120,
+              "notes": "L=8, beta_s=644, f_bkz=51, f_s=13, t_tree=210.5"
+            },
+            {
+              "model": "split-strict-bdgl",
+              "target_id": "mldsa-65-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 213.01114832840923,
+              "ram_bits": 134.47214976634544,
+              "beta": 653,
+              "k1": 118,
+              "notes": "L=8, beta_s=648, f_bkz=51, f_s=5, t_tree=202.6"
+            },
+            {
+              "model": "split-expanded",
+              "target_id": "mldsa-65-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 212.2868920423349,
+              "ram_bits": 139.24508100805213,
+              "beta": 652,
+              "k1": 128,
+              "notes": "L=8, beta_s=643, f_bkz=51, f_s=9, t_tree=205.4"
+            },
+            {
+              "model": "split-spherical-strict",
+              "target_id": "mldsa-65-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 212.2821452319864,
+              "ram_bits": 133.43455601814833,
+              "beta": 652,
+              "k1": 116,
+              "notes": "L=8, beta_s=643, f_bkz=51, f_s=9, eta=(0.208->0.208), aZ1=1.85, t_tree=203.0"
+            },
+            {
+              "model": "split-spherical-expanded",
+              "target_id": "mldsa-65-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 211.63266154184612,
+              "ram_bits": 139.24508100805213,
+              "beta": 650,
+              "k1": 119,
+              "notes": "L=8, beta_s=637, f_bkz=51, f_s=13, eta=(0.222->0.235), aZ1=1.85, t_tree=208.6"
+            },
+            {
+              "model": "code-split-strict",
+              "target_id": "mldsa-65-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 211.965727268901,
+              "ram_bits": 133.2270372685089,
+              "beta": 651,
+              "k1": 48,
+              "notes": "L=2, beta_s=642, k1=48/117 (l1=1.48q), p'=2, r=26 (+26b), t_tree=174.8"
+            },
+            {
+              "model": "code-split-expanded",
+              "target_id": "mldsa-65-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 211.63266154184612,
+              "ram_bits": 139.24508100805213,
+              "beta": 650,
+              "k1": 119,
+              "notes": "L=8, beta_s=637, k1=119/119 (l1=1.00q), p'=1, r=0 (+0b), t_tree=208.6"
+            }
+          ],
+          "best_delta_vs_rand": -1.3522692071549045
+        },
+        {
+          "target_id": "mldsa-65-euf-ai",
+          "suite": "fips204",
+          "source": "NIST FIPS 204 (2024), ML-DSA-65",
+          "metric": "matzov22-gates",
+          "slack": "physical",
+          "d4f": "standard-ducas18",
+          "asymmetric": false,
+          "estimates": [
+            {
+              "model": "le-zgsa",
+              "target_id": "mldsa-65-euf-ai",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 223.74036039557106,
+              "ram_bits": 139.8676372569704,
+              "beta": 695,
+              "k1": 55,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=674, f_bkz=53"
+            },
+            {
+              "model": "dilithium-rand",
+              "target_id": "mldsa-65-euf-ai",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 213.96781017574023,
+              "ram_bits": 134.67966851598484,
+              "beta": 658,
+              "k1": 0,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=649, f_bkz=51"
+            },
+            {
+              "model": "code-l1",
+              "target_id": "mldsa-65-euf-ai",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 214.55183351171578,
+              "ram_bits": 135.0947060152637,
+              "beta": 660,
+              "k1": 0,
+              "notes": "L=1, beta_s=651, f_bkz=51, l1=1.82q, p'=2, r=54 (+54b)"
+            },
+            {
+              "model": "split-strict-passive",
+              "target_id": "mldsa-65-euf-ai",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 215.1061491837442,
+              "ram_bits": 134.67966851598484,
+              "beta": 662,
+              "k1": 120,
+              "notes": "L=8, beta_s=649, f_bkz=51, f_s=13, t_tree=212.7"
+            },
+            {
+              "model": "split-strict-bdgl",
+              "target_id": "mldsa-65-euf-ai",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 214.49338298247045,
+              "ram_bits": 135.0947060152637,
+              "beta": 660,
+              "k1": 123,
+              "notes": "L=8, beta_s=651, f_bkz=51, f_s=9, t_tree=203.0"
+            },
+            {
+              "model": "split-expanded",
+              "target_id": "mldsa-65-euf-ai",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 213.62682625543857,
+              "ram_bits": 139.8676372569704,
+              "beta": 657,
+              "k1": 119,
+              "notes": "L=8, beta_s=648, f_bkz=51, f_s=9, t_tree=206.1"
+            },
+            {
+              "model": "split-spherical-strict",
+              "target_id": "mldsa-65-euf-ai",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 213.51663685767807,
+              "ram_bits": 134.88718726562428,
+              "beta": 655,
+              "k1": 114,
+              "notes": "L=8, beta_s=650, f_bkz=51, f_s=5, eta=(0.208->0.208), aZ1=1.85, t_tree=206.0"
+            },
+            {
+              "model": "split-spherical-expanded",
+              "target_id": "mldsa-65-euf-ai",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 212.79820824289322,
+              "ram_bits": 139.8676372569704,
+              "beta": 655,
+              "k1": 114,
+              "notes": "L=8, beta_s=642, f_bkz=51, f_s=13, eta=(0.222->0.235), aZ1=1.85, t_tree=207.3"
+            },
+            {
+              "model": "code-split-strict",
+              "target_id": "mldsa-65-euf-ai",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 213.06908591388097,
+              "ram_bits": 134.0571122670666,
+              "beta": 655,
+              "k1": 48,
+              "notes": "L=2, beta_s=646, k1=48/114 (l1=1.45q), p'=2, r=25 (+25b), t_tree=175.5"
+            },
+            {
+              "model": "code-split-expanded",
+              "target_id": "mldsa-65-euf-ai",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 212.7541677319349,
+              "ram_bits": 139.8676372569704,
+              "beta": 654,
+              "k1": 96,
+              "notes": "L=4, beta_s=645, k1=96/116 (l1=1.12q), p'=2, r=14 (+14b), t_tree=199.3"
+            }
+          ],
+          "best_delta_vs_rand": -1.2136424438053268
+        },
+        {
+          "target_id": "mldsa-65-suf",
+          "suite": "fips204",
+          "source": "NIST FIPS 204 (2024), ML-DSA-65",
+          "metric": "matzov22-gates",
+          "slack": "physical",
+          "d4f": "standard-ducas18",
+          "asymmetric": false,
+          "estimates": [
+            {
+              "model": "le-zgsa",
+              "target_id": "mldsa-65-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 221.07854007687584,
+              "ram_bits": 137.9999685102156,
+              "beta": 686,
+              "k1": 68,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=665, f_bkz=53"
+            },
+            {
+              "model": "dilithium-rand",
+              "target_id": "mldsa-65-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 203.16419647638557,
+              "ram_bits": 127.00147477932624,
+              "beta": 619,
+              "k1": 0,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=612, f_bkz=49"
+            },
+            {
+              "model": "code-l1",
+              "target_id": "mldsa-65-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 204.0402489153131,
+              "ram_bits": 127.6240310282445,
+              "beta": 622,
+              "k1": 0,
+              "notes": "L=1, beta_s=615, f_bkz=49, l1=2.61q, p'=3, r=78 (+124b)"
+            },
+            {
+              "model": "split-strict-passive",
+              "target_id": "mldsa-65-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 201.3288347834824,
+              "ram_bits": 125.75636228148971,
+              "beta": 613,
+              "k1": 179,
+              "notes": "L=8, beta_s=606, f_bkz=49, f_s=7, t_tree=191.9"
+            },
+            {
+              "model": "split-strict-bdgl",
+              "target_id": "mldsa-65-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 201.32711460552707,
+              "ram_bits": 125.75636228148971,
+              "beta": 613,
+              "k1": 179,
+              "notes": "L=8, beta_s=606, f_bkz=49, f_s=7, t_tree=189.2"
+            },
+            {
+              "model": "split-expanded",
+              "target_id": "mldsa-65-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 199.62932322533032,
+              "ram_bits": 137.9999685102156,
+              "beta": 607,
+              "k1": 188,
+              "notes": "L=8, beta_s=597, f_bkz=48, f_s=10, t_tree=194.5"
+            },
+            {
+              "model": "split-spherical-strict",
+              "target_id": "mldsa-65-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 200.44838607860842,
+              "ram_bits": 125.13380603257144,
+              "beta": 609,
+              "k1": 185,
+              "notes": "L=8, beta_s=603, f_bkz=48, f_s=6, eta=(0.208->0.208), aZ1=1.85, t_tree=183.5"
+            },
+            {
+              "model": "split-spherical-expanded",
+              "target_id": "mldsa-65-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 198.17468063789727,
+              "ram_bits": 137.9999685102156,
+              "beta": 600,
+              "k1": 215,
+              "notes": "L=16, beta_s=594, f_bkz=48, f_s=6, eta=(0.235->0.235), aZ1=1.85, t_tree=196.0"
+            },
+            {
+              "model": "code-split-strict",
+              "target_id": "mldsa-65-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 199.60420284700217,
+              "ram_bits": 124.51124978365317,
+              "beta": 606,
+              "k1": 120,
+              "notes": "L=4, beta_s=600, k1=120/190 (l1=1.52q), p'=2, r=28 (+28b), t_tree=187.1"
+            },
+            {
+              "model": "code-split-expanded",
+              "target_id": "mldsa-65-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 197.8726236731601,
+              "ram_bits": 137.9999685102156,
+              "beta": 600,
+              "k1": 180,
+              "notes": "L=8, beta_s=594, k1=180/199 (l1=1.13q), p'=2, r=14 (+14b), t_tree=193.0"
+            }
+          ],
+          "best_delta_vs_rand": -5.291572803225478
+        },
+        {
+          "target_id": "mldsa-87-euf",
+          "suite": "fips204",
+          "source": "NIST FIPS 204 (2024), ML-DSA-87",
+          "metric": "matzov22-gates",
+          "slack": "physical",
+          "d4f": "standard-ducas18",
+          "asymmetric": false,
+          "estimates": [
+            {
+              "model": "le-zgsa",
+              "target_id": "mldsa-87-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 311.1234546840961,
+              "ram_bits": 201.91574339915758,
+              "beta": 1009,
+              "k1": 82,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=973, f_bkz=70"
+            },
+            {
+              "model": "dilithium-rand",
+              "target_id": "mldsa-87-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 290.8161343263539,
+              "ram_bits": 188.63454342223457,
+              "beta": 936,
+              "k1": 0,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=909, f_bkz=67"
+            },
+            {
+              "model": "code-l1",
+              "target_id": "mldsa-87-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 291.4035159713377,
+              "ram_bits": 189.0495809215134,
+              "beta": 938,
+              "k1": 0,
+              "notes": "L=1, beta_s=911, f_bkz=67, l1=2.23q, p'=3, r=75 (+119b)"
+            },
+            {
+              "model": "split-strict-passive",
+              "target_id": "mldsa-87-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 288.7554430606393,
+              "ram_bits": 187.80446842367687,
+              "beta": 927,
+              "k1": 204,
+              "notes": "L=8, beta_s=905, f_bkz=66, f_s=22, t_tree=275.7"
+            },
+            {
+              "model": "split-strict-bdgl",
+              "target_id": "mldsa-87-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 288.75527349053925,
+              "ram_bits": 187.80446842367687,
+              "beta": 927,
+              "k1": 204,
+              "notes": "L=8, beta_s=905, f_bkz=66, f_s=22, t_tree=268.4"
+            },
+            {
+              "model": "split-expanded",
+              "target_id": "mldsa-87-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 286.71430720823895,
+              "ram_bits": 201.91574339915758,
+              "beta": 920,
+              "k1": 215,
+              "notes": "L=8, beta_s=898, f_bkz=66, f_s=22, t_tree=279.2"
+            },
+            {
+              "model": "split-spherical-strict",
+              "target_id": "mldsa-87-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 287.2918681318977,
+              "ram_bits": 186.76687467547976,
+              "beta": 922,
+              "k1": 212,
+              "notes": "L=8, beta_s=900, f_bkz=66, f_s=22, eta=(0.208->0.208), aZ1=1.85, t_tree=262.4"
+            },
+            {
+              "model": "split-spherical-expanded",
+              "target_id": "mldsa-87-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 284.99623674684887,
+              "ram_bits": 201.91574339915758,
+              "beta": 913,
+              "k1": 249,
+              "notes": "L=16, beta_s=892, f_bkz=65, f_s=21, eta=(0.225->0.248), aZ1=1.85, t_tree=280.2"
+            },
+            {
+              "model": "code-split-strict",
+              "target_id": "mldsa-87-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 287.29704551019574,
+              "ram_bits": 187.18191217475862,
+              "beta": 921,
+              "k1": 162,
+              "notes": "L=8, beta_s=902, k1=162/213 (l1=1.25q), p'=2, r=14 (+14b), t_tree=277.5"
+            },
+            {
+              "model": "code-split-expanded",
+              "target_id": "mldsa-87-euf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 284.92954039690835,
+              "ram_bits": 201.91574339915758,
+              "beta": 913,
+              "k1": 253,
+              "notes": "L=16, beta_s=891, k1=253/225 (l1=0.88q), p'=1, r=0 (+0b), t_tree=280.6"
+            }
+          ],
+          "best_delta_vs_rand": -5.886593929445553
+        },
+        {
+          "target_id": "mldsa-87-euf-ai",
+          "suite": "fips204",
+          "source": "NIST FIPS 204 (2024), ML-DSA-87",
+          "metric": "matzov22-gates",
+          "slack": "physical",
+          "d4f": "standard-ducas18",
+          "asymmetric": false,
+          "estimates": [
+            {
+              "model": "le-zgsa",
+              "target_id": "mldsa-87-euf-ai",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 311.4421537341157,
+              "ram_bits": 203.1608558969941,
+              "beta": 1011,
+              "k1": 83,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=979, f_bkz=71"
+            },
+            {
+              "model": "dilithium-rand",
+              "target_id": "mldsa-87-euf-ai",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 291.0746912887611,
+              "ram_bits": 189.46461842079225,
+              "beta": 936,
+              "k1": 0,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=913, f_bkz=67"
+            },
+            {
+              "model": "code-l1",
+              "target_id": "mldsa-87-euf-ai",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 291.9511227266458,
+              "ram_bits": 190.08717466971052,
+              "beta": 939,
+              "k1": 0,
+              "notes": "L=1, beta_s=916, f_bkz=67, l1=2.22q, p'=3, r=74 (+117b)"
+            },
+            {
+              "model": "split-strict-passive",
+              "target_id": "mldsa-87-euf-ai",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 289.4539156770992,
+              "ram_bits": 188.21950592295573,
+              "beta": 930,
+              "k1": 199,
+              "notes": "L=8, beta_s=907, f_bkz=66, f_s=23, t_tree=275.8"
+            },
+            {
+              "model": "split-strict-bdgl",
+              "target_id": "mldsa-87-euf-ai",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 289.45380460440464,
+              "ram_bits": 188.21950592295573,
+              "beta": 930,
+              "k1": 199,
+              "notes": "L=8, beta_s=907, f_bkz=66, f_s=23, t_tree=268.5"
+            },
+            {
+              "model": "split-expanded",
+              "target_id": "mldsa-87-euf-ai",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 287.13262863112715,
+              "ram_bits": 203.1608558969941,
+              "beta": 922,
+              "k1": 211,
+              "notes": "L=8, beta_s=899, f_bkz=66, f_s=23, t_tree=281.0"
+            },
+            {
+              "model": "split-spherical-strict",
+              "target_id": "mldsa-87-euf-ai",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 287.99026778176255,
+              "ram_bits": 187.18191217475862,
+              "beta": 925,
+              "k1": 207,
+              "notes": "L=8, beta_s=902, f_bkz=66, f_s=23, eta=(0.208->0.208), aZ1=1.85, t_tree=262.2"
+            },
+            {
+              "model": "split-spherical-expanded",
+              "target_id": "mldsa-87-euf-ai",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 285.5031028962939,
+              "ram_bits": 203.1608558969941,
+              "beta": 917,
+              "k1": 251,
+              "notes": "L=16, beta_s=890, f_bkz=66, f_s=27, eta=(0.235->0.235), aZ1=1.85, t_tree=281.9"
+            },
+            {
+              "model": "code-split-strict",
+              "target_id": "mldsa-87-euf-ai",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 287.5861022692668,
+              "ram_bits": 187.38943092439803,
+              "beta": 922,
+              "k1": 126,
+              "notes": "L=4, beta_s=903, k1=126/211 (l1=1.45q), p'=2, r=30 (+30b), t_tree=275.7"
+            },
+            {
+              "model": "code-split-expanded",
+              "target_id": "mldsa-87-euf-ai",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 285.40458172869495,
+              "ram_bits": 203.1608558969941,
+              "beta": 917,
+              "k1": 204,
+              "notes": "L=8, beta_s=890, k1=204/219 (l1=1.07q), p'=2, r=14 (+14b), t_tree=277.3"
+            }
+          ],
+          "best_delta_vs_rand": -5.670109560066123
+        },
+        {
+          "target_id": "mldsa-87-suf",
+          "suite": "fips204",
+          "source": "NIST FIPS 204 (2024), ML-DSA-87",
+          "metric": "matzov22-gates",
+          "slack": "physical",
+          "d4f": "standard-ducas18",
+          "asymmetric": false,
+          "estimates": [
+            {
+              "model": "le-zgsa",
+              "target_id": "mldsa-87-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 308.2226347817631,
+              "ram_bits": 200.87814965096047,
+              "beta": 999,
+              "k1": 100,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=968, f_bkz=70"
+            },
+            {
+              "model": "dilithium-rand",
+              "target_id": "mldsa-87-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 279.0947181565222,
+              "ram_bits": 180.95634968557596,
+              "beta": 892,
+              "k1": 0,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=872, f_bkz=64"
+            },
+            {
+              "model": "code-l1",
+              "target_id": "mldsa-87-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 280.3836457989635,
+              "ram_bits": 180.12627468701825,
+              "beta": 899,
+              "k1": 0,
+              "notes": "L=1, beta_s=868, f_bkz=65, l1=2.97q, p'=5, r=88 (+204b)"
+            },
+            {
+              "model": "split-strict-passive",
+              "target_id": "mldsa-87-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 274.538803919005,
+              "ram_bits": 177.6360496913452,
+              "beta": 876,
+              "k1": 281,
+              "notes": "L=16, beta_s=856, f_bkz=63, f_s=20, t_tree=267.6"
+            },
+            {
+              "model": "split-strict-bdgl",
+              "target_id": "mldsa-87-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 274.2368051820884,
+              "ram_bits": 177.4285309417058,
+              "beta": 875,
+              "k1": 282,
+              "notes": "L=16, beta_s=855, f_bkz=63, f_s=20, t_tree=265.1"
+            },
+            {
+              "model": "split-expanded",
+              "target_id": "mldsa-87-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 270.6076514325071,
+              "ram_bits": 199.444,
+              "beta": 862,
+              "k1": 302,
+              "notes": "L=16, beta_s=838, f_bkz=63, f_s=24, t_tree=268.7"
+            },
+            {
+              "model": "split-spherical-strict",
+              "target_id": "mldsa-87-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 271.89514314348065,
+              "ram_bits": 175.7683809445904,
+              "beta": 867,
+              "k1": 294,
+              "notes": "L=16, beta_s=847, f_bkz=63, f_s=20, eta=(0.208->0.208), aZ1=1.85, t_tree=262.6"
+            },
+            {
+              "model": "split-spherical-expanded",
+              "target_id": "mldsa-87-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 267.7134686304541,
+              "ram_bits": 200.87814965096047,
+              "beta": 850,
+              "k1": 340,
+              "notes": "L=16, beta_s=831, f_bkz=62, f_s=19, eta=(0.245->0.245), aZ1=1.85, t_tree=266.0"
+            },
+            {
+              "model": "code-split-strict",
+              "target_id": "mldsa-87-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 271.47612350263466,
+              "ram_bits": 175.97589969422984,
+              "beta": 864,
+              "k1": 228,
+              "notes": "L=8, beta_s=848, k1=228/299 (l1=1.38q), p'=2, r=23 (+23b), t_tree=260.4"
+            },
+            {
+              "model": "code-split-expanded",
+              "target_id": "mldsa-87-suf",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 267.7134686304541,
+              "ram_bits": 200.87814965096047,
+              "beta": 850,
+              "k1": 340,
+              "notes": "L=16, beta_s=831, k1=340/320 (l1=0.91q), p'=1, r=0 (+0b), t_tree=266.0"
+            }
+          ],
+          "best_delta_vs_rand": -11.381249526068132
+        },
+        {
+          "target_id": "thresh-mldsa-65-q6",
+          "suite": "threshold-mldsa",
+          "source": "Threshold ML-DSA high-slack regime (s = floor(q/6))",
+          "metric": "matzov22-gates",
+          "slack": "physical",
+          "d4f": "standard-ducas18",
+          "asymmetric": false,
+          "estimates": [
+            {
+              "model": "le-zgsa",
+              "target_id": "thresh-mldsa-65-q6",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 218.0355410633758,
+              "ram_bits": 136.9623747620185,
+              "beta": 674,
+              "k1": 86,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=660, f_bkz=52"
+            },
+            {
+              "model": "dilithium-rand",
+              "target_id": "thresh-mldsa-65-q6",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 195.57260525067014,
+              "ram_bits": 121.60598728870127,
+              "beta": 591,
+              "k1": 0,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=586, f_bkz=47"
+            },
+            {
+              "model": "code-l1",
+              "target_id": "thresh-mldsa-65-q6",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 196.48493552141412,
+              "ram_bits": 121.60598728870127,
+              "beta": 596,
+              "k1": 0,
+              "notes": "L=1, beta_s=586, f_bkz=48, l1=3.44q, p'=5, r=84 (+195b)"
+            },
+            {
+              "model": "split-strict-passive",
+              "target_id": "thresh-mldsa-65-q6",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 190.97353302234737,
+              "ram_bits": 118.28568729447052,
+              "beta": 574,
+              "k1": 241,
+              "notes": "L=16, beta_s=570, f_bkz=46, f_s=4, t_tree=187.9"
+            },
+            {
+              "model": "split-strict-bdgl",
+              "target_id": "thresh-mldsa-65-q6",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 190.87724514401242,
+              "ram_bits": 118.28568729447052,
+              "beta": 574,
+              "k1": 241,
+              "notes": "L=16, beta_s=570, f_bkz=46, f_s=4, t_tree=186.8"
+            },
+            {
+              "model": "split-expanded",
+              "target_id": "thresh-mldsa-65-q6",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 188.54176890374774,
+              "ram_bits": 128.34,
+              "beta": 566,
+              "k1": 254,
+              "notes": "L=16, beta_s=558, f_bkz=46, f_s=8, t_tree=186.4"
+            },
+            {
+              "model": "split-spherical-strict",
+              "target_id": "thresh-mldsa-65-q6",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 189.2149549855455,
+              "ram_bits": 117.66313104555225,
+              "beta": 567,
+              "k1": 252,
+              "notes": "L=16, beta_s=567, f_bkz=46, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=175.6"
+            },
+            {
+              "model": "split-spherical-expanded",
+              "target_id": "thresh-mldsa-65-q6",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 186.5838097861641,
+              "ram_bits": 129.95499999999998,
+              "beta": 557,
+              "k1": 269,
+              "notes": "L=16, beta_s=553, f_bkz=45, f_s=4, eta=(0.235->0.235), aZ1=1.85, t_tree=185.0"
+            },
+            {
+              "model": "code-split-strict",
+              "target_id": "thresh-mldsa-65-q6",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 188.4742733432649,
+              "ram_bits": 116.62553729735514,
+              "beta": 566,
+              "k1": 192,
+              "notes": "L=8, beta_s=562, k1=192/254 (l1=1.47q), p'=2, r=25 (+25b), t_tree=173.8"
+            },
+            {
+              "model": "code-split-expanded",
+              "target_id": "thresh-mldsa-65-q6",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 185.97374581899544,
+              "ram_bits": 136.9623747620185,
+              "beta": 557,
+              "k1": 222,
+              "notes": "L=8, beta_s=549, k1=222/269 (l1=1.34q), p'=2, r=16 (+16b), t_tree=182.8"
+            }
+          ],
+          "best_delta_vs_rand": -9.598859431674697
+        },
+        {
+          "target_id": "thresh-mldsa-65-q4",
+          "suite": "threshold-mldsa",
+          "source": "Threshold ML-DSA high-slack regime (s = floor(q/4))",
+          "metric": "matzov22-gates",
+          "slack": "physical",
+          "d4f": "standard-ducas18",
+          "asymmetric": false,
+          "estimates": [
+            {
+              "model": "le-zgsa",
+              "target_id": "thresh-mldsa-65-q4",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 209.83725225596527,
+              "ram_bits": 131.15184977211467,
+              "beta": 644,
+              "k1": 131,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=632, f_bkz=50"
+            },
+            {
+              "model": "dilithium-rand",
+              "target_id": "thresh-mldsa-65-q4",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 185.55184886291227,
+              "ram_bits": 114.3428310513215,
+              "beta": 555,
+              "k1": 0,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=551, f_bkz=45"
+            },
+            {
+              "model": "code-l1",
+              "target_id": "thresh-mldsa-65-q4",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 187.1419187940998,
+              "ram_bits": 114.96538730023977,
+              "beta": 562,
+              "k1": 0,
+              "notes": "L=1, beta_s=554, f_bkz=46, l1=5.11q, p'=7, r=114 (+320b)"
+            },
+            {
+              "model": "split-strict-passive",
+              "target_id": "thresh-mldsa-65-q4",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 179.77377318528644,
+              "ram_bits": 107.90974981249943,
+              "beta": 534,
+              "k1": 307,
+              "notes": "L=16, beta_s=520, f_bkz=44, f_s=14, t_tree=178.2"
+            },
+            {
+              "model": "split-strict-bdgl",
+              "target_id": "thresh-mldsa-65-q4",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 179.77377318066812,
+              "ram_bits": 107.90974981249943,
+              "beta": 534,
+              "k1": 307,
+              "notes": "L=16, beta_s=520, f_bkz=44, f_s=14, t_tree=178.2"
+            },
+            {
+              "model": "split-expanded",
+              "target_id": "thresh-mldsa-65-q4",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 179.77377318066812,
+              "ram_bits": 107.90974981249943,
+              "beta": 534,
+              "k1": 307,
+              "notes": "L=16, beta_s=520, f_bkz=44, f_s=14, t_tree=178.2"
+            },
+            {
+              "model": "split-spherical-strict",
+              "target_id": "thresh-mldsa-65-q4",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 171.76494126576137,
+              "ram_bits": 104.17441231898982,
+              "beta": 506,
+              "k1": 353,
+              "notes": "L=32, beta_s=502, f_bkz=42, f_s=4, eta=(0.208->0.208), aZ1=2.20, t_tree=160.6"
+            },
+            {
+              "model": "split-spherical-expanded",
+              "target_id": "thresh-mldsa-65-q4",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 169.3295653601543,
+              "ram_bits": 113.505,
+              "beta": 497,
+              "k1": 368,
+              "notes": "L=16, beta_s=483, f_bkz=42, f_s=14, eta=(0.235->0.235), aZ1=2.20, t_tree=167.4"
+            },
+            {
+              "model": "code-split-strict",
+              "target_id": "thresh-mldsa-65-q4",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 170.28397321819602,
+              "ram_bits": 103.75937481971098,
+              "beta": 500,
+              "k1": 270,
+              "notes": "L=8, beta_s=500, k1=270/363 (l1=1.88q), p'=2, r=50 (+50b), t_tree=161.1"
+            },
+            {
+              "model": "code-split-expanded",
+              "target_id": "thresh-mldsa-65-q4",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 168.52706720085487,
+              "ram_bits": 115.61999999999999,
+              "beta": 492,
+              "k1": 306,
+              "notes": "L=8, beta_s=492, k1=306/377 (l1=1.62q), p'=2, r=31 (+31b), t_tree=166.5"
+            }
+          ],
+          "best_delta_vs_rand": -17.024781662057393
+        },
+        {
+          "target_id": "thresh-mldsa-87-q6",
+          "suite": "threshold-mldsa",
+          "source": "Threshold ML-DSA high-slack regime (s = floor(q/6))",
+          "metric": "matzov22-gates",
+          "slack": "physical",
+          "d4f": "standard-ducas18",
+          "asymmetric": false,
+          "estimates": [
+            {
+              "model": "le-zgsa",
+              "target_id": "thresh-mldsa-87-q6",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 303.5015372212567,
+              "ram_bits": 198.18040590564797,
+              "beta": 981,
+              "k1": 125,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=955, f_bkz=69"
+            },
+            {
+              "model": "dilithium-rand",
+              "target_id": "thresh-mldsa-87-q6",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 268.5573407606726,
+              "ram_bits": 173.48567469855675,
+              "beta": 854,
+              "k1": 0,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=836, f_bkz=62"
+            },
+            {
+              "model": "code-l1",
+              "target_id": "thresh-mldsa-87-q6",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 270.3294757389505,
+              "ram_bits": 174.10823094747502,
+              "beta": 862,
+              "k1": 0,
+              "notes": "L=1, beta_s=839, f_bkz=63, l1=3.97q, p'=5, r=135 (+313b)"
+            },
+            {
+              "model": "split-strict-passive",
+              "target_id": "thresh-mldsa-87-q6",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 259.7930557433946,
+              "ram_bits": 167.67514970865295,
+              "beta": 821,
+              "k1": 364,
+              "notes": "L=16, beta_s=808, f_bkz=60, f_s=13, t_tree=254.2"
+            },
+            {
+              "model": "split-strict-bdgl",
+              "target_id": "thresh-mldsa-87-q6",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 259.79041785453165,
+              "ram_bits": 167.67514970865295,
+              "beta": 821,
+              "k1": 364,
+              "notes": "L=16, beta_s=808, f_bkz=60, f_s=13, t_tree=254.1"
+            },
+            {
+              "model": "split-expanded",
+              "target_id": "thresh-mldsa-87-q6",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 255.84271059872532,
+              "ram_bits": 181.93,
+              "beta": 808,
+              "k1": 384,
+              "notes": "L=16, beta_s=791, f_bkz=60, f_s=17, t_tree=253.6"
+            },
+            {
+              "model": "split-spherical-strict",
+              "target_id": "thresh-mldsa-87-q6",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 256.08834743996067,
+              "ram_bits": 164.56236846406162,
+              "beta": 810,
+              "k1": 381,
+              "notes": "L=32, beta_s=793, f_bkz=60, f_s=17, eta=(0.208->0.208), aZ1=2.00, t_tree=245.5"
+            },
+            {
+              "model": "split-spherical-expanded",
+              "target_id": "thresh-mldsa-87-q6",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 251.48714773294319,
+              "ram_bits": 182.595,
+              "beta": 793,
+              "k1": 407,
+              "notes": "L=16, beta_s=777, f_bkz=59, f_s=16, eta=(0.235->0.235), aZ1=1.85, t_tree=247.3"
+            },
+            {
+              "model": "code-split-strict",
+              "target_id": "thresh-mldsa-87-q6",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 255.4875908988369,
+              "ram_bits": 164.14733096478278,
+              "beta": 808,
+              "k1": 294,
+              "notes": "L=8, beta_s=791, k1=294/384 (l1=1.54q), p'=2, r=35 (+35b), t_tree=242.2"
+            },
+            {
+              "model": "code-split-expanded",
+              "target_id": "thresh-mldsa-87-q6",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 251.30908347232668,
+              "ram_bits": 181.655,
+              "beta": 793,
+              "k1": 378,
+              "notes": "L=16, beta_s=773, k1=378/407 (l1=1.15q), p'=2, r=14 (+14b), t_tree=248.5"
+            }
+          ],
+          "best_delta_vs_rand": -17.24825728834594
+        },
+        {
+          "target_id": "thresh-mldsa-87-q4",
+          "suite": "threshold-mldsa",
+          "source": "Threshold ML-DSA high-slack regime (s = floor(q/4))",
+          "metric": "matzov22-gates",
+          "slack": "physical",
+          "d4f": "standard-ducas18",
+          "asymmetric": false,
+          "estimates": [
+            {
+              "model": "le-zgsa",
+              "target_id": "thresh-mldsa-87-q4",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 291.20982042681175,
+              "ram_bits": 189.46461842079225,
+              "beta": 937,
+              "k1": 189,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=913, f_bkz=67"
+            },
+            {
+              "model": "dilithium-rand",
+              "target_id": "thresh-mldsa-87-q4",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 255.0920573161254,
+              "ram_bits": 163.93981221514335,
+              "beta": 805,
+              "k1": 0,
+              "notes": "slack=sqrt(4/3), wz=1.000, beta_s=790, f_bkz=59"
+            },
+            {
+              "model": "code-l1",
+              "target_id": "thresh-mldsa-87-q4",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 257.733177394586,
+              "ram_bits": 165.80748096189814,
+              "beta": 815,
+              "k1": 0,
+              "notes": "L=1, beta_s=799, f_bkz=60, l1=5.93q, p'=7, r=177 (+497b)"
+            },
+            {
+              "model": "split-strict-passive",
+              "target_id": "thresh-mldsa-87-q4",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 246.30650643374872,
+              "ram_bits": 155.01650598064822,
+              "beta": 772,
+              "k1": 440,
+              "notes": "L=16, beta_s=747, f_bkz=58, f_s=25, t_tree=245.5"
+            },
+            {
+              "model": "split-strict-bdgl",
+              "target_id": "thresh-mldsa-87-q4",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 246.30650643294067,
+              "ram_bits": 155.01650598064822,
+              "beta": 772,
+              "k1": 440,
+              "notes": "L=16, beta_s=747, f_bkz=58, f_s=25, t_tree=245.5"
+            },
+            {
+              "model": "split-expanded",
+              "target_id": "thresh-mldsa-87-q4",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 246.30650643294067,
+              "ram_bits": 155.01650598064822,
+              "beta": 772,
+              "k1": 440,
+              "notes": "L=16, beta_s=747, f_bkz=58, f_s=25, t_tree=245.5"
+            },
+            {
+              "model": "split-spherical-strict",
+              "target_id": "thresh-mldsa-87-q4",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 230.49841224738594,
+              "ram_bits": 146.92327474471074,
+              "beta": 715,
+              "k1": 528,
+              "notes": "L=32, beta_s=708, f_bkz=54, f_s=7, eta=(0.208->0.208), aZ1=2.00, t_tree=218.9"
+            },
+            {
+              "model": "split-spherical-expanded",
+              "target_id": "thresh-mldsa-87-q4",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 226.73978845616867,
+              "ram_bits": 161.67999999999998,
+              "beta": 703,
+              "k1": 547,
+              "notes": "L=32, beta_s=688, f_bkz=54, f_s=15, eta=(0.235->0.235), aZ1=2.20, t_tree=224.9"
+            },
+            {
+              "model": "code-split-strict",
+              "target_id": "thresh-mldsa-87-q4",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 229.28641633147706,
+              "ram_bits": 146.09319974615306,
+              "beta": 711,
+              "k1": 402,
+              "notes": "L=8, beta_s=704, k1=402/535 (l1=2.01q), p'=3, r=48 (+76b), t_tree=218.3"
+            },
+            {
+              "model": "code-split-expanded",
+              "target_id": "thresh-mldsa-87-q4",
+              "metric": "matzov22-gates",
+              "core_svp_bits": 225.86378942790594,
+              "ram_bits": 161.20999999999998,
+              "beta": 701,
+              "k1": 486,
+              "notes": "L=16, beta_s=686, k1=486/550 (l1=1.41q), p'=2, r=26 (+26b), t_tree=223.5"
+            }
+          ],
+          "best_delta_vs_rand": -29.22826788821945
+        }
+      ]
     }
   ]
 }

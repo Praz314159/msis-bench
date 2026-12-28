@@ -95,6 +95,46 @@ fn compare_json_emits_valid_schema_and_published_anchors() {
 }
 
 #[test]
+fn compare_matzov22_gates_cli_emits_expected_anchors() {
+    let out = cli_cmd()
+        .args([
+            "compare",
+            "--spec",
+            "schemes/fips204.toml",
+            "--filter",
+            "mldsa-87-suf",
+            "--models",
+            "le-zgsa,dilithium-rand,code-l1",
+            "--metric",
+            "matzov22",
+            "--slack",
+            "physical",
+            "--format",
+            "json",
+        ])
+        .output()
+        .expect("run compare matzov22");
+    assert!(
+        out.status.success(),
+        "compare matzov22 failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let rows: serde_json::Value =
+        serde_json::from_slice(&out.stdout).expect("valid JSON for matzov22");
+    let arr = rows.as_array().expect("JSON array");
+    assert_eq!(arr.len(), 1);
+    assert_eq!(arr[0]["metric"], "matzov22-gates");
+    let ests = arr[0]["estimates"].as_array().expect("estimates array");
+    assert_eq!(ests.len(), 3);
+    let le_g = ests[0]["core_svp_bits"].as_f64().expect("le gates");
+    let rand_g = ests[1]["core_svp_bits"].as_f64().expect("rand gates");
+    let l1_g = ests[2]["core_svp_bits"].as_f64().expect("code-l1 gates");
+    assert!((le_g - 308.2).abs() < 0.25, "unexpected le_g={le_g}");
+    assert!((rand_g - 279.1).abs() < 0.25, "unexpected rand_g={rand_g}");
+    assert!((l1_g - 280.4).abs() < 0.25, "unexpected l1_g={l1_g}");
+}
+
+#[test]
 fn export_supports_peeled_fplll_and_json_formats() {
     let json_out = cli_cmd()
         .args([

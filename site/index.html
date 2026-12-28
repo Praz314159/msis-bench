@@ -78,7 +78,7 @@
               <strong>msis-bench</strong> tracks concrete attack costs for infinity-norm Module-SIS (<strong>MSIS<sub>∞</sub></strong>)—the hardness assumption behind <strong>FIPS 204 (ML-DSA)</strong>, threshold lattice signatures, and ℓ<sub>∞</sub> commitments and proof systems.
             </p>
             <p class="intro-copy">
-              Every figure below comes directly from runnable Rust estimators in the repository, paired with a <a href="#challenges" class="text-link">scaled challenge ladder</a>. Costs are reported in Core-SVP bits (<strong>lower is a stronger attack</strong>) against NIST's 128-, 192-, and 256-bit guides; FIPS 204 security categories remain intact once concrete gate and memory overheads are counted. <a href="#guide" class="text-link">Read the guide</a>
+              Every figure below comes directly from runnable Rust estimators in the repository, paired with a <a href="#challenges" class="text-link">scaled challenge ladder</a>. Costs are reported in both Core-SVP bits (against NIST's 128-, 192-, and 256-bit guides) and concrete MATZOV22 RAM-model gates (against NIST's 146-, 207-, and 272-gate ceilings); <strong>lower is a stronger attack</strong>. FIPS 204 security categories remain intact once physical memory-access penalties are counted. <a href="#guide" class="text-link">Read the guide</a>
             </p>
           </div>
 
@@ -128,7 +128,7 @@
             <span><svg class="lg-svg" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="3.8" fill="#c43e14"/></svg>Leading solver (beats spec)</span>
             <span><svg class="lg-svg" viewBox="0 0 12 12" aria-hidden="true"><line x1="6" y1="1.5" x2="6" y2="10.5" stroke="#1a1a1a" stroke-width="1.8"/></svg>Spec baseline</span>
             <span><svg class="lg-svg" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="3.2" fill="#ffffff" stroke="#6b6b66" stroke-width="1.4"/></svg>Other solver</span>
-            <span><svg class="lg-svg" viewBox="0 0 12 12" aria-hidden="true"><line x1="6" y1="1" x2="6" y2="11" stroke="#8a8a84" stroke-width="1.1" stroke-dasharray="2 2"/></svg>NIST 128, 192, 256 b</span>
+            <span><svg class="lg-svg" viewBox="0 0 12 12" aria-hidden="true"><line x1="6" y1="1" x2="6" y2="11" stroke="#8a8a84" stroke-width="1.1" stroke-dasharray="2 2"/></svg><span id="standings-legend-nist">NIST 128, 192, 256 b</span></span>
           </div>
         </div>
 
@@ -141,11 +141,11 @@
                   <th class="col-tier">NIST Tier</th>
                   <th class="num col-best">Best Attack</th>
                   <th class="col-leader">Leading Solver</th>
-                  <th class="num col-delta" title="Change relative to the scheme's published single-vector design estimate (dilithium-rand, zero-D4f)">vs. Spec</th>
+                  <th class="num col-delta" title="Change relative to the scheme's published single-vector design estimate (dilithium-rand)">vs. Spec</th>
                   <th class="col-dial">
                     <div class="dial-head">
-                      <span>Core-SVP Scale (bits)</span>
-                      <div class="axis-scale" aria-hidden="true">
+                      <span id="standings-scale-title">Core-SVP Scale (bits)</span>
+                      <div class="axis-scale" id="standings-axis-scale" aria-hidden="true">
                         <span class="axis-mark" style="left:18.52%">128 <small>L1/2</small></span>
                         <span class="axis-mark" style="left:48.15%">192 <small>L3</small></span>
                         <span class="axis-mark" style="left:77.78%">256 <small>L5</small></span>
@@ -410,15 +410,29 @@
             </article>
 
             <article class="manual-section" id="guide-coresvp">
-              <h2>Core-SVP bits vs. real-world attack cost</h2>
+              <h2>Core-SVP bits vs. concrete gates and physical memory</h2>
               <p>
-                Lattice cryptanalysis summarizes attack hardness using the <strong>Core-SVP exponent</strong>: the base-2 logarithm of the leading lattice-sieving cost for a single BKZ blocksize-β call (0.292β classically, or 0.265β with Grover-accelerated quantum sieving).
+                Lattice cryptanalysis uses three progressively more realistic cost models—two of which are runnable side by side on <a href="#standings">Standings</a>:
               </p>
+              <dl class="notation-dl">
+                <div>
+                  <dt>1. Abstract Core-SVP (0.292β / 0.265β)</dt>
+                  <dd>The base-2 logarithm of a single leading BKZ blocksize-β sieve call, ignoring tour multiplicity, concrete bit-level logic gates, and memory access. Deliberately conservative in favor of the attacker.</dd>
+                </div>
+                <div>
+                  <dt>2. Concrete RAM-Model Gates (MATZOV 2022 §5.3 / RC.MATZOV)</dt>
+                  <dd>Counts bit-level 2-input logic gates in the RAM model: progressive BKZ tours (~5.45(d − β) calls) with Ducas18 D4f across all 10 estimators, physical sieve slack √(4/3), oversized single-shot Stage-2 head sieves, and full +22.4 b gate-priced Stage-3 merge trees. Compared directly against NIST's classical gate thresholds: <strong>143</strong> (Cat 1 / AES-128), <strong>146</strong> (Cat 2 / SHA-256), <strong>207</strong> (Cat 3 / AES-192), and <strong>272</strong> (Cat 5 / AES-256).</dd>
+                </div>
+                <div>
+                  <dt>3. Physical Memory-Access Accounting (NIST Hardware Model)</dt>
+                  <dd>RAM-model gates treat random access into 2<sup>138</sup>–2<sup>201</sup> bits of sieve memory as unit cost. Charging realistic physical memory latency or circuit-routing area adds roughly 15 to 30+ bits of effective cost at FIPS 204 dimensions.</dd>
+                </div>
+              </dl>
               <div class="manual-note">
-                <strong>Why FIPS 204 security categories remain intact.</strong> Core-SVP is deliberately conservative in favor of the attacker. It omits polynomial repetitions, concrete logic-gate counts, and RAM-access overheads across exponential memory tables (typically adding 15 to 30+ bits in concrete hardware models). A Core-SVP figure slightly below 128, 192, or 256 does <em>not</em> mean the standardized scheme is broken.
+                <strong>Why FIPS 204 security categories remain intact.</strong> In the Concrete Gates (MATZOV22 RAM) tab, multi-vector Split-Sieve pushes ML-DSA-65 SUF (197.9 g vs. 207) and ML-DSA-87 SUF (267.7 g expanded / 271.5 g strict vs. 272) below NIST's RAM-gate ceilings—even though single-vector baselines leave ML-DSA-87 SUF above 272. Because these attacks still require 2<sup>124</sup>–2<sup>201</sup> RAM, NIST's physical memory-access accounting keeps FIPS 204 categories intact; however, the margin on ML-DSA-65/87 SUF now relies on memory-access penalties rather than RAM-model gates alone.
               </div>
               <p>
-                A negative <strong>vs. Spec</strong> figure means a solver lowers the modeled Core-SVP cost below the single-vector estimate used during standardization. On FIPS 204 the shift is modest; on high-slack threshold profiles it widens considerably and is worth measuring directly before choosing parameters.
+                A negative <strong>vs. Spec</strong> figure means a solver lowers the modeled cost below the single-vector randomized-basis estimate (<code class="code-inline">dilithium-rand</code>) under the exact same cost model. Almost the entire Split-Sieve advantage survives concrete gate accounting intact, and on high-slack threshold profiles the drop reaches −17 to −29 concrete gates.
               </p>
             </article>
 
@@ -450,9 +464,9 @@
             </article>
 
             <article class="manual-section" id="guide-regimes">
-              <h2>The five attack cost regimes</h2>
+              <h2>The six attack cost regimes</h2>
               <p>
-                In the <strong>Classical</strong>, <strong>Physical Slack</strong>, and <strong>Quantum</strong> regimes, every estimator uses the same sieve slope and slack convention. In the two D4f regimes (<strong>ZZQ26 D4f</strong> and <strong>Ducas18 D4f</strong>), dimensions-for-free are credited to the Split-Sieve and Coprime-Code estimators while <code class="code-inline">le-zgsa</code> and <code class="code-inline">dilithium-rand</code> remain at zero-D4f, keeping <strong>vs. Spec</strong> anchored to the published FIPS 204 specification convention.
+                In <strong>Classical</strong>, <strong>Physical Slack</strong>, <strong>Quantum</strong>, and <strong>Concrete Gates</strong>, every estimator uses the same sieve cost, slack, and D4f convention apples-to-apples (all 10 models receive Ducas18 D4f and oversized single-shot Stage-2 sieves under Concrete Gates). In the two asymmetric D4f Core-SVP regimes (<strong>ZZQ26 D4f</strong> and <strong>Ducas18 D4f</strong>), dimensions-for-free are credited to Split-Sieve and Coprime-Code estimators while <code class="code-inline">le-zgsa</code> and <code class="code-inline">dilithium-rand</code> remain at zero-D4f to keep <strong>vs. Spec</strong> anchored to the published FIPS 204 specification convention.
               </p>
 
               <div class="table-scroll manual-table-wrap">
@@ -501,6 +515,13 @@
                       <td>1.0</td>
                       <td>None</td>
                       <td class="wrap-cell">Grover-accelerated quantum lattice sieving (Laarhoven exponent, classical merge tree) with zero dimensions-for-free.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Concrete Gates</strong></td>
+                      <td>MATZOV22 RAM</td>
+                      <td>√(4/3)</td>
+                      <td>Ducas18 (all 10)</td>
+                      <td class="wrap-cell">Bit-level classical RAM-model logic gates (progressive BKZ tours, +22.4 b BDGL16 gate offset on sieves and merge trees, oversized Stage-2 sieves) plotted against NIST's 146 / 207 / 272 gate thresholds.</td>
                     </tr>
                   </tbody>
                 </table>

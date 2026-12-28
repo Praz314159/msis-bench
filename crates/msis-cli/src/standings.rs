@@ -122,6 +122,14 @@ pub fn compute_standings_incremental(
             SieveSlack::Nominal,
             false,
         ),
+        (
+            "classical-matzov22-gates",
+            "Concrete Gates (MATZOV22 RAM Model, Physical Slack √(4/3))",
+            CostMetric::Matzov22Gates,
+            D4fModel::StandardDucas18,
+            SieveSlack::Physical,
+            false,
+        ),
     ];
 
     let sample_reg = EstimatorRegistry::standard(
@@ -207,6 +215,9 @@ pub fn render_standings_markdown(export: &StandingsExport) -> String {
 
     for regime in &export.regimes {
         let _ = writeln!(md, "## {}\n", regime.label);
+        if regime.metric.is_concrete_gates() {
+            md.push_str("> **Units:** `log2` classical RAM-model logic gates (MATZOV 2022 §5.3 / `RC.MATZOV`: progressive BKZ tours with Ducas18 D4f across all 10 models, single-shot oversized Stage-2 head sieve, and full `+22.4 b` gate-priced Stage-3 merge trees). Compare against NIST classical gate ceilings: **143** (Cat 1 / AES-128), **146** (Cat 2 / SHA-256), **207** (Cat 3 / AES-192), **272** (Cat 5 / AES-256). Note: RAM-model gates exclude physical memory-access penalties (e.g., NIST 2²⁰–2³⁰ gate surcharge for 2¹⁶⁰⁺ RAM).\n\n");
+        }
         md.push_str("| Target | Suite |");
         for h in &export.model_labels {
             let _ = write!(md, " {h} |");

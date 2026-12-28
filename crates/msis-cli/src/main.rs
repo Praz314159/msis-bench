@@ -71,7 +71,7 @@ enum Command {
         /// Sieve-sphere slack: `1.0` (nominal Dilithium), `physical` (sqrt(4/3)), or positive float.
         #[arg(long, default_value = "1.0")]
         slack: String,
-        /// Core-SVP cost metric: `classical` (0.292), `quantum` (0.265), `quantum-cl21` (0.257), or positive slope.
+        /// Cost metric: `classical` (0.292), `quantum` (0.265), `quantum-cl21` (0.257), `matzov22` (concrete RAM gates), or positive slope.
         #[arg(long, default_value = "classical")]
         metric: String,
         /// Evaluate exact asymmetric `(s_z, s_r)` bounds with diagonal rescaling instead of unified `zeta = max(s_z, s_r)`.
@@ -101,7 +101,7 @@ enum Command {
         /// Sieve-sphere slack: `1.0`, `physical`, or positive float.
         #[arg(long, default_value = "1.0")]
         slack: String,
-        /// Core-SVP cost metric: `classical`, `quantum`, `quantum-cl21`, or positive slope.
+        /// Cost metric: `classical`, `quantum`, `quantum-cl21`, `matzov22` (concrete RAM gates), or positive slope.
         #[arg(long, default_value = "classical")]
         metric: String,
         /// Evaluate exact asymmetric `(s_z, s_r)` bounds with diagonal rescaling.

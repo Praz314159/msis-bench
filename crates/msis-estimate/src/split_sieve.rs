@@ -6,11 +6,12 @@ use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::baselines::{
-    CostEstimator, CostMetric, DilithiumRandomizedModel, LatticeEstimatorModel, SecurityEstimate,
+    log2_sum, log2_sum3, CostEstimator, CostMetric, DilithiumRandomizedModel,
+    LatticeEstimatorModel, SecurityEstimate,
 };
 use crate::geometry::{
-    delta_bkz, f_ducas, f_zzq_conservative, iterated_trunc_tri_surv, l1_after_peel,
-    p_cap_exact_log2, p_z2_log2, zshape_k1_l1, C_MEM_SIEVE,
+    d4f_dimensions, d4f_gh_ratio, iterated_trunc_tri_surv, l1_after_peel, p_cap_exact_log2,
+    p_z2_log2, zshape_k1_l1, C_MEM_SIEVE,
 };
 
 const ALL_TAUS: [f64; 15] = [
@@ -303,6 +304,8 @@ struct TreeEvalCtx<'a> {
     f_sieve: usize,
     t_bkz: f64,
     t_sieve: f64,
+    tree_gate_offset: f64,
+    separate_stage2: bool,
     pcap_arr: &'a [f64; 15],
     gam_tables: &'a [GamTable; 15],
 }
@@ -335,6 +338,8 @@ fn evaluate_tree(
         f_sieve,
         t_bkz,
         t_sieve,
+        tree_gate_offset,
+        separate_stage2,
         pcap_arr,
         gam_tables,
     } = *ctx;
@@ -355,7 +360,7 @@ fn evaluate_tree(
         return None;
     }
     let n_req_log2 = -lp_z2;
-    if n_req_log2 >= cur_cut {
+    if n_req_log2 + tree_gate_offset >= cur_cut {
         return None;
     }
 
@@ -368,7 +373,7 @@ fn evaluate_tree(
             let mink_l = (beta_s as f64) * (r_list[l] / (l1 * gh_ratio)).log2();
             cap_l = cap_l.min(m0_log.max(mink_l));
         }
-        if cap_l >= cur_cut {
+        if cap_l + tree_gate_offset >= cur_cut {
             return None;
         }
         m_list[l] = cap_l;
@@ -449,7 +454,7 @@ fn evaluate_tree(
             gam_table: &gam_tables[tau_idxs[j]],
             log_rot: rot_j,
         });
-        if tj >= 1e8 || tj >= cur_cut + 0.05 {
+        if tj >= 1e8 || tj + tree_gate_offset >= cur_cut + 0.05 {
             return None;
         }
         t_levels[j] = tj;
@@ -465,15 +470,13 @@ fn evaluate_tree(
             .iter()
             .map(|&tl| 2.0_f64.powf(tl - t_tree_max))
             .sum::<f64>()
-            .log2();
-
-    let t_tot = if f_bkz == 0 && f_sieve == 0 {
-        let mx = t_bkz.max(t_tree);
-        mx + (2.0_f64.powf(t_bkz - mx) + 2.0_f64.powf(t_tree - mx)).log2()
-    } else {
-        let mx = t_bkz.max(t_sieve).max(t_tree);
-        mx + (2.0_f64.powf(t_bkz - mx) + 2.0_f64.powf(t_sieve - mx) + 2.0_f64.powf(t_tree - mx))
             .log2()
+        + tree_gate_offset;
+
+    let t_tot = if !separate_stage2 && f_bkz == 0 && f_sieve == 0 {
+        log2_sum(t_bkz, t_tree)
+    } else {
+        log2_sum3(t_bkz, t_sieve, t_tree)
     };
 
     if t_tot >= cur_cut {
@@ -542,7 +545,9 @@ impl SplitSieveEstimator {
         let rand_base = DilithiumRandomizedModel::new(self.slack, self.use_rescaling)
             .with_metric(self.metric)
             .evaluate(spec);
-        let svp_slope = self.metric.svp_slope();
+        let d4f = self.metric.effective_d4f(self.d4f);
+        let is_gates = self.metric.is_concrete_gates();
+        let tree_gate_offset = self.metric.tree_gate_offset();
 
         let (beta_lo, beta_hi) = self.beta_range.unwrap_or_else(|| {
             let center = rand_base.beta.max(100);
@@ -590,32 +595,34 @@ impl SplitSieveEstimator {
         (beta_lo..=beta_hi)
             .into_par_iter()
             .filter_map(|beta| {
-                let f_bkz = match self.d4f {
-                    D4fModel::None => 0,
-                    D4fModel::Conservative => f_zzq_conservative(beta),
-                    D4fModel::StandardDucas18 => f_ducas(beta),
-                };
-                let fs_cands: Vec<usize> = match self.d4f {
-                    D4fModel::None => vec![0],
-                    D4fModel::Conservative | D4fModel::StandardDucas18 => {
-                        let mut v: Vec<usize> = [-8isize, -4, 0, 4, 8]
-                            .iter()
-                            .map(|&df| (f_bkz as isize + df).max(0) as usize)
-                            .collect();
-                        v.sort_unstable();
-                        v.dedup();
-                        v
+                let f_bkz = d4f_dimensions(d4f, beta);
+                let (k1_nat, _) = zshape_k1_l1(m, q, vol_logq, beta);
+                let k1_max = (k1_nat + 120).min(n.saturating_sub(50));
+                let eff_dim_floor = m.saturating_sub(k1_max);
+                let fs_cands: Vec<usize> = if is_gates {
+                    self.metric
+                        .stage2_fs_candidates(d4f, beta, f_bkz, eff_dim_floor)
+                } else {
+                    match d4f {
+                        D4fModel::None => vec![0],
+                        D4fModel::Conservative | D4fModel::StandardDucas18 => {
+                            let mut v: Vec<usize> = [-8isize, -4, 0, 4, 8]
+                                .iter()
+                                .map(|&df| (f_bkz as isize + df).max(0) as usize)
+                                .collect();
+                            v.sort_unstable();
+                            v.dedup();
+                            v
+                        }
                     }
                 };
 
-                let t_bkz = svp_slope * ((beta - f_bkz) as f64);
+                let t_bkz_floor = self.metric.bkz_cost_log2(beta, f_bkz, eff_dim_floor);
                 let mut cur_cut = f64::from_bits(global_cut.load(Ordering::Relaxed));
-                if t_bkz >= cur_cut {
+                if t_bkz_floor >= cur_cut {
                     return None;
                 }
 
-                let (k1_nat, _) = zshape_k1_l1(m, q, vol_logq, beta);
-                let k1_max = (k1_nat + 120).min(n.saturating_sub(50));
                 let mut k1_cands: Vec<(usize, f64)> = Vec::new();
                 let mut k1_raw: Vec<usize> = (k1_nat..=k1_max).step_by(4).collect();
                 if self.allow_rotations
@@ -645,24 +652,19 @@ impl SplitSieveEstimator {
                         continue;
                     }
                     let beta_s = beta - f_sieve;
-                    let t_sieve = svp_slope * (beta_s as f64);
-                    let t_base_min = if f_bkz == 0 && f_sieve == 0 {
-                        t_bkz
+                    let t_sieve = self.metric.single_sieve_cost_log2(beta_s);
+                    let separate_stage2 = is_gates || f_bkz != 0 || f_sieve != 0;
+                    let t_base_floor = if !separate_stage2 {
+                        t_bkz_floor
                     } else {
-                        let mx = t_bkz.max(t_sieve);
-                        mx + (2.0_f64.powf(t_bkz - mx) + 2.0_f64.powf(t_sieve - mx)).log2()
+                        log2_sum(t_bkz_floor, t_sieve)
                     };
                     cur_cut = cur_cut.min(f64::from_bits(global_cut.load(Ordering::Relaxed)));
-                    if t_base_min >= cur_cut {
+                    if t_base_floor >= cur_cut {
                         continue;
                     }
 
-                    let gh_ratio = if f_sieve > 0 {
-                        ((beta_s as f64) / (beta as f64)).sqrt()
-                            * delta_bkz(beta).powi(f_sieve as i32)
-                    } else {
-                        1.0
-                    };
+                    let gh_ratio = d4f_gh_ratio(beta, f_sieve);
 
                     let pcap_arr: [f64; 15] =
                         std::array::from_fn(|i| p_cap_exact_log2(ALL_TAUS[i], beta_s));
@@ -672,6 +674,15 @@ impl SplitSieveEstimator {
 
                     for &(k1, l1) in &k1_cands {
                         let m_r2 = n - k1;
+                        let t_bkz = self.metric.bkz_cost_log2(beta, f_bkz, m_z + m_r2);
+                        let t_base_min = if !separate_stage2 {
+                            t_bkz
+                        } else {
+                            log2_sum(t_bkz, t_sieve)
+                        };
+                        if t_base_min >= cur_cut {
+                            continue;
+                        }
                         let log_rot_1 = if self.allow_rotations && ring_dim > 1 && k1 == ring_dim {
                             (ring_dim as f64).log2()
                         } else {
@@ -701,6 +712,8 @@ impl SplitSieveEstimator {
                                     f_sieve,
                                     t_bkz,
                                     t_sieve,
+                                    tree_gate_offset,
+                                    separate_stage2,
                                     pcap_arr: &pcap_arr,
                                     gam_tables: &gam_tables,
                                 };

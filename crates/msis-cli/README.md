@@ -8,7 +8,7 @@ Thin command-line interface wrapping `msis-model`, `msis-estimate`, and `msis-la
 | :--- | :--- |
 | `msis-bench list` | List built-in TOML presets or targets in a `--spec <file-or-dir>` (e.g. `schemes/`). |
 | `msis-bench qbarrier` | Print `q`-barrier diagnostics (`ρ₂`, `ρ₄`, `β_q`, `β_sph`, `log2(#sol)`) for any preset or `--spec <file-or-dir>`. |
-| `msis-bench estimate` | Run detailed Core-SVP operating-point estimators (`--d4f none\|cons\|std`, `--slack 1.0\|physical`, `--metric classical\|quantum\|quantum-cl21`, `--asymmetric`, `--out <json>`). |
+| `msis-bench estimate` | Run detailed Core-SVP / concrete-gate operating-point estimators (`--d4f none\|cons\|std`, `--slack 1.0\|physical`, `--metric classical\|quantum\|quantum-cl21\|matzov22`, `--asymmetric`, `--out <json>`). |
 | `msis-bench compare` | Compare all registered models in `EstimatorRegistry` side-by-side (`--models ...`, `--metric ...`, `--format table\|markdown\|json`) across any preset, `.toml` file, or `schemes/` directory. |
 | `msis-bench audit zshape` | Empirical vs. GSA Z-shape calibration on an in-process BKZ basis or imported `--fplll <path>`. |
 | `msis-bench audit subspace` | Measure `V_β` GaussSieve `d_eff`, cap hits, multi-level norm growth, and leverage-score Royen penalty (supports `--fplll <path>` directly). |

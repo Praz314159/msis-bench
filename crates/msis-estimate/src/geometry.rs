@@ -1,7 +1,7 @@
 use std::f64::consts::{E, LN_2, PI, SQRT_2};
 use std::sync::OnceLock;
 
-use msis_model::erf_approx;
+use msis_model::{erf_approx, D4fModel};
 use rayon::prelude::*;
 
 /// Classical Core-SVP exponent: `0.5 * log2(3/2) ~= 0.29248125`.
@@ -60,6 +60,27 @@ pub fn f_ducas(beta: usize) -> usize {
 #[inline]
 pub fn f_zzq_conservative(beta: usize) -> usize {
     (0.69 * (f_ducas(beta) as f64)).round().max(0.0) as usize
+}
+
+/// Dimensions-for-free `f_bkz` for a given `D4fModel` and BKZ blocksize `beta`.
+#[inline]
+pub fn d4f_dimensions(d4f: D4fModel, beta: usize) -> usize {
+    match d4f {
+        D4fModel::None => 0,
+        D4fModel::Conservative => f_zzq_conservative(beta),
+        D4fModel::StandardDucas18 => f_ducas(beta),
+    }
+}
+
+/// Gaussian-heuristic norm inflation factor `sqrt(beta_s / beta) * delta_0(beta)^{f_sieve}`
+/// for sieving a truncated head sublattice of dimension `beta_s = beta - f_sieve`.
+#[inline]
+pub fn d4f_gh_ratio(beta: usize, f_sieve: usize) -> f64 {
+    if f_sieve == 0 || f_sieve >= beta {
+        return 1.0;
+    }
+    let beta_s = beta - f_sieve;
+    ((beta_s as f64) / (beta as f64)).sqrt() * delta_0(beta).powi(f_sieve as i32)
 }
 
 /// Exact Lemma 3.2 conditional bucket-pass probability `p_ok(b, rho) = Pr[|X - Y| <= s_r]`
