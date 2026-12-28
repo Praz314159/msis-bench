@@ -140,7 +140,7 @@ Auto-generated directly from runnable `CostEstimator` implementations in [`crate
 
 ## Concrete Gates (MATZOV22 RAM Model, Physical Slack √(4/3))
 
-> **Units:** `log2` classical RAM-model logic gates (MATZOV 2022 §5.3 / `RC.MATZOV`: progressive BKZ tours with Ducas18 D4f across all 10 models, single-shot oversized Stage-2 head sieve, and full `+22.4 b` gate-priced Stage-3 merge trees). Compare against NIST classical gate ceilings: **143** (Cat 1 / AES-128), **146** (Cat 2 / SHA-256), **207** (Cat 3 / AES-192), **272** (Cat 5 / AES-256). Note: RAM-model gates exclude physical memory-access penalties (e.g., NIST `2^{20}`–`2^{30}` gate surcharge for `2^{160+}` RAM).
+> **Units:** `log2` classical RAM-model logic gates (MATZOV 2022 §5.3 / `RC.MATZOV`: progressive BKZ tours with Ducas18 D4f across all 10 models, single-shot oversized Stage-2 head sieve, and full `+22.4 b` gate-priced Stage-3 merge trees). Compare against NIST classical gate ceilings: **143** (Cat 1 / AES-128), **146** (Cat 2 / SHA-256), **207** (Cat 3 / AES-192), **272** (Cat 5 / AES-256). Note: RAM-model gates exclude physical memory-access penalties (e.g., NIST 2²⁰–2³⁰ gate surcharge for 2¹⁶⁰⁺ RAM).
 
 | Target | Suite | LE (ZGSA) | Rand. Basis | Coprime-Code L=1 | Split Strict (Pass) | Split Strict (BDGL) | Split Exp. | Spherical Strict | Spherical Exp. | Code Split Strict | Code Split Exp. | Best Δ vs Rand |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

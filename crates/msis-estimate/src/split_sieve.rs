@@ -10,8 +10,8 @@ use crate::baselines::{
     LatticeEstimatorModel, SecurityEstimate,
 };
 use crate::geometry::{
-    delta_bkz, f_ducas, f_zzq_conservative, iterated_trunc_tri_surv, l1_after_peel,
-    p_cap_exact_log2, p_z2_log2, zshape_k1_l1, C_MEM_SIEVE,
+    d4f_dimensions, d4f_gh_ratio, iterated_trunc_tri_surv, l1_after_peel, p_cap_exact_log2,
+    p_z2_log2, zshape_k1_l1, C_MEM_SIEVE,
 };
 
 const ALL_TAUS: [f64; 15] = [
@@ -595,11 +595,7 @@ impl SplitSieveEstimator {
         (beta_lo..=beta_hi)
             .into_par_iter()
             .filter_map(|beta| {
-                let f_bkz = match d4f {
-                    D4fModel::None => 0,
-                    D4fModel::Conservative => f_zzq_conservative(beta),
-                    D4fModel::StandardDucas18 => f_ducas(beta),
-                };
+                let f_bkz = d4f_dimensions(d4f, beta);
                 let (k1_nat, _) = zshape_k1_l1(m, q, vol_logq, beta);
                 let k1_max = (k1_nat + 120).min(n.saturating_sub(50));
                 let eff_dim_floor = m.saturating_sub(k1_max);
@@ -668,12 +664,7 @@ impl SplitSieveEstimator {
                         continue;
                     }
 
-                    let gh_ratio = if f_sieve > 0 {
-                        ((beta_s as f64) / (beta as f64)).sqrt()
-                            * delta_bkz(beta).powi(f_sieve as i32)
-                    } else {
-                        1.0
-                    };
+                    let gh_ratio = d4f_gh_ratio(beta, f_sieve);
 
                     let pcap_arr: [f64; 15] =
                         std::array::from_fn(|i| p_cap_exact_log2(ALL_TAUS[i], beta_s));

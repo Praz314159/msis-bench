@@ -51,7 +51,7 @@
   }
 
   const MATH_TOKEN_RE =
-    /(MSIS∞|SIS∞|‖x‖∞|ℓ∞|ℓ₂|ℓ₄|ρ₂|ρ₄|k₁|log₂|2\^0\.2075β|X\^\d+|X\^d|R_q|Z_q|ℤ_q|β_q|M_ℓ|s_z|s_r|t_tree|t_sieve)/g;
+    /(MSIS∞|SIS∞|‖x‖∞|ℓ∞|ℓ₂|ℓ₄|ρ₂|ρ₄|k₁|log₂|2\^0\.2075β|2\^\d+|X\^\d+|X\^d|R_q|Z_q|ℤ_q|β_q|M_ℓ|s_z|s_r|t_tree|t_sieve)/g;
 
   function mathNodes(str) {
     if (str === null || str === undefined) return [];
@@ -74,6 +74,7 @@
       else if (tok === "k₁") out.push("k", el("sub", { text: "1" }));
       else if (tok === "log₂") out.push("log", el("sub", { text: "2" }));
       else if (tok === "2^0.2075β") out.push("2", el("sup", { text: "0.2075β" }));
+      else if (tok.startsWith("2^")) out.push("2", el("sup", { text: tok.slice(2) }));
       else if (tok.startsWith("X^")) out.push("X", el("sup", { text: tok.slice(2) }));
       else if (tok === "R_q") out.push("R", el("sub", { text: "q" }));
       else if (tok === "Z_q" || tok === "ℤ_q") out.push("ℤ", el("sub", { text: "q" }));
@@ -204,6 +205,12 @@
   function fmtCost(v, regime, digits = 1) {
     if (v === null || v === undefined || Number.isNaN(v)) return "—";
     return `${fmtNum(v, digits)} ${spectrumConfig(regime).unit}`;
+  }
+
+  function fmtSigned(v, digits = 1) {
+    if (v === null || v === undefined || Number.isNaN(v)) return "—";
+    if (v < 0) return `−${Math.abs(v).toFixed(digits)}`;
+    return `+${v.toFixed(digits)}`;
   }
 
   function fmtDelta(v, regime) {
@@ -629,6 +636,7 @@
         tMeta.name,
         tMeta.role,
         tMeta.tier,
+        tierFor(tMeta, regime),
         a.leader ? a.leader.model : "",
       ]
         .join(" ")
@@ -1161,8 +1169,8 @@
         : pLead.core_svp_bits - leader.core_svp_bits;
       const peerLabel = isGates ? "Core-SVP (Physical)" : "Concrete Gates (RAM)";
       const peerText = isGates
-        ? `${fmtNum(pLead.core_svp_bits, 1)} b (+${shiftBetween.toFixed(1)} to gates)`
-        : `${fmtNum(pLead.core_svp_bits, 1)} g (+${shiftBetween.toFixed(1)} vs Core-SVP)`;
+        ? `${fmtNum(pLead.core_svp_bits, 1)} b (${fmtSigned(shiftBetween)} to gates)`
+        : `${fmtNum(pLead.core_svp_bits, 1)} g (${fmtSigned(shiftBetween)} vs current)`;
       crossModelRow = el("div", { class: "facts-row" }, [
         el("dt", { text: peerLabel }),
         el("dd", {}, [

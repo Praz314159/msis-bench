@@ -118,8 +118,13 @@ pub fn run_estimate(args: EstimateArgs) {
     let metric_val: CostMetric = args.metric.parse().unwrap_or_else(|e: String| die(&e));
     let specs = load_specs(&args.preset, args.spec.as_deref(), args.filter.as_deref());
 
+    let heading = if metric_val.is_concrete_gates() {
+        "MSIS_infty Concrete-Gates Estimator"
+    } else {
+        "MSIS_infty Core-SVP Estimator"
+    };
     println!(
-        "MSIS_infty Core-SVP Estimator (metric={}, d4f={d4f_model:?}, slack={}, mode={})\n",
+        "{heading} (metric={}, d4f={d4f_model:?}, slack={}, mode={})\n",
         metric_val.label(),
         slack_val.label(),
         if args.asymmetric {

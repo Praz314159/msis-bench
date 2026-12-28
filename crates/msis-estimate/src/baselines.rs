@@ -4,7 +4,7 @@ use msis_model::{D4fModel, ProblemSpec, SieveSlack};
 use serde::{Deserialize, Serialize};
 
 use crate::geometry::{
-    delta_0, delta_bkz, f_ducas, p_z2_log2, zshape_k1_l1, C_MEM_SIEVE, C_SVP_CLASSICAL,
+    d4f_gh_ratio, delta_bkz, f_ducas, p_z2_log2, zshape_k1_l1, C_MEM_SIEVE, C_SVP_CLASSICAL,
     C_SVP_QUANTUM,
 };
 
@@ -136,6 +136,42 @@ impl CostMetric {
     #[inline]
     pub fn merge_tree_cost_log2(self, raw_tree_log2: f64) -> f64 {
         raw_tree_log2 + self.tree_gate_offset()
+    }
+
+    /// Total `log2` cost and sieve RAM `(cost, pool_ram)` for a single-vector (`L = 1`) attack
+    /// needing `2^{n_req}` independent short vectors from a head sieve of dimension `beta_s`.
+    ///
+    /// Exceeding the single-sieve pool `2^{0.2075 * beta_s}` requires rerandomized Stage-1 +
+    /// Stage-2 runs (matching `RC.MATZOV.short_vectors` under concrete gates and Dilithium
+    /// Appendix C.3 under Core-SVP).
+    #[inline]
+    pub fn single_vector_cost_log2(self, t_bkz: f64, beta_s: usize, n_req: f64) -> (f64, f64) {
+        let pool = C_MEM_SIEVE * (beta_s as f64);
+        let shortfall = (n_req - pool).max(0.0);
+        let base = if self.is_concrete_gates() {
+            log2_sum(t_bkz, self.single_sieve_cost_log2(beta_s))
+        } else {
+            t_bkz
+        };
+        (base + shortfall, pool)
+    }
+
+    /// Candidate `f_sieve` offsets for single-vector (`L = 1`) estimators.
+    ///
+    /// Under Core-SVP, `f_sieve` is fixed at `f_bkz`; under `Matzov22Gates`, searches around
+    /// the exact Stage-1 / Stage-2 balance point to unlock oversized single-shot head sieves.
+    pub fn single_vector_fs_candidates(
+        self,
+        d4f: D4fModel,
+        beta: usize,
+        f_bkz: usize,
+        eff_dim: usize,
+    ) -> Vec<usize> {
+        if self.is_concrete_gates() {
+            self.stage2_fs_candidates(d4f, beta, f_bkz, eff_dim)
+        } else {
+            vec![f_bkz]
+        }
     }
 
     /// Candidate Stage-2 truncation offsets `f_sieve` (`beta_s = beta - f_sieve`) to search.
@@ -295,53 +331,28 @@ impl LatticeEstimatorModel {
                 continue;
             }
             let lp_z1 = (k1 as f64) * (2.0 * s_r / q).log2();
-
-            if !is_gates {
-                let sigma = slack * l1 / (m2 as f64).sqrt();
+            for f_sieve in
+                self.metric
+                    .single_vector_fs_candidates(D4fModel::StandardDucas18, beta, f_bkz, m2)
+            {
+                if is_gates && beta <= f_sieve + 20 {
+                    continue;
+                }
+                let beta_s = beta - f_sieve;
+                let sigma = slack * l1 * d4f_gh_ratio(beta, f_sieve) / (m2 as f64).sqrt();
                 let lp_z2 = p_z2_log2(sigma, s_z, m_z, s_r, m_r2, wz);
-                let n_req = -(lp_z1 + lp_z2);
-                let pool = C_MEM_SIEVE * (beta as f64);
-                let cost = t_bkz + (n_req - pool).max(0.0);
+                if is_gates && lp_z2 <= -1e8 {
+                    continue;
+                }
+                let (cost, pool) =
+                    self.metric
+                        .single_vector_cost_log2(t_bkz, beta_s, -(lp_z1 + lp_z2));
                 if cost < best_bits {
                     best_bits = cost;
                     best_ram = pool;
                     best_beta = beta;
                     best_k1 = k1;
-                    best_beta_s = beta;
-                }
-            } else {
-                for f_sieve in
-                    self.metric
-                        .stage2_fs_candidates(D4fModel::StandardDucas18, beta, f_bkz, m2)
-                {
-                    if beta <= f_sieve + 20 {
-                        continue;
-                    }
-                    let beta_s = beta - f_sieve;
-                    let gh_ratio = if f_sieve > 0 {
-                        ((beta_s as f64) / (beta as f64)).sqrt()
-                            * delta_0(beta).powi(f_sieve as i32)
-                    } else {
-                        1.0
-                    };
-                    let sigma = slack * l1 * gh_ratio / (m2 as f64).sqrt();
-                    let lp_z2 = p_z2_log2(sigma, s_z, m_z, s_r, m_r2, wz);
-                    if lp_z2 <= -1e8 {
-                        continue;
-                    }
-                    let n_req = -(lp_z1 + lp_z2);
-                    let pool = C_MEM_SIEVE * (beta_s as f64);
-                    // Exceeding the single-sieve pool `2^{0.2075 * beta_s}` requires rerandomized
-                    // Stage-1 BKZ + Stage-2 sieve runs (matching `RC.MATZOV.short_vectors`).
-                    let cost = log2_sum(t_bkz, self.metric.single_sieve_cost_log2(beta_s))
-                        + (n_req - pool).max(0.0);
-                    if cost < best_bits {
-                        best_bits = cost;
-                        best_ram = pool;
-                        best_beta = beta;
-                        best_k1 = k1;
-                        best_beta_s = beta_s;
-                    }
+                    best_beta_s = beta_s;
                 }
             }
         }
@@ -457,50 +468,27 @@ impl DilithiumRandomizedModel {
                 (m_z, n)
             };
 
-            if !is_gates {
-                let sigma = slack * l1 / m_eff.sqrt();
+            for f_sieve in self.metric.single_vector_fs_candidates(
+                D4fModel::StandardDucas18,
+                beta,
+                f_bkz,
+                m_eff.round() as usize,
+            ) {
+                if is_gates && beta <= f_sieve + 20 {
+                    continue;
+                }
+                let beta_s = beta - f_sieve;
+                let sigma = slack * l1 * d4f_gh_ratio(beta, f_sieve) / m_eff.sqrt();
                 let lp_z2 = p_z2_log2(sigma, s_z, m_z_eff, s_r, m_r_eff, wz);
-                let n_req = -lp_z2;
-                let pool = C_MEM_SIEVE * (beta as f64);
-                let cost = t_bkz + (n_req - pool).max(0.0);
+                if is_gates && lp_z2 <= -1e8 {
+                    continue;
+                }
+                let (cost, pool) = self.metric.single_vector_cost_log2(t_bkz, beta_s, -lp_z2);
                 if cost < best_bits {
                     best_bits = cost;
                     best_ram = pool;
                     best_beta = beta;
-                    best_beta_s = beta;
-                }
-            } else {
-                for f_sieve in self.metric.stage2_fs_candidates(
-                    D4fModel::StandardDucas18,
-                    beta,
-                    f_bkz,
-                    m_eff.round() as usize,
-                ) {
-                    if beta <= f_sieve + 20 {
-                        continue;
-                    }
-                    let beta_s = beta - f_sieve;
-                    let gh_ratio = if f_sieve > 0 {
-                        ((beta_s as f64) / (beta as f64)).sqrt()
-                            * delta_0(beta).powi(f_sieve as i32)
-                    } else {
-                        1.0
-                    };
-                    let sigma = slack * l1 * gh_ratio / m_eff.sqrt();
-                    let lp_z2 = p_z2_log2(sigma, s_z, m_z_eff, s_r, m_r_eff, wz);
-                    if lp_z2 <= -1e8 {
-                        continue;
-                    }
-                    let n_req = -lp_z2;
-                    let pool = C_MEM_SIEVE * (beta_s as f64);
-                    let cost = log2_sum(t_bkz, self.metric.single_sieve_cost_log2(beta_s))
-                        + (n_req - pool).max(0.0);
-                    if cost < best_bits {
-                        best_bits = cost;
-                        best_ram = pool;
-                        best_beta = beta;
-                        best_beta_s = beta_s;
-                    }
+                    best_beta_s = beta_s;
                 }
             }
         }

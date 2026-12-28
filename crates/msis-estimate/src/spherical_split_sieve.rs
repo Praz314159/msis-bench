@@ -10,8 +10,8 @@ use crate::baselines::{
     LatticeEstimatorModel, SecurityEstimate,
 };
 use crate::geometry::{
-    delta_0, exact_sphere_box_rate, f_ducas, f_zzq_conservative, l1_after_peel, p_cap_fast_log2,
-    p_z2_log2, quenched_torus_kkt_curve, zshape_k1_l1, TorusBallTable, C_MEM_SIEVE, KKT_LAMBDAS,
+    d4f_dimensions, d4f_gh_ratio, exact_sphere_box_rate, l1_after_peel, p_cap_fast_log2, p_z2_log2,
+    quenched_torus_kkt_curve, zshape_k1_l1, TorusBallTable, C_MEM_SIEVE, KKT_LAMBDAS,
 };
 
 /// Optimal operating point for Staggered Spherical Zone-1 Split-Sieve.
@@ -1105,11 +1105,7 @@ impl SphericalSplitSieveEstimator {
         };
         let eta_triples = eta_profiles(self.ram_budget);
 
-        let f_ref = match d4f {
-            D4fModel::None => 0,
-            D4fModel::Conservative => f_zzq_conservative(rand.beta),
-            D4fModel::StandardDucas18 => f_ducas(rand.beta),
-        };
+        let f_ref = d4f_dimensions(d4f, rand.beta);
         let (b_lo, b_hi) = self.beta_range.unwrap_or_else(|| {
             let floor = rand.beta.min(80).max(20.min(m));
             let lo = rand.beta.saturating_sub(340).max(floor);
@@ -1131,11 +1127,7 @@ impl SphericalSplitSieveEstimator {
             betas
                 .par_iter()
                 .filter_map(|&beta| {
-                    let f_bkz = match d4f {
-                        D4fModel::None => 0,
-                        D4fModel::Conservative => f_zzq_conservative(beta),
-                        D4fModel::StandardDucas18 => f_ducas(beta),
-                    };
+                    let f_bkz = d4f_dimensions(d4f, beta);
                     let mut local_best: Option<SphericalSplitSieveOperatingPoint> = None;
                     let mut cur_cut = f64::from_bits(global_cut.load(Ordering::Relaxed));
 
@@ -1171,12 +1163,7 @@ impl SphericalSplitSieveEstimator {
                         }
                         let mut fs_best = f64::INFINITY;
 
-                        let gh_ratio = if f_sieve > 0 {
-                            ((beta_s as f64) / (beta as f64)).sqrt()
-                                * delta_0(beta).powi(f_sieve as i32)
-                        } else {
-                            1.0
-                        };
+                        let gh_ratio = d4f_gh_ratio(beta, f_sieve);
 
                         let m0 = C_MEM_SIEVE * (beta_s as f64);
                         let pcap_z2: [f64; 12] = std::array::from_fn(|i| {

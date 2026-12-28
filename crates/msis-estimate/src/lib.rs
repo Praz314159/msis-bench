@@ -17,9 +17,9 @@ pub use coprime_code::{
     CoprimeCodeSplitSieveEstimator, CoprimeCodeSplitSieveOperatingPoint,
 };
 pub use geometry::{
-    delta_0, delta_bkz, exact_sphere_box_rate, f_ducas, f_zzq_conservative,
-    iterated_trunc_tri_surv, l1_after_peel, p_cap_exact, p_cap_exact_log2, p_cap_fast_log2, p_ok,
-    p_z2_log2, quenched_torus_kkt_curve, theoretical_zshape_log2_profile,
+    d4f_dimensions, d4f_gh_ratio, delta_0, delta_bkz, exact_sphere_box_rate, f_ducas,
+    f_zzq_conservative, iterated_trunc_tri_surv, l1_after_peel, p_cap_exact, p_cap_exact_log2,
+    p_cap_fast_log2, p_ok, p_z2_log2, quenched_torus_kkt_curve, theoretical_zshape_log2_profile,
     torus_s2g_fubini_lq_per_coord, zshape_k1_l1, TorusBallRate, TorusBallTable, C_MEM_SIEVE,
     C_SVP_CLASSICAL, C_SVP_QUANTUM, KKT_LAMBDAS,
 };

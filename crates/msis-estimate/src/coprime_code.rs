@@ -10,7 +10,7 @@ use crate::baselines::{
     LatticeEstimatorModel, SecurityEstimate,
 };
 use crate::geometry::{
-    delta_0, f_ducas, f_zzq_conservative, l1_after_peel, p_cap_fast_log2, p_z2_log2,
+    d4f_dimensions, d4f_gh_ratio, delta_0, l1_after_peel, p_cap_fast_log2, p_z2_log2,
     quenched_torus_kkt_curve, zshape_k1_l1, TorusBallTable, C_MEM_SIEVE,
 };
 use crate::spherical_split_sieve::{
@@ -288,11 +288,7 @@ impl CoprimeCodeSingleVectorEstimator {
             let rand = DilithiumRandomizedModel::new(self.slack, self.use_rescaling)
                 .with_metric(self.metric)
                 .evaluate(spec);
-            let f_ref = match d4f {
-                D4fModel::None => 0,
-                D4fModel::Conservative => f_zzq_conservative(rand.beta),
-                D4fModel::StandardDucas18 => f_ducas(rand.beta),
-            };
+            let f_ref = d4f_dimensions(d4f, rand.beta);
             let lo = rand.beta.saturating_sub(140).max(20.min(m));
             let hi = (rand.beta + f_ref + 120).min(m);
             (lo, hi.max(lo))
@@ -300,11 +296,7 @@ impl CoprimeCodeSingleVectorEstimator {
 
         let mut best: Option<CoprimeCodeSingleVectorOperatingPoint> = None;
         for beta in b_lo..=b_hi {
-            let f_bkz = match d4f {
-                D4fModel::None => 0,
-                D4fModel::Conservative => f_zzq_conservative(beta),
-                D4fModel::StandardDucas18 => f_ducas(beta),
-            };
+            let f_bkz = d4f_dimensions(d4f, beta);
             if beta <= f_bkz + 10 {
                 continue;
             }
@@ -320,20 +312,21 @@ impl CoprimeCodeSingleVectorEstimator {
                 }
             }
 
-            if !is_gates {
-                let beta_s = beta - f_bkz;
-                let gh_ratio = if f_bkz > 0 {
-                    ((beta_s as f64) / (beta as f64)).sqrt() * delta_0(beta).powi(f_bkz as i32)
-                } else {
-                    1.0
-                };
+            for f_sieve in self
+                .metric
+                .single_vector_fs_candidates(d4f, beta, f_bkz, m2)
+            {
+                if is_gates && beta <= f_sieve + 20 {
+                    continue;
+                }
+                let beta_s = beta - f_sieve;
+                let gh_ratio = d4f_gh_ratio(beta, f_sieve);
                 let r0 = slack * l1 * gh_ratio;
                 let lp_z2 = p_z2_log2(r0 / (m2 as f64).sqrt(), s_z, mze, s_r, mr2e, wz);
                 if lp_z2 <= -1e8 {
                     continue;
                 }
-                let m0 = C_MEM_SIEVE * (beta_s as f64);
-                let t_tot = t_bkz + (-lp_z2 - m0).max(0.0);
+                let (t_tot, m0) = self.metric.single_vector_cost_log2(t_bkz, beta_s, -lp_z2);
                 if best.as_ref().is_none_or(|b| t_tot < b.t_tot) {
                     best = Some(CoprimeCodeSingleVectorOperatingPoint {
                         t_tot,
@@ -345,39 +338,6 @@ impl CoprimeCodeSingleVectorEstimator {
                         l1_over_q: l1 / q,
                         code,
                     });
-                }
-            } else {
-                for f_sieve in self.metric.stage2_fs_candidates(d4f, beta, f_bkz, m2) {
-                    if beta <= f_sieve + 20 {
-                        continue;
-                    }
-                    let beta_s = beta - f_sieve;
-                    let gh_ratio = if f_sieve > 0 {
-                        ((beta_s as f64) / (beta as f64)).sqrt()
-                            * delta_0(beta).powi(f_sieve as i32)
-                    } else {
-                        1.0
-                    };
-                    let r0 = slack * l1 * gh_ratio;
-                    let lp_z2 = p_z2_log2(r0 / (m2 as f64).sqrt(), s_z, mze, s_r, mr2e, wz);
-                    if lp_z2 <= -1e8 {
-                        continue;
-                    }
-                    let m0 = C_MEM_SIEVE * (beta_s as f64);
-                    let t_tot = log2_sum(t_bkz, self.metric.single_sieve_cost_log2(beta_s))
-                        + (-lp_z2 - m0).max(0.0);
-                    if best.as_ref().is_none_or(|b| t_tot < b.t_tot) {
-                        best = Some(CoprimeCodeSingleVectorOperatingPoint {
-                            t_tot,
-                            ram: m0,
-                            beta,
-                            beta_sieve: beta_s,
-                            f_bkz,
-                            gh_ratio,
-                            l1_over_q: l1 / q,
-                            code,
-                        });
-                    }
                 }
             }
         }
@@ -761,11 +721,7 @@ impl CoprimeCodeSplitSieveEstimator {
         };
         let eta_triples = eta_profiles(self.ram_budget);
 
-        let f_ref = match d4f {
-            D4fModel::None => 0,
-            D4fModel::Conservative => f_zzq_conservative(rand.beta),
-            D4fModel::StandardDucas18 => f_ducas(rand.beta),
-        };
+        let f_ref = d4f_dimensions(d4f, rand.beta);
         let (b_lo, b_hi) = self.beta_range.unwrap_or_else(|| {
             let floor = rand.beta.min(80).max(20.min(m));
             let lo = rand.beta.saturating_sub(340).max(floor);
@@ -791,7 +747,8 @@ impl CoprimeCodeSplitSieveEstimator {
             .optimize(spec)
             .map(|op| {
                 let (k1_nat, _) = zshape_k1_l1(m, q, vol_logq, op.beta);
-                let t_bkz = self.metric.bkz_cost_log2(op.beta, op.f_bkz, m);
+                let (_, mze, mr2e, _) = smooth_l1_with_code(n, m, m_z, q, op.beta, wz);
+                let t_bkz = self.metric.bkz_cost_log2(op.beta, op.f_bkz, mze + mr2e);
                 let t_sieve = if !separate_stage2 {
                     0.0
                 } else {
@@ -830,11 +787,7 @@ impl CoprimeCodeSplitSieveEstimator {
             let tree_best = betas
                 .par_iter()
                 .filter_map(|&beta| {
-                    let f_bkz = match d4f {
-                        D4fModel::None => 0,
-                        D4fModel::Conservative => f_zzq_conservative(beta),
-                        D4fModel::StandardDucas18 => f_ducas(beta),
-                    };
+                    let f_bkz = d4f_dimensions(d4f, beta);
                     let mut local_best: Option<CoprimeCodeSplitSieveOperatingPoint> = None;
                     let mut cur_cut = f64::from_bits(global_cut.load(Ordering::Relaxed));
 
@@ -883,12 +836,7 @@ impl CoprimeCodeSplitSieveEstimator {
                             continue;
                         }
                         let mut fs_best = f64::INFINITY;
-                        let gh_ratio = if f_sieve > 0 {
-                            ((beta_s as f64) / (beta as f64)).sqrt()
-                                * delta_0(beta).powi(f_sieve as i32)
-                        } else {
-                            1.0
-                        };
+                        let gh_ratio = d4f_gh_ratio(beta, f_sieve);
                         let m0 = C_MEM_SIEVE * (beta_s as f64);
                         let sl = CoprimeBetaSlice {
                             n,

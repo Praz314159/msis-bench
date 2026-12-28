@@ -12,7 +12,6 @@ version = "0.2.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/Praz314159/msis-bench"
-description = "Standalone Rust estimator, empirical assumption auditor, and solver suite for MSIS_infty and SIS_infty cryptanalysis"
 
 [workspace.dependencies]
 clap = { version = "4.5", features = ["derive"] }
