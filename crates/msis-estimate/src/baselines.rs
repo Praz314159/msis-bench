@@ -43,6 +43,66 @@ pub fn log2_sum3(a: f64, b: f64, c: f64) -> f64 {
     mx + (2.0_f64.powf(a - mx) + 2.0_f64.powf(b - mx) + 2.0_f64.powf(c - mx)).log2()
 }
 
+/// Components `(t_pop, t_search)` of quantum Laarhoven (2015) / BDGL16 §5.2 intermediate-level
+/// BBHT multi-solution Grover LSH runtime in `log2` units.
+#[inline]
+pub(crate) fn quantum_bbht_lsh_components(
+    log_m_in: f64,
+    log_m_out: f64,
+    log_avail: f64,
+    lcoll: f64,
+    lp: f64,
+) -> (f64, f64) {
+    let log_good_1 = log_avail + lp;
+    let ls = (log_m_out - log_good_1).max(0.0);
+    let t_pop = ls + log_m_in;
+    let t_search = (log_m_out + 0.5 * (lcoll - log_good_1)).max(log_m_out);
+    (t_pop, t_search)
+}
+
+/// Quantum Laarhoven (2015) / BDGL16 §5.2 intermediate-level BBHT multi-solution Grover LSH
+/// runtime in `log2` units.
+///
+/// Given `M_in = 2^{log_m_in}` input vectors in qRAM (matching the qRAM model already required
+/// by Laarhoven `0.265 * beta` sieving), `M_out = 2^{log_m_out}` target output vectors,
+/// `A = 2^{log_avail}` total available good pairs (`log_avail >= log_m_out`), single-partition
+/// colliding-pair count `C_1 = 2^{lcoll}`, and single-partition recall `p = 2^{lp}`:
+/// - Populating `R = max(1, M_out / (A * p)) = 2^{ls}` LSH partitions costs `ls + log_m_in`.
+/// - Extracting `M_out` marked pairs from `R * C_1` colliding candidates via BBHT Grover costs
+///   `log_m_out + 0.5 * (lcoll - (log_avail + lp))`.
+///
+/// Recovers Laarhoven's exact `0.265307 * beta` exponent on standard BDGL16 sieving.
+#[inline]
+pub fn quantum_bbht_lsh_level_log2(
+    log_m_in: f64,
+    log_m_out: f64,
+    log_avail: f64,
+    lcoll: f64,
+    lp: f64,
+) -> f64 {
+    let (t_pop, t_search) = quantum_bbht_lsh_components(log_m_in, log_m_out, log_avail, lcoll, lp);
+    t_pop.max(t_search)
+}
+
+/// Quantum direct 1-solution Grover search over `L_{t-1} x L_{t-1}` at the final merge level
+/// (requiring zero LSH tables and zero extra qRAM beyond `L_{t-1}`).
+///
+/// Finds a single valid `MSIS_infty` witness among `2^{2 * log_m_in + log_rot}` pairs when
+/// `W = 2^{log_avail - log_m_out} >= 1` expected witnesses exist, in time `<= log_m_in + 0.5*log_rot`.
+#[inline]
+pub fn quantum_final_grover_log2(
+    log_m_in: f64,
+    log_rot: f64,
+    log_avail: f64,
+    log_m_out: f64,
+) -> f64 {
+    if log_avail < log_m_out - 1e-9 {
+        return 1e9;
+    }
+    let log_w = (log_avail - log_m_out).max(0.0);
+    (log_m_in + 0.5 * log_rot - 0.5 * log_w).max(0.0)
+}
+
 /// Orthogonal cost metric decoupled from lattice geometry.
 ///
 /// Supports both abstract Core-SVP exponents (`ClassicalCoreSvp`, `QuantumCoreSvp`,
@@ -53,9 +113,10 @@ pub fn log2_sum3(a: f64, b: f64, c: f64) -> f64 {
 pub enum CostMetric {
     /// Classical BDGL16 Core-SVP (`0.2925 * beta`).
     ClassicalCoreSvp,
-    /// Quantum Laarhoven15 Core-SVP (`0.265 * beta`; classical merge tree).
+    /// Quantum Laarhoven15 Core-SVP (`0.265 * beta` qRAM sieving + Grover rerandomization,
+    /// BBHT intermediate LSH, and direct final-level Grover over `L_{t-1}^2`).
     QuantumCoreSvp,
-    /// Quantum Chailloux-Loyer 2021 Core-SVP (`0.257 * beta`; classical merge tree).
+    /// Quantum Chailloux-Loyer 2021 Core-SVP (`0.257 * beta` sieving + Grover merge tree).
     QuantumCl21,
     /// Concrete classical logic gates in the RAM model (MATZOV 2022 §5.3 / `RC.MATZOV`):
     /// progressive tour-weighted BKZ with Ducas18 D4f + single-shot Stage-2 sieve +
@@ -82,6 +143,13 @@ impl CostMetric {
     #[inline]
     pub fn is_concrete_gates(self) -> bool {
         matches!(self, Self::Matzov22Gates)
+    }
+
+    /// True iff this metric models quantum Grover-accelerated sieving and merge search
+    /// (`QuantumCoreSvp` / `QuantumCl21`) in the standard qRAM model.
+    #[inline]
+    pub fn is_quantum(self) -> bool {
+        matches!(self, Self::QuantumCoreSvp | Self::QuantumCl21)
     }
 
     /// Effective Stage-1 D4f model: `Matzov22Gates` always applies `RC.MATZOV` Ducas18 D4f
@@ -147,7 +215,11 @@ impl CostMetric {
     #[inline]
     pub fn single_vector_cost_log2(self, t_bkz: f64, beta_s: usize, n_req: f64) -> (f64, f64) {
         let pool = C_MEM_SIEVE * (beta_s as f64);
-        let shortfall = (n_req - pool).max(0.0);
+        let shortfall = if self.is_quantum() {
+            0.5 * (n_req - pool).max(0.0)
+        } else {
+            (n_req - pool).max(0.0)
+        };
         let base = if self.is_concrete_gates() {
             log2_sum(t_bkz, self.single_sieve_cost_log2(beta_s))
         } else {

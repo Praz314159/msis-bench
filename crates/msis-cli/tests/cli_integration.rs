@@ -135,6 +135,51 @@ fn compare_matzov22_gates_cli_emits_expected_anchors() {
 }
 
 #[test]
+fn compare_quantum_grover_cli_emits_expected_anchors() {
+    let out = cli_cmd()
+        .args([
+            "compare",
+            "--spec",
+            "schemes/fips204.toml",
+            "--filter",
+            "mldsa-87-suf",
+            "--models",
+            "le-zgsa,dilithium-rand,split-strict-passive",
+            "--metric",
+            "quantum",
+            "--d4f",
+            "none",
+            "--slack",
+            "1.0",
+            "--format",
+            "json",
+        ])
+        .output()
+        .expect("run compare quantum");
+    assert!(
+        out.status.success(),
+        "compare quantum failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let rows: serde_json::Value =
+        serde_json::from_slice(&out.stdout).expect("valid JSON for quantum");
+    let arr = rows.as_array().expect("JSON array");
+    assert_eq!(arr.len(), 1);
+    assert_eq!(arr[0]["metric"], "quantum-core-svp");
+    let ests = arr[0]["estimates"].as_array().expect("estimates array");
+    assert_eq!(ests.len(), 3);
+    let le_q = ests[0]["core_svp_bits"].as_f64().expect("le quantum");
+    let rand_q = ests[1]["core_svp_bits"].as_f64().expect("rand quantum");
+    let pass_q = ests[2]["core_svp_bits"].as_f64().expect("passive quantum");
+    assert!((le_q - 264.2).abs() < 0.2, "unexpected le_q={le_q}");
+    assert!((rand_q - 230.0).abs() < 0.2, "unexpected rand_q={rand_q}");
+    assert!(
+        pass_q < 227.5 && pass_q > 226.0,
+        "unexpected pass_q={pass_q}"
+    );
+}
+
+#[test]
 fn export_supports_peeled_fplll_and_json_formats() {
     let json_out = cli_cmd()
         .args([

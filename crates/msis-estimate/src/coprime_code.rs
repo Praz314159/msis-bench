@@ -15,7 +15,7 @@ use crate::geometry::{
 };
 use crate::spherical_split_sieve::{
     eta_profiles, kkt_product_bdgl_time_log2, precompute_z1_schedules, search_staggered_tree,
-    SphericalSplitSieveEstimator, StaggeredSearchCtx, TAU_Z2_VALS,
+    KktProductInput, SphericalSplitSieveEstimator, StaggeredSearchCtx, TAU_Z2_VALS,
 };
 
 /// Rankin-safe Coprime-Code sublattice parameters for
@@ -557,12 +557,17 @@ fn eval_coprime_depth0(
         if lp_z2 <= -1e8 {
             continue;
         }
-        let t_single = if sl.metric.is_concrete_gates() {
-            log2_sum(t_bkz, sl.t_sieve) + (-lp_z2 - sl.m0).max(0.0)
-        } else if !sl.separate_stage2 {
-            t_bkz + (-lp_z2 - sl.m0).max(0.0)
+        let shortfall = if sl.metric.is_quantum() {
+            0.5 * (-lp_z2 - sl.m0).max(0.0)
         } else {
-            sl.t_sieve.max(t_bkz) + (-lp_z2 - sl.m0).max(0.0)
+            (-lp_z2 - sl.m0).max(0.0)
+        };
+        let t_single = if sl.metric.is_concrete_gates() {
+            log2_sum(t_bkz, sl.t_sieve) + shortfall
+        } else if !sl.separate_stage2 {
+            t_bkz + shortfall
+        } else {
+            sl.t_sieve.max(t_bkz) + shortfall
         };
         if t_single < *fs_best {
             *fs_best = t_single;
@@ -631,15 +636,18 @@ fn eval_coprime_depth1(
         } else {
             0
         };
-        let t1_raw = kkt_product_bdgl_time_log2(
-            sl.m0,
-            n_req_z2,
+        let is_quantum = sl.metric.is_quantum();
+        let t1_raw = kkt_product_bdgl_time_log2(&KktProductInput {
+            log_m_in: sl.m0,
+            log_m_out: n_req_z2,
             log_avail,
-            &facs[..nf],
-            Some((k1, sl.final_box_curve)),
-            Some((k1, sl.rho_r)),
-            t_base_min - goff - 8.0,
-        );
+            factors: &facs[..nf],
+            torus_factor: Some((k1, sl.final_box_curve)),
+            box_last: Some((k1, sl.rho_r)),
+            skip_below: t_base_min - goff - 8.0,
+            is_quantum,
+            is_final: true,
+        });
         let t1 = t1_raw + goff;
         if t1_raw >= 1e8 || t1 >= *cur_cut + 0.5 {
             continue;
@@ -662,7 +670,11 @@ fn eval_coprime_depth1(
                 t_bkz,
                 t_sieve: if !sl.separate_stage2 { 0.0 } else { sl.t_sieve },
                 t_tree: t1,
-                ram: sl.m0.max(n_req_z2),
+                ram: if is_quantum {
+                    sl.m0
+                } else {
+                    sl.m0.max(n_req_z2)
+                },
                 beta: sl.beta,
                 beta_sieve: sl.beta_s,
                 f_bkz: sl.f_bkz,
@@ -702,6 +714,7 @@ impl CoprimeCodeSplitSieveEstimator {
         let slack = self.slack.factor();
         let d4f = self.metric.effective_d4f(self.d4f);
         let is_gates = self.metric.is_concrete_gates();
+        let is_quantum = self.metric.is_quantum();
         let separate_stage2 = d4f != D4fModel::None || is_gates;
         let tree_gate_offset = self.metric.tree_gate_offset();
         let c_last = (1.0 / (2.0 * rho_r)).log2();
@@ -933,6 +946,7 @@ impl CoprimeCodeSplitSieveEstimator {
                                 ram_cap,
                                 separate_stage2,
                                 tree_gate_offset,
+                                is_quantum,
                                 t_bkz,
                                 t_sieve,
                                 t_base_min,

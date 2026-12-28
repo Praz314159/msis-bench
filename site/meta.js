@@ -278,7 +278,7 @@
       tag: "Quantum (0.265β)",
       asymmetricD4f: false,
       caption:
-        "Quantum Core-SVP (0.265β, Laarhoven Grover-accelerated sieving, classical merge tree), zero D4f, nominal slack 1.0.",
+        "Quantum Core-SVP (0.265β, Laarhoven qRAM sieving), applied uniformly across all 10 estimators: Grover over rerandomization seeds for single-vector baselines, BBHT multi-solution Grover LSH on intermediate Split-Sieve merge levels, and direct 1-solution Grover search at the final level (zero extra qRAM for Strict-RAM models); zero D4f, nominal slack 1.0.",
     },
     "classical-matzov22-gates": {
       short: "Concrete Gates",
