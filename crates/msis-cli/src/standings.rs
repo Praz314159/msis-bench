@@ -217,6 +217,8 @@ pub fn render_standings_markdown(export: &StandingsExport) -> String {
         let _ = writeln!(md, "## {}\n", regime.label);
         if regime.metric.is_concrete_gates() {
             md.push_str("> **Units:** `log2` classical RAM-model logic gates (MATZOV 2022 §5.3 / `RC.MATZOV`: progressive BKZ tours with Ducas18 D4f across all 10 models, single-shot oversized Stage-2 head sieve, and full `+22.4 b` gate-priced Stage-3 merge trees). Compare against NIST classical gate ceilings: **143** (Cat 1 / AES-128), **146** (Cat 2 / SHA-256), **207** (Cat 3 / AES-192), **272** (Cat 5 / AES-256). Note: RAM-model gates exclude physical memory-access penalties (e.g., NIST 2²⁰–2³⁰ gate surcharge for 2¹⁶⁰⁺ RAM).\n\n");
+        } else if regime.metric.is_quantum() {
+            md.push_str("> **Quantum model:** Laarhoven (2015) `0.265 β` Grover-accelerated sieving in the qRAM model (2^(0.2075β) base qRAM), applied uniformly across all 10 estimators: Grover over rerandomization seeds for single-vector baselines, Laarhoven/BBHT multi-solution Grover LSH on intermediate Split-Sieve merge levels, and direct 1-solution Grover search over `L_(t-1) × L_(t-1)` at the final merge level (zero extra qRAM for Strict-RAM models).\n\n");
         }
         md.push_str("| Target | Suite |");
         for h in &export.model_labels {

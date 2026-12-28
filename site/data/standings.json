@@ -8342,74 +8342,74 @@
               "model": "split-strict-passive",
               "target_id": "dilithium-r2-ii-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 96.49819166781631,
-              "ram_bits": 75.32930611911017,
-              "beta": 363,
-              "k1": 98,
-              "notes": "L=8, beta_s=363, f_bkz=0, f_s=0, t_tree=94.1"
+              "core_svp_bits": 95.4482583886814,
+              "ram_bits": 74.70674987019191,
+              "beta": 360,
+              "k1": 99,
+              "notes": "L=8, beta_s=360, f_bkz=0, f_s=0, t_tree=90.5"
             },
             {
               "model": "split-strict-bdgl",
               "target_id": "dilithium-r2-ii-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 96.37301830548427,
-              "ram_bits": 75.32930611911017,
-              "beta": 363,
-              "k1": 94,
-              "notes": "L=8, beta_s=363, f_bkz=0, f_s=0, t_tree=93.3"
+              "core_svp_bits": 95.43364227164786,
+              "ram_bits": 74.70674987019191,
+              "beta": 360,
+              "k1": 99,
+              "notes": "L=8, beta_s=360, f_bkz=0, f_s=0, t_tree=90.0"
             },
             {
               "model": "split-expanded",
               "target_id": "dilithium-r2-ii-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 96.37301830548427,
-              "ram_bits": 75.32930611911017,
-              "beta": 363,
-              "k1": 94,
-              "notes": "L=8, beta_s=363, f_bkz=0, f_s=0, t_tree=93.3"
+              "core_svp_bits": 95.22850220453623,
+              "ram_bits": 82.38494360685051,
+              "beta": 359,
+              "k1": 100,
+              "notes": "L=8, beta_s=359, f_bkz=0, f_s=0, t_tree=91.2"
             },
             {
               "model": "split-spherical-strict",
               "target_id": "dilithium-r2-ii-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 95.84071502617994,
-              "ram_bits": 74.91426861983133,
-              "beta": 361,
-              "k1": 97,
-              "notes": "L=8, beta_s=361, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=2.00, t_tree=92.7"
+              "core_svp_bits": 95.1527000273465,
+              "ram_bits": 74.49923112055248,
+              "beta": 359,
+              "k1": 100,
+              "notes": "L=8, beta_s=359, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=88.8"
             },
             {
               "model": "split-spherical-expanded",
               "target_id": "dilithium-r2-ii-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 95.45374501155476,
+              "core_svp_bits": 94.86349585056006,
               "ram_bits": 82.38494360685051,
-              "beta": 360,
-              "k1": 99,
-              "notes": "L=4, beta_s=360, f_bkz=0, f_s=0, eta=(0.235->0.235), aZ1=1.85, t_tree=90.7"
+              "beta": 356,
+              "k1": 105,
+              "notes": "L=8, beta_s=356, f_bkz=0, f_s=0, eta=(0.285->0.225), aZ1=1.85, t_tree=93.1"
             },
             {
               "model": "code-split-strict",
               "target_id": "dilithium-r2-ii-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 93.81276543647157,
+              "core_svp_bits": 93.81000073839688,
               "ram_bits": 73.46163737235537,
               "beta": 354,
               "k1": 36,
-              "notes": "L=2, beta_s=354, k1=36/108 (l1=1.87q), p'=2, r=40 (+40b), t_tree=84.8"
+              "notes": "L=2, beta_s=354, k1=36/108 (l1=1.87q), p'=2, r=40 (+40b), t_tree=72.9"
             },
             {
               "model": "code-split-expanded",
               "target_id": "dilithium-r2-ii-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 93.81276543647157,
-              "ram_bits": 73.46163737235537,
-              "beta": 354,
-              "k1": 36,
-              "notes": "L=2, beta_s=354, k1=36/108 (l1=1.87q), p'=2, r=40 (+40b), t_tree=84.8"
+              "core_svp_bits": 93.76582447570328,
+              "ram_bits": 82.38494360685051,
+              "beta": 353,
+              "k1": 66,
+              "notes": "L=4, beta_s=353, k1=66/110 (l1=1.47q), p'=2, r=24 (+24b), t_tree=90.9"
             }
           ],
-          "best_delta_vs_rand": -0.5272345635284381
+          "best_delta_vs_rand": -0.5741755242967201
         },
         {
           "target_id": "dilithium-r2-iii-euf",
@@ -8424,7 +8424,7 @@
               "model": "le-zgsa",
               "target_id": "dilithium-r2-iii-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 141.01652179588683,
+              "core_svp_bits": 140.99826089794342,
               "ram_bits": 110.39997480817249,
               "beta": 532,
               "k1": 54,
@@ -8454,74 +8454,74 @@
               "model": "split-strict-passive",
               "target_id": "dilithium-r2-iii-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 127.86987892250126,
-              "ram_bits": 99.81651857656196,
-              "beta": 481,
-              "k1": 139,
-              "notes": "L=8, beta_s=481, f_bkz=0, f_s=0, t_tree=125.8"
+              "core_svp_bits": 126.77183582602824,
+              "ram_bits": 99.1939623276437,
+              "beta": 478,
+              "k1": 144,
+              "notes": "L=16, beta_s=478, f_bkz=0, f_s=0, t_tree=122.9"
             },
             {
               "model": "split-strict-bdgl",
               "target_id": "dilithium-r2-iii-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 127.84638053308721,
-              "ram_bits": 99.81651857656196,
-              "beta": 481,
-              "k1": 139,
-              "notes": "L=8, beta_s=481, f_bkz=0, f_s=0, t_tree=125.7"
+              "core_svp_bits": 126.72553374492269,
+              "ram_bits": 99.1939623276437,
+              "beta": 478,
+              "k1": 144,
+              "notes": "L=16, beta_s=478, f_bkz=0, f_s=0, t_tree=122.0"
             },
             {
               "model": "split-expanded",
               "target_id": "dilithium-r2-iii-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 127.84638053308721,
-              "ram_bits": 99.81651857656196,
-              "beta": 481,
-              "k1": 139,
-              "notes": "L=8, beta_s=481, f_bkz=0, f_s=0, t_tree=125.7"
+              "core_svp_bits": 126.36721121046,
+              "ram_bits": 104.72,
+              "beta": 476,
+              "k1": 147,
+              "notes": "L=16, beta_s=476, f_bkz=0, f_s=0, t_tree=123.6"
             },
             {
               "model": "split-spherical-strict",
               "target_id": "dilithium-r2-iii-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 126.40447285893322,
+              "core_svp_bits": 126.1414442910084,
               "ram_bits": 98.77892482836485,
               "beta": 476,
               "k1": 147,
-              "notes": "L=8, beta_s=476, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=123.8"
+              "notes": "L=8, beta_s=476, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=116.2"
             },
             {
               "model": "split-spherical-expanded",
               "target_id": "dilithium-r2-iii-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 126.40447285893322,
-              "ram_bits": 98.77892482836485,
-              "beta": 476,
-              "k1": 147,
-              "notes": "L=8, beta_s=476, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=123.8"
+              "core_svp_bits": 125.30132819604479,
+              "ram_bits": 110.39997480817249,
+              "beta": 472,
+              "k1": 154,
+              "notes": "L=8, beta_s=472, f_bkz=0, f_s=0, eta=(0.222->0.235), aZ1=1.85, t_tree=122.5"
             },
             {
               "model": "code-split-strict",
               "target_id": "dilithium-r2-iii-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 125.08002994628545,
+              "core_svp_bits": 125.08000000956189,
               "ram_bits": 97.94884982980716,
               "beta": 472,
               "k1": 54,
-              "notes": "L=2, beta_s=472, k1=54/154 (l1=2.03q), p'=3, r=37 (+59b), t_tree=109.5"
+              "notes": "L=2, beta_s=472, k1=54/154 (l1=2.03q), p'=3, r=37 (+59b), t_tree=97.9"
             },
             {
               "model": "code-split-expanded",
               "target_id": "dilithium-r2-iii-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 124.98263538351638,
-              "ram_bits": 105.97500000000001,
-              "beta": 471,
+              "core_svp_bits": 124.45618263863742,
+              "ram_bits": 110.21499999999999,
+              "beta": 469,
               "k1": 102,
-              "notes": "L=4, beta_s=471, k1=102/156 (l1=1.46q), p'=2, r=25 (+25b), t_tree=121.8"
+              "notes": "L=4, beta_s=469, k1=102/159 (l1=1.50q), p'=2, r=25 (+25b), t_tree=121.3"
             }
           ],
-          "best_delta_vs_rand": -1.4223646164836197
+          "best_delta_vs_rand": -1.948817361362586
         },
         {
           "target_id": "dilithium-r2-iii-suf",
@@ -8566,74 +8566,74 @@
               "model": "split-strict-passive",
               "target_id": "dilithium-r2-iii-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 127.38115932679644,
-              "ram_bits": 99.60899982692254,
-              "beta": 480,
-              "k1": 143,
-              "notes": "L=8, beta_s=480, f_bkz=0, f_s=0, t_tree=124.3"
+              "core_svp_bits": 126.82998849302426,
+              "ram_bits": 99.1939623276437,
+              "beta": 478,
+              "k1": 146,
+              "notes": "L=16, beta_s=478, f_bkz=0, f_s=0, t_tree=123.6"
             },
             {
               "model": "split-strict-bdgl",
               "target_id": "dilithium-r2-iii-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 127.35127678736434,
-              "ram_bits": 99.60899982692254,
-              "beta": 480,
-              "k1": 143,
-              "notes": "L=8, beta_s=480, f_bkz=0, f_s=0, t_tree=124.0"
+              "core_svp_bits": 126.7555391733319,
+              "ram_bits": 99.1939623276437,
+              "beta": 478,
+              "k1": 146,
+              "notes": "L=16, beta_s=478, f_bkz=0, f_s=0, t_tree=122.6"
             },
             {
               "model": "split-expanded",
               "target_id": "dilithium-r2-iii-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 127.35127678736434,
-              "ram_bits": 99.60899982692254,
-              "beta": 480,
-              "k1": 143,
-              "notes": "L=8, beta_s=480, f_bkz=0, f_s=0, t_tree=124.0"
+              "core_svp_bits": 126.4147693883954,
+              "ram_bits": 104.72,
+              "beta": 476,
+              "k1": 150,
+              "notes": "L=8, beta_s=476, f_bkz=0, f_s=0, t_tree=123.9"
             },
             {
               "model": "split-spherical-strict",
               "target_id": "dilithium-r2-iii-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 126.4596722615824,
-              "ram_bits": 98.98644357800427,
-              "beta": 477,
-              "k1": 148,
-              "notes": "L=8, beta_s=477, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=121.7"
+              "core_svp_bits": 126.16008244993496,
+              "ram_bits": 98.77892482836485,
+              "beta": 476,
+              "k1": 150,
+              "notes": "L=16, beta_s=476, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=120.0"
             },
             {
               "model": "split-spherical-expanded",
               "target_id": "dilithium-r2-iii-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 126.4596722615824,
-              "ram_bits": 98.98644357800427,
-              "beta": 477,
-              "k1": 148,
-              "notes": "L=8, beta_s=477, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=121.7"
+              "core_svp_bits": 125.36243504790167,
+              "ram_bits": 110.91999999999999,
+              "beta": 472,
+              "k1": 156,
+              "notes": "L=8, beta_s=472, f_bkz=0, f_s=0, eta=(0.222->0.235), aZ1=1.85, t_tree=122.9"
             },
             {
               "model": "code-split-strict",
               "target_id": "dilithium-r2-iii-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 125.08001740987503,
-              "ram_bits": 97.94884982980716,
-              "beta": 472,
-              "k1": 54,
-              "notes": "L=2, beta_s=472, k1=54/156 (l1=2.07q), p'=3, r=39 (+62b), t_tree=108.7"
+              "core_svp_bits": 124.81879932917663,
+              "ram_bits": 97.74133108016774,
+              "beta": 471,
+              "k1": 84,
+              "notes": "L=4, beta_s=471, k1=84/158 (l1=1.69q), p'=2, r=35 (+35b), t_tree=116.2"
             },
             {
               "model": "code-split-expanded",
               "target_id": "dilithium-r2-iii-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 124.73991595816214,
-              "ram_bits": 105.75,
-              "beta": 470,
-              "k1": 102,
-              "notes": "L=4, beta_s=470, k1=102/159 (l1=1.51q), p'=2, r=25 (+25b), t_tree=121.7"
+              "core_svp_bits": 124.15248146697893,
+              "ram_bits": 111.4375685563696,
+              "beta": 468,
+              "k1": 108,
+              "notes": "L=4, beta_s=468, k1=108/163 (l1=1.48q), p'=2, r=25 (+25b), t_tree=120.6"
             }
           ],
-          "best_delta_vs_rand": -1.6650840418378579
+          "best_delta_vs_rand": -2.2525185330210746
         },
         {
           "target_id": "dilithium-r2-iv-euf",
@@ -8658,7 +8658,7 @@
               "model": "dilithium-rand",
               "target_id": "dilithium-r2-iv-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 160.37478396761625,
+              "core_svp_bits": 160.34989198380813,
               "ram_bits": 125.54884353185028,
               "beta": 605,
               "k1": 0,
@@ -8678,74 +8678,74 @@
               "model": "split-strict-passive",
               "target_id": "dilithium-r2-iv-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 161.63891681069765,
-              "ram_bits": 125.96388103112913,
-              "beta": 607,
-              "k1": 188,
-              "notes": "L=8, beta_s=607, f_bkz=0, f_s=0, t_tree=160.4"
+              "core_svp_bits": 159.54279391055383,
+              "ram_bits": 124.92628728293202,
+              "beta": 602,
+              "k1": 196,
+              "notes": "L=16, beta_s=602, f_bkz=0, f_s=0, t_tree=152.7"
             },
             {
               "model": "split-strict-bdgl",
               "target_id": "dilithium-r2-iv-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 161.09162772099174,
-              "ram_bits": 125.96388103112913,
-              "beta": 607,
-              "k1": 188,
-              "notes": "L=16, beta_s=607, f_bkz=0, f_s=0, t_tree=158.4"
+              "core_svp_bits": 159.5389854930256,
+              "ram_bits": 124.92628728293202,
+              "beta": 602,
+              "k1": 196,
+              "notes": "L=16, beta_s=602, f_bkz=0, f_s=0, t_tree=152.2"
             },
             {
               "model": "split-expanded",
               "target_id": "dilithium-r2-iv-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 161.09162772099174,
-              "ram_bits": 125.96388103112913,
-              "beta": 607,
-              "k1": 188,
-              "notes": "L=16, beta_s=607, f_bkz=0, f_s=0, t_tree=158.4"
+              "core_svp_bits": 158.84316732390923,
+              "ram_bits": 131.78,
+              "beta": 599,
+              "k1": 201,
+              "notes": "L=16, beta_s=599, f_bkz=0, f_s=0, t_tree=155.1"
             },
             {
               "model": "split-spherical-strict",
               "target_id": "dilithium-r2-iv-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 159.42922656618035,
-              "ram_bits": 124.7187685332926,
-              "beta": 601,
-              "k1": 206,
-              "notes": "L=16, beta_s=601, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=156.2"
+              "core_svp_bits": 158.4943587932091,
+              "ram_bits": 124.09621228437433,
+              "beta": 598,
+              "k1": 202,
+              "notes": "L=16, beta_s=598, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=152.6"
             },
             {
               "model": "split-spherical-expanded",
               "target_id": "dilithium-r2-iv-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 158.90021163720425,
-              "ram_bits": 140.765,
-              "beta": 599,
-              "k1": 201,
-              "notes": "L=8, beta_s=599, f_bkz=0, f_s=0, eta=(0.208->0.235), aZ1=1.85, t_tree=155.7"
+              "core_svp_bits": 157.8284833327733,
+              "ram_bits": 141.52778725408578,
+              "beta": 595,
+              "k1": 207,
+              "notes": "L=8, beta_s=595, f_bkz=0, f_s=0, eta=(0.225->0.248), aZ1=1.85, t_tree=154.5"
             },
             {
               "model": "code-split-strict",
               "target_id": "dilithium-r2-iv-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 157.95655802831527,
-              "ram_bits": 123.6811747850955,
-              "beta": 596,
-              "k1": 126,
-              "notes": "L=4, beta_s=596, k1=126/206 (l1=1.61q), p'=2, r=34 (+34b), t_tree=151.5"
+              "core_svp_bits": 157.67553431990456,
+              "ram_bits": 123.47365603545607,
+              "beta": 595,
+              "k1": 114,
+              "notes": "L=4, beta_s=595, k1=114/207 (l1=1.75q), p'=2, r=45 (+45b), t_tree=146.3"
             },
             {
               "model": "code-split-expanded",
               "target_id": "dilithium-r2-iv-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 157.44194130288398,
-              "ram_bits": 131.868,
-              "beta": 594,
-              "k1": 132,
-              "notes": "L=4, beta_s=594, k1=132/209 (l1=1.59q), p'=2, r=32 (+32b), t_tree=151.9"
+              "core_svp_bits": 156.7299703445834,
+              "ram_bits": 141.52778725408578,
+              "beta": 591,
+              "k1": 138,
+              "notes": "L=4, beta_s=591, k1=138/214 (l1=1.58q), p'=2, r=32 (+32b), t_tree=153.0"
             }
           ],
-          "best_delta_vs_rand": -2.932842664732277
+          "best_delta_vs_rand": -3.619921639224742
         },
         {
           "target_id": "dilithium-r2-iv-suf",
@@ -8760,7 +8760,7 @@
               "model": "le-zgsa",
               "target_id": "dilithium-r2-iv-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 181.3170899181502,
+              "core_svp_bits": 181.28854495907513,
               "ram_bits": 141.94282475336462,
               "beta": 684,
               "k1": 71,
@@ -8790,74 +8790,74 @@
               "model": "split-strict-passive",
               "target_id": "dilithium-r2-iv-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 160.38712659349184,
-              "ram_bits": 125.54884353185028,
-              "beta": 605,
-              "k1": 191,
-              "notes": "L=8, beta_s=605, f_bkz=0, f_s=0, t_tree=155.8"
+              "core_svp_bits": 159.2873635528795,
+              "ram_bits": 124.7187685332926,
+              "beta": 601,
+              "k1": 198,
+              "notes": "L=16, beta_s=601, f_bkz=0, f_s=0, t_tree=153.3"
             },
             {
               "model": "split-strict-bdgl",
               "target_id": "dilithium-r2-iv-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 160.38712659349184,
-              "ram_bits": 125.54884353185028,
-              "beta": 605,
-              "k1": 191,
-              "notes": "L=8, beta_s=605, f_bkz=0, f_s=0, t_tree=155.8"
+              "core_svp_bits": 159.28051685709963,
+              "ram_bits": 124.7187685332926,
+              "beta": 601,
+              "k1": 198,
+              "notes": "L=16, beta_s=601, f_bkz=0, f_s=0, t_tree=152.7"
             },
             {
               "model": "split-expanded",
               "target_id": "dilithium-r2-iv-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 160.38712659349184,
-              "ram_bits": 125.54884353185028,
-              "beta": 605,
-              "k1": 191,
-              "notes": "L=8, beta_s=605, f_bkz=0, f_s=0, t_tree=155.8"
+              "core_svp_bits": 158.56202087813793,
+              "ram_bits": 131.34,
+              "beta": 597,
+              "k1": 204,
+              "notes": "L=16, beta_s=597, f_bkz=0, f_s=0, t_tree=156.4"
             },
             {
               "model": "split-spherical-strict",
               "target_id": "dilithium-r2-iv-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 158.94695006079823,
-              "ram_bits": 124.30373103401375,
-              "beta": 599,
-              "k1": 209,
-              "notes": "L=16, beta_s=599, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=156.1"
+              "core_svp_bits": 158.22424478839093,
+              "ram_bits": 123.88869353473491,
+              "beta": 597,
+              "k1": 204,
+              "notes": "L=16, beta_s=597, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=152.0"
             },
             {
               "model": "split-spherical-expanded",
               "target_id": "dilithium-r2-iv-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 158.41795319511127,
-              "ram_bits": 140.295,
-              "beta": 597,
-              "k1": 204,
-              "notes": "L=8, beta_s=597, f_bkz=0, f_s=0, eta=(0.208->0.235), aZ1=1.85, t_tree=155.6"
+              "core_svp_bits": 157.30116442012852,
+              "ram_bits": 139.355,
+              "beta": 593,
+              "k1": 210,
+              "notes": "L=8, beta_s=593, f_bkz=0, f_s=0, eta=(0.222->0.235), aZ1=1.85, t_tree=154.0"
             },
             {
               "model": "code-split-strict",
               "target_id": "dilithium-r2-iv-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 157.14735622583427,
-              "ram_bits": 123.05861853617722,
-              "beta": 593,
-              "k1": 126,
-              "notes": "L=4, beta_s=593, k1=126/210 (l1=1.66q), p'=2, r=38 (+38b), t_tree=147.9"
+              "core_svp_bits": 156.88182958576897,
+              "ram_bits": 122.8510997865378,
+              "beta": 592,
+              "k1": 114,
+              "notes": "L=4, beta_s=592, k1=114/212 (l1=1.81q), p'=2, r=49 (+49b), t_tree=147.3"
             },
             {
               "model": "code-split-expanded",
               "target_id": "dilithium-r2-iv-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 156.63167426959475,
-              "ram_bits": 131.202,
-              "beta": 591,
-              "k1": 132,
-              "notes": "L=4, beta_s=591, k1=132/214 (l1=1.64q), p'=2, r=36 (+36b), t_tree=150.2"
+              "core_svp_bits": 155.80863526003225,
+              "ram_bits": 141.94282475336462,
+              "beta": 587,
+              "k1": 144,
+              "notes": "L=4, beta_s=587, k1=144/220 (l1=1.59q), p'=2, r=32 (+32b), t_tree=153.2"
             }
           ],
-          "best_delta_vs_rand": -3.163325730405262
+          "best_delta_vs_rand": -3.986364739967769
         },
         {
           "target_id": "mldsa-44-euf",
@@ -8902,51 +8902,51 @@
               "model": "split-strict-passive",
               "target_id": "mldsa-44-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 117.34950702735453,
-              "ram_bits": 91.72328734062451,
-              "beta": 442,
-              "k1": 60,
-              "notes": "L=8, beta_s=442, f_bkz=0, f_s=0, t_tree=114.5"
+              "core_svp_bits": 115.56806363076907,
+              "ram_bits": 90.47817484278798,
+              "beta": 436,
+              "k1": 48,
+              "notes": "L=8, beta_s=436, f_bkz=0, f_s=0, t_tree=109.9"
             },
             {
               "model": "split-strict-bdgl",
               "target_id": "mldsa-44-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 116.27191762527198,
-              "ram_bits": 90.89321234206682,
-              "beta": 438,
+              "core_svp_bits": 115.54514023289835,
+              "ram_bits": 90.47817484278798,
+              "beta": 436,
               "k1": 48,
-              "notes": "L=8, beta_s=438, f_bkz=0, f_s=0, t_tree=113.3"
+              "notes": "L=8, beta_s=436, f_bkz=0, f_s=0, t_tree=107.4"
             },
             {
               "model": "split-expanded",
               "target_id": "mldsa-44-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 116.28575090116112,
-              "ram_bits": 90.89321234206682,
-              "beta": 438,
-              "k1": 48,
-              "notes": "L=8, beta_s=438, f_bkz=0, f_s=0, t_tree=113.4"
+              "core_svp_bits": 115.80604364113859,
+              "ram_bits": 90.6856935924274,
+              "beta": 437,
+              "k1": 44,
+              "notes": "L=8, beta_s=437, f_bkz=0, f_s=0, t_tree=105.4"
             },
             {
               "model": "split-spherical-strict",
               "target_id": "mldsa-44-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 113.71477966582808,
-              "ram_bits": 88.8180248456726,
-              "beta": 428,
-              "k1": 16,
-              "notes": "L=4, beta_s=428, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.65, t_tree=111.3"
+              "core_svp_bits": 112.74213261990855,
+              "ram_bits": 88.19546859675434,
+              "beta": 425,
+              "k1": 12,
+              "notes": "L=4, beta_s=425, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.65, t_tree=109.1"
             },
             {
               "model": "split-spherical-expanded",
               "target_id": "mldsa-44-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 113.71477966582808,
-              "ram_bits": 88.8180248456726,
-              "beta": 428,
-              "k1": 16,
-              "notes": "L=4, beta_s=428, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.65, t_tree=111.3"
+              "core_svp_bits": 112.74213261990855,
+              "ram_bits": 88.19546859675434,
+              "beta": 425,
+              "k1": 12,
+              "notes": "L=4, beta_s=425, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.65, t_tree=109.1"
             },
             {
               "model": "code-split-strict",
@@ -9014,51 +9014,51 @@
               "model": "split-strict-passive",
               "target_id": "mldsa-44-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 116.2895798586913,
-              "ram_bits": 90.89321234206682,
-              "beta": 438,
-              "k1": 60,
-              "notes": "L=8, beta_s=438, f_bkz=0, f_s=0, t_tree=113.5"
+              "core_svp_bits": 114.50625361894002,
+              "ram_bits": 89.64809984423029,
+              "beta": 432,
+              "k1": 48,
+              "notes": "L=8, beta_s=432, f_bkz=0, f_s=0, t_tree=108.7"
             },
             {
               "model": "split-strict-bdgl",
               "target_id": "mldsa-44-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 115.15919384624537,
-              "ram_bits": 89.8556185938697,
-              "beta": 433,
-              "k1": 44,
-              "notes": "L=8, beta_s=433, f_bkz=0, f_s=0, t_tree=113.2"
+              "core_svp_bits": 114.2374896513551,
+              "ram_bits": 89.44058109459087,
+              "beta": 431,
+              "k1": 48,
+              "notes": "L=8, beta_s=431, f_bkz=0, f_s=0, t_tree=108.2"
             },
             {
               "model": "split-expanded",
               "target_id": "mldsa-44-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 115.19483043754316,
-              "ram_bits": 90.06313734350913,
-              "beta": 434,
-              "k1": 48,
-              "notes": "L=8, beta_s=434, f_bkz=0, f_s=0, t_tree=112.1"
+              "core_svp_bits": 114.48578425992605,
+              "ram_bits": 89.64809984423029,
+              "beta": 432,
+              "k1": 44,
+              "notes": "L=8, beta_s=432, f_bkz=0, f_s=0, t_tree=106.5"
             },
             {
               "model": "split-spherical-strict",
               "target_id": "mldsa-44-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 112.69524874028318,
-              "ram_bits": 87.98794984711492,
-              "beta": 424,
+              "core_svp_bits": 111.69187418527541,
+              "ram_bits": 87.36539359819665,
+              "beta": 421,
               "k1": 16,
-              "notes": "L=4, beta_s=424, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.65, t_tree=110.4"
+              "notes": "L=4, beta_s=421, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.65, t_tree=108.1"
             },
             {
               "model": "split-spherical-expanded",
               "target_id": "mldsa-44-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 112.69524874028318,
-              "ram_bits": 87.98794984711492,
-              "beta": 424,
+              "core_svp_bits": 111.69187418527541,
+              "ram_bits": 87.36539359819665,
+              "beta": 421,
               "k1": 16,
-              "notes": "L=4, beta_s=424, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.65, t_tree=110.4"
+              "notes": "L=4, beta_s=421, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.65, t_tree=108.1"
             },
             {
               "model": "code-split-strict",
@@ -9126,74 +9126,74 @@
               "model": "split-strict-passive",
               "target_id": "mldsa-65-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 170.72565966032386,
-              "ram_bits": 133.64207476778773,
-              "beta": 644,
-              "k1": 137,
-              "notes": "L=8, beta_s=644, f_bkz=0, f_s=0, t_tree=166.2"
+              "core_svp_bits": 169.86509008417056,
+              "ram_bits": 133.0195185188695,
+              "beta": 641,
+              "k1": 133,
+              "notes": "L=8, beta_s=641, f_bkz=0, f_s=0, t_tree=155.9"
             },
             {
               "model": "split-strict-bdgl",
               "target_id": "mldsa-65-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 170.3583921368121,
+              "core_svp_bits": 169.865064859895,
               "ram_bits": 133.0195185188695,
               "beta": 641,
               "k1": 133,
-              "notes": "L=8, beta_s=641, f_bkz=0, f_s=0, t_tree=168.6"
+              "notes": "L=8, beta_s=641, f_bkz=0, f_s=0, t_tree=155.4"
             },
             {
               "model": "split-expanded",
               "target_id": "mldsa-65-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 170.3583921368121,
-              "ram_bits": 133.0195185188695,
-              "beta": 641,
-              "k1": 133,
-              "notes": "L=8, beta_s=641, f_bkz=0, f_s=0, t_tree=168.6"
+              "core_svp_bits": 168.66633616268035,
+              "ram_bits": 143.18793725120116,
+              "beta": 636,
+              "k1": 141,
+              "notes": "L=8, beta_s=636, f_bkz=0, f_s=0, t_tree=165.1"
             },
             {
               "model": "split-spherical-strict",
               "target_id": "mldsa-65-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 169.6178775480337,
-              "ram_bits": 132.60448101959062,
-              "beta": 639,
-              "k1": 141,
-              "notes": "L=8, beta_s=639, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=167.1"
+              "core_svp_bits": 169.0700936186028,
+              "ram_bits": 132.39696226995122,
+              "beta": 638,
+              "k1": 138,
+              "notes": "L=8, beta_s=638, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=155.2"
             },
             {
               "model": "split-spherical-expanded",
               "target_id": "mldsa-65-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 169.57824121257255,
+              "core_svp_bits": 167.9378876607931,
               "ram_bits": 143.18793725120116,
-              "beta": 639,
-              "k1": 153,
-              "notes": "L=8, beta_s=639, f_bkz=0, f_s=0, eta=(0.208->0.235), aZ1=1.85, t_tree=166.9"
+              "beta": 633,
+              "k1": 146,
+              "notes": "L=8, beta_s=633, f_bkz=0, f_s=0, eta=(0.222->0.235), aZ1=1.85, t_tree=164.9"
             },
             {
               "model": "code-split-strict",
               "target_id": "mldsa-65-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 168.27500376449694,
+              "core_svp_bits": 168.27500000001277,
               "ram_bits": 131.77440602103295,
               "beta": 635,
-              "k1": 48,
-              "notes": "L=2, beta_s=635, k1=48/143 (l1=1.72q), p'=2, r=44 (+44b), t_tree=149.7"
+              "k1": 42,
+              "notes": "L=2, beta_s=635, k1=42/143 (l1=1.78q), p'=2, r=49 (+49b), t_tree=131.6"
             },
             {
               "model": "code-split-expanded",
               "target_id": "mldsa-65-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 168.27500376449694,
-              "ram_bits": 131.77440602103295,
-              "beta": 635,
-              "k1": 48,
-              "notes": "L=2, beta_s=635, k1=48/143 (l1=1.72q), p'=2, r=44 (+44b), t_tree=149.7"
+              "core_svp_bits": 167.76393810224423,
+              "ram_bits": 143.18793725120116,
+              "beta": 633,
+              "k1": 90,
+              "notes": "L=4, beta_s=633, k1=90/146 (l1=1.38q), p'=2, r=19 (+19b), t_tree=161.5"
             }
           ],
-          "best_delta_vs_rand": -0.7949962355030777
+          "best_delta_vs_rand": -1.3060618977557965
         },
         {
           "target_id": "mldsa-65-euf-ai",
@@ -9208,17 +9208,17 @@
               "model": "le-zgsa",
               "target_id": "mldsa-65-euf-ai",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 184.175,
-              "ram_bits": 144.22553099939827,
-              "beta": 695,
-              "k1": 55,
+              "core_svp_bits": 184.07422008744385,
+              "ram_bits": 144.01801224975884,
+              "beta": 694,
+              "k1": 57,
               "notes": "slack=1.0, wz=1.000"
             },
             {
               "model": "dilithium-rand",
               "target_id": "mldsa-65-euf-ai",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 169.74737049250567,
+              "core_svp_bits": 169.67368524625283,
               "ram_bits": 132.81199976923006,
               "beta": 640,
               "k1": 0,
@@ -9238,74 +9238,74 @@
               "model": "split-strict-passive",
               "target_id": "mldsa-65-euf-ai",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 171.86665429093637,
-              "ram_bits": 134.47214976634544,
-              "beta": 648,
-              "k1": 137,
-              "notes": "L=8, beta_s=648, f_bkz=0, f_s=0, t_tree=168.5"
+              "core_svp_bits": 170.6606247657944,
+              "ram_bits": 133.64207476778773,
+              "beta": 644,
+              "k1": 131,
+              "notes": "L=8, beta_s=644, f_bkz=0, f_s=0, t_tree=159.5"
             },
             {
               "model": "split-strict-bdgl",
               "target_id": "mldsa-65-euf-ai",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 171.63256094855632,
-              "ram_bits": 134.0571122670666,
-              "beta": 646,
-              "k1": 128,
-              "notes": "L=8, beta_s=646, f_bkz=0, f_s=0, t_tree=169.7"
+              "core_svp_bits": 170.66033322380147,
+              "ram_bits": 133.64207476778773,
+              "beta": 644,
+              "k1": 131,
+              "notes": "L=8, beta_s=644, f_bkz=0, f_s=0, t_tree=158.6"
             },
             {
               "model": "split-expanded",
               "target_id": "mldsa-65-euf-ai",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 171.59028788239604,
-              "ram_bits": 144.22553099939827,
-              "beta": 646,
-              "k1": 128,
-              "notes": "L=8, beta_s=646, f_bkz=0, f_s=0, t_tree=169.5"
+              "core_svp_bits": 169.66432335788963,
+              "ram_bits": 144.01801224975884,
+              "beta": 640,
+              "k1": 137,
+              "notes": "L=8, beta_s=640, f_bkz=0, f_s=0, t_tree=165.1"
             },
             {
               "model": "split-spherical-strict",
               "target_id": "mldsa-65-euf-ai",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 170.7193623415346,
-              "ram_bits": 133.64207476778773,
-              "beta": 644,
-              "k1": 139,
-              "notes": "L=8, beta_s=644, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=166.1"
+              "core_svp_bits": 170.13009271715995,
+              "ram_bits": 133.2270372685089,
+              "beta": 642,
+              "k1": 134,
+              "notes": "L=8, beta_s=642, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=156.2"
             },
             {
               "model": "split-spherical-expanded",
               "target_id": "mldsa-65-euf-ai",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 170.39566645860307,
-              "ram_bits": 144.22553099939827,
-              "beta": 643,
-              "k1": 133,
-              "notes": "L=4, beta_s=643, f_bkz=0, f_s=0, eta=(0.225->0.248), aZ1=1.85, t_tree=159.3"
+              "core_svp_bits": 168.92905099405215,
+              "ram_bits": 144.01801224975884,
+              "beta": 637,
+              "k1": 142,
+              "notes": "L=8, beta_s=637, f_bkz=0, f_s=0, eta=(0.235->0.235), aZ1=1.85, t_tree=165.3"
             },
             {
               "model": "code-split-strict",
               "target_id": "mldsa-65-euf-ai",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 169.0700017886114,
+              "core_svp_bits": 169.0700000000068,
               "ram_bits": 132.39696226995122,
               "beta": 638,
-              "k1": 48,
-              "notes": "L=2, beta_s=638, k1=48/140 (l1=1.70q), p'=2, r=42 (+42b), t_tree=149.4"
+              "k1": 42,
+              "notes": "L=2, beta_s=638, k1=42/140 (l1=1.75q), p'=2, r=47 (+47b), t_tree=131.4"
             },
             {
               "model": "code-split-expanded",
               "target_id": "mldsa-65-euf-ai",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 169.0700017886114,
-              "ram_bits": 132.39696226995122,
-              "beta": 638,
-              "k1": 48,
-              "notes": "L=2, beta_s=638, k1=48/140 (l1=1.70q), p'=2, r=42 (+42b), t_tree=149.4"
+              "core_svp_bits": 168.37394715589392,
+              "ram_bits": 144.01801224975884,
+              "beta": 635,
+              "k1": 96,
+              "notes": "L=4, beta_s=635, k1=96/145 (l1=1.32q), p'=2, r=16 (+16b), t_tree=164.5"
             }
           ],
-          "best_delta_vs_rand": -0.677368703894274
+          "best_delta_vs_rand": -1.2997380903589146
         },
         {
           "target_id": "mldsa-65-suf",
@@ -9350,74 +9350,74 @@
               "model": "split-strict-passive",
               "target_id": "mldsa-65-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 160.3811559856214,
-              "ram_bits": 125.54884353185028,
-              "beta": 605,
-              "k1": 191,
-              "notes": "L=8, beta_s=605, f_bkz=0, f_s=0, t_tree=155.7"
+              "core_svp_bits": 159.2871511204565,
+              "ram_bits": 124.7187685332926,
+              "beta": 601,
+              "k1": 198,
+              "notes": "L=16, beta_s=601, f_bkz=0, f_s=0, t_tree=153.3"
             },
             {
               "model": "split-strict-bdgl",
               "target_id": "mldsa-65-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 160.3811559856214,
-              "ram_bits": 125.54884353185028,
-              "beta": 605,
-              "k1": 191,
-              "notes": "L=8, beta_s=605, f_bkz=0, f_s=0, t_tree=155.7"
+              "core_svp_bits": 159.27778061408418,
+              "ram_bits": 124.7187685332926,
+              "beta": 601,
+              "k1": 198,
+              "notes": "L=16, beta_s=601, f_bkz=0, f_s=0, t_tree=152.5"
             },
             {
               "model": "split-expanded",
               "target_id": "mldsa-65-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 160.3811559856214,
-              "ram_bits": 125.54884353185028,
-              "beta": 605,
-              "k1": 191,
-              "notes": "L=8, beta_s=605, f_bkz=0, f_s=0, t_tree=155.7"
+              "core_svp_bits": 158.55602726463943,
+              "ram_bits": 131.34,
+              "beta": 597,
+              "k1": 204,
+              "notes": "L=16, beta_s=597, f_bkz=0, f_s=0, t_tree=156.3"
             },
             {
               "model": "split-spherical-strict",
               "target_id": "mldsa-65-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 158.94348464095876,
-              "ram_bits": 124.30373103401375,
-              "beta": 599,
-              "k1": 213,
-              "notes": "L=16, beta_s=599, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=156.0"
+              "core_svp_bits": 158.20638722898315,
+              "ram_bits": 123.88869353473491,
+              "beta": 597,
+              "k1": 204,
+              "notes": "L=16, beta_s=597, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=148.2"
             },
             {
               "model": "split-spherical-expanded",
               "target_id": "mldsa-65-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 158.38655529407626,
-              "ram_bits": 140.295,
-              "beta": 597,
-              "k1": 204,
-              "notes": "L=8, beta_s=597, f_bkz=0, f_s=0, eta=(0.208->0.235), aZ1=1.85, t_tree=155.3"
+              "core_svp_bits": 157.26424641955217,
+              "ram_bits": 141.94282475336462,
+              "beta": 592,
+              "k1": 212,
+              "notes": "L=8, beta_s=592, f_bkz=0, f_s=0, eta=(0.225->0.248), aZ1=1.85, t_tree=155.2"
             },
             {
               "model": "code-split-strict",
               "target_id": "mldsa-65-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 157.14734635926993,
-              "ram_bits": 123.05861853617722,
-              "beta": 593,
-              "k1": 126,
-              "notes": "L=4, beta_s=593, k1=126/210 (l1=1.66q), p'=2, r=38 (+38b), t_tree=147.9"
+              "core_svp_bits": 156.8814522249048,
+              "ram_bits": 122.8510997865378,
+              "beta": 592,
+              "k1": 114,
+              "notes": "L=4, beta_s=592, k1=114/212 (l1=1.81q), p'=2, r=49 (+49b), t_tree=146.9"
             },
             {
               "model": "code-split-expanded",
               "target_id": "mldsa-65-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 156.43247807538134,
-              "ram_bits": 132.75,
-              "beta": 590,
-              "k1": 138,
-              "notes": "L=4, beta_s=590, k1=138/215 (l1=1.60q), p'=2, r=33 (+33b), t_tree=152.3"
+              "core_svp_bits": 155.80862111564932,
+              "ram_bits": 141.94282475336462,
+              "beta": 587,
+              "k1": 144,
+              "notes": "L=4, beta_s=587, k1=144/220 (l1=1.59q), p'=2, r=32 (+32b), t_tree=153.2"
             }
           ],
-          "best_delta_vs_rand": -3.362521924618676
+          "best_delta_vs_rand": -3.9863788843506995
         },
         {
           "target_id": "mldsa-87-euf",
@@ -9462,74 +9462,74 @@
               "model": "split-strict-passive",
               "target_id": "mldsa-87-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 240.9697267545402,
-              "ram_bits": 188.63454342223457,
-              "beta": 909,
-              "k1": 231,
-              "notes": "L=8, beta_s=909, f_bkz=0, f_s=0, t_tree=236.8"
+              "core_svp_bits": 240.09215141577522,
+              "ram_bits": 188.0119871733163,
+              "beta": 906,
+              "k1": 236,
+              "notes": "L=16, beta_s=906, f_bkz=0, f_s=0, t_tree=230.7"
             },
             {
               "model": "split-strict-bdgl",
               "target_id": "mldsa-87-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 240.901829684552,
-              "ram_bits": 188.63454342223457,
-              "beta": 909,
-              "k1": 231,
-              "notes": "L=8, beta_s=909, f_bkz=0, f_s=0, t_tree=234.5"
+              "core_svp_bits": 240.09013285512418,
+              "ram_bits": 188.0119871733163,
+              "beta": 906,
+              "k1": 236,
+              "notes": "L=16, beta_s=906, f_bkz=0, f_s=0, t_tree=226.7"
             },
             {
               "model": "split-expanded",
               "target_id": "mldsa-87-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 240.35829186745065,
-              "ram_bits": 199.32,
-              "beta": 906,
-              "k1": 236,
-              "notes": "L=8, beta_s=906, f_bkz=0, f_s=0, t_tree=237.8"
+              "core_svp_bits": 238.5174362355884,
+              "ram_bits": 197.78,
+              "beta": 899,
+              "k1": 246,
+              "notes": "L=16, beta_s=899, f_bkz=0, f_s=0, t_tree=236.0"
             },
             {
               "model": "split-spherical-strict",
               "target_id": "mldsa-87-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 239.0347276374351,
-              "ram_bits": 187.18191217475862,
-              "beta": 902,
-              "k1": 242,
-              "notes": "L=8, beta_s=902, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=230.8"
+              "core_svp_bits": 238.2350200102208,
+              "ram_bits": 186.55935592584035,
+              "beta": 899,
+              "k1": 246,
+              "notes": "L=16, beta_s=899, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=222.1"
             },
             {
               "model": "split-spherical-expanded",
               "target_id": "mldsa-87-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 238.04772965996935,
+              "core_svp_bits": 236.43234863546246,
               "ram_bits": 208.97138088689792,
-              "beta": 897,
-              "k1": 249,
-              "notes": "L=8, beta_s=897, f_bkz=0, f_s=0, eta=(0.208->0.235), aZ1=2.00, t_tree=235.8"
+              "beta": 891,
+              "k1": 278,
+              "notes": "L=16, beta_s=891, f_bkz=0, f_s=0, eta=(0.285->0.225), aZ1=1.85, t_tree=234.1"
             },
             {
               "model": "code-split-strict",
               "target_id": "mldsa-87-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 237.9766633733458,
-              "ram_bits": 186.35183717620092,
-              "beta": 898,
-              "k1": 150,
-              "notes": "L=4, beta_s=898, k1=150/248 (l1=1.54q), p'=2, r=38 (+38b), t_tree=230.2"
+              "core_svp_bits": 237.7128593231528,
+              "ram_bits": 186.1443184265615,
+              "beta": 897,
+              "k1": 156,
+              "notes": "L=8, beta_s=897, k1=156/249 (l1=1.51q), p'=2, r=35 (+35b), t_tree=230.2"
             },
             {
               "model": "code-split-expanded",
               "target_id": "mldsa-87-euf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 237.01308529865776,
+              "core_svp_bits": 236.19858156844322,
               "ram_bits": 208.97138088689792,
-              "beta": 894,
-              "k1": 174,
-              "notes": "L=4, beta_s=894, k1=174/254 (l1=1.42q), p'=2, r=27 (+27b), t_tree=233.2"
+              "beta": 890,
+              "k1": 210,
+              "notes": "L=8, beta_s=890, k1=210/260 (l1=1.25q), p'=2, r=14 (+14b), t_tree=234.0"
             }
           ],
-          "best_delta_vs_rand": -3.871914701342263
+          "best_delta_vs_rand": -4.6864184315568025
         },
         {
           "target_id": "mldsa-87-euf-ai",
@@ -9574,74 +9574,74 @@
               "model": "split-strict-passive",
               "target_id": "mldsa-87-euf-ai",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 241.47578969550239,
-              "ram_bits": 189.0495809215134,
-              "beta": 911,
-              "k1": 228,
-              "notes": "L=8, beta_s=911, f_bkz=0, f_s=0, t_tree=236.9"
+              "core_svp_bits": 240.62212661506055,
+              "ram_bits": 188.42702467259514,
+              "beta": 908,
+              "k1": 232,
+              "notes": "L=16, beta_s=908, f_bkz=0, f_s=0, t_tree=231.2"
             },
             {
               "model": "split-strict-bdgl",
               "target_id": "mldsa-87-euf-ai",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 241.20506301406962,
-              "ram_bits": 188.84206217187398,
-              "beta": 910,
-              "k1": 229,
-              "notes": "L=8, beta_s=910, f_bkz=0, f_s=0, t_tree=236.5"
+              "core_svp_bits": 240.6202875576373,
+              "ram_bits": 188.42702467259514,
+              "beta": 908,
+              "k1": 232,
+              "notes": "L=16, beta_s=908, f_bkz=0, f_s=0, t_tree=228.3"
             },
             {
               "model": "split-expanded",
               "target_id": "mldsa-87-euf-ai",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 240.81683585748075,
-              "ram_bits": 199.76,
-              "beta": 908,
-              "k1": 232,
-              "notes": "L=8, beta_s=908, f_bkz=0, f_s=0, t_tree=237.8"
+              "core_svp_bits": 239.19298317186102,
+              "ram_bits": 207.46,
+              "beta": 902,
+              "k1": 241,
+              "notes": "L=8, beta_s=902, f_bkz=0, f_s=0, t_tree=236.0"
             },
             {
               "model": "split-spherical-strict",
               "target_id": "mldsa-87-euf-ai",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 239.57698487510578,
-              "ram_bits": 187.59694967403746,
-              "beta": 904,
-              "k1": 238,
-              "notes": "L=8, beta_s=904, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=233.2"
+              "core_svp_bits": 238.76503515277585,
+              "ram_bits": 186.9743934251192,
+              "beta": 901,
+              "k1": 243,
+              "notes": "L=16, beta_s=901, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=223.4"
             },
             {
               "model": "split-spherical-expanded",
               "target_id": "mldsa-87-euf-ai",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 238.4891762586924,
+              "core_svp_bits": 237.16698053777216,
               "ram_bits": 209.5939371358162,
-              "beta": 898,
-              "k1": 247,
-              "notes": "L=8, beta_s=898, f_bkz=0, f_s=0, eta=(0.208->0.235), aZ1=1.85, t_tree=236.8"
+              "beta": 894,
+              "k1": 253,
+              "notes": "L=8, beta_s=894, f_bkz=0, f_s=0, eta=(0.235->0.235), aZ1=1.85, t_tree=234.6"
             },
             {
               "model": "code-split-strict",
               "target_id": "mldsa-87-euf-ai",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 238.04678726187268,
-              "ram_bits": 186.35183717620092,
-              "beta": 898,
-              "k1": 144,
-              "notes": "L=4, beta_s=898, k1=144/247 (l1=1.58q), p'=2, r=42 (+42b), t_tree=233.8"
+              "core_svp_bits": 237.7063317195039,
+              "ram_bits": 186.1443184265615,
+              "beta": 897,
+              "k1": 162,
+              "notes": "L=8, beta_s=897, k1=162/249 (l1=1.47q), p'=2, r=31 (+31b), t_tree=227.6"
             },
             {
               "model": "code-split-expanded",
               "target_id": "mldsa-87-euf-ai",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 237.19443905131314,
+              "core_svp_bits": 236.10408957957273,
               "ram_bits": 209.5939371358162,
-              "beta": 894,
-              "k1": 174,
-              "notes": "L=4, beta_s=894, k1=174/253 (l1=1.42q), p'=2, r=27 (+27b), t_tree=234.7"
+              "beta": 890,
+              "k1": 210,
+              "notes": "L=8, beta_s=890, k1=210/260 (l1=1.25q), p'=2, r=14 (+14b), t_tree=233.5"
             }
           ],
-          "best_delta_vs_rand": -3.69056094868688
+          "best_delta_vs_rand": -4.78091042042729
         },
         {
           "target_id": "mldsa-87-suf",
@@ -9686,74 +9686,74 @@
               "model": "split-strict-passive",
               "target_id": "mldsa-87-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 228.02184539969892,
-              "ram_bits": 178.4661246899029,
-              "beta": 860,
-              "k1": 305,
-              "notes": "L=16, beta_s=860, f_bkz=0, f_s=0, t_tree=224.4"
+              "core_svp_bits": 227.10568052615324,
+              "ram_bits": 177.84356844098463,
+              "beta": 857,
+              "k1": 310,
+              "notes": "L=16, beta_s=857, f_bkz=0, f_s=0, t_tree=216.1"
             },
             {
               "model": "split-strict-bdgl",
               "target_id": "mldsa-87-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 227.7377688863657,
-              "ram_bits": 178.25860594026346,
-              "beta": 859,
-              "k1": 307,
-              "notes": "L=16, beta_s=859, f_bkz=0, f_s=0, t_tree=223.9"
+              "core_svp_bits": 227.10539009743528,
+              "ram_bits": 177.84356844098463,
+              "beta": 857,
+              "k1": 310,
+              "notes": "L=16, beta_s=857, f_bkz=0, f_s=0, t_tree=215.3"
             },
             {
               "model": "split-expanded",
               "target_id": "mldsa-87-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 227.7377688863657,
-              "ram_bits": 178.25860594026346,
-              "beta": 859,
-              "k1": 307,
-              "notes": "L=16, beta_s=859, f_bkz=0, f_s=0, t_tree=223.9"
+              "core_svp_bits": 225.48731370689714,
+              "ram_bits": 187.0,
+              "beta": 850,
+              "k1": 320,
+              "notes": "L=16, beta_s=850, f_bkz=0, f_s=0, t_tree=222.8"
             },
             {
               "model": "split-spherical-strict",
               "target_id": "mldsa-87-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 224.95923124667016,
-              "ram_bits": 175.97589969422984,
-              "beta": 848,
-              "k1": 323,
-              "notes": "L=16, beta_s=848, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=222.2"
+              "core_svp_bits": 224.45994524221368,
+              "ram_bits": 175.7683809445904,
+              "beta": 847,
+              "k1": 325,
+              "notes": "L=32, beta_s=847, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=216.3"
             },
             {
               "model": "split-spherical-expanded",
               "target_id": "mldsa-87-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 224.95923124667016,
-              "ram_bits": 175.97589969422984,
-              "beta": 848,
-              "k1": 323,
-              "notes": "L=16, beta_s=848, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=222.2"
+              "core_svp_bits": 222.51747227154158,
+              "ram_bits": 196.92999999999998,
+              "beta": 838,
+              "k1": 338,
+              "notes": "L=16, beta_s=838, f_bkz=0, f_s=0, eta=(0.235->0.235), aZ1=2.20, t_tree=220.6"
             },
             {
               "model": "code-split-strict",
               "target_id": "mldsa-87-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 223.68073876090412,
-              "ram_bits": 175.14582469567213,
-              "beta": 844,
-              "k1": 240,
-              "notes": "L=8, beta_s=844, k1=240/329 (l1=1.51q), p'=2, r=34 (+34b), t_tree=217.6"
+              "core_svp_bits": 223.39535643449528,
+              "ram_bits": 174.93830594603273,
+              "beta": 843,
+              "k1": 210,
+              "notes": "L=8, beta_s=843, k1=210/331 (l1=1.75q), p'=2, r=57 (+57b), t_tree=211.4"
             },
             {
               "model": "code-split-expanded",
               "target_id": "mldsa-87-suf",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 222.868544987757,
-              "ram_bits": 197.39999999999998,
-              "beta": 840,
-              "k1": 216,
-              "notes": "L=4, beta_s=840, k1=216/335 (l1=1.74q), p'=2, r=56 (+56b), t_tree=220.3"
+              "core_svp_bits": 221.47719433677543,
+              "ram_bits": 196.225,
+              "beta": 835,
+              "k1": 258,
+              "notes": "L=8, beta_s=835, k1=258/343 (l1=1.49q), p'=2, r=31 (+31b), t_tree=218.5"
             }
           ],
-          "best_delta_vs_rand": -7.151455012243019
+          "best_delta_vs_rand": -8.542805663224584
         },
         {
           "target_id": "thresh-mldsa-65-q6",
@@ -9798,74 +9798,74 @@
               "model": "split-strict-passive",
               "target_id": "thresh-mldsa-65-q6",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 151.44046902497297,
-              "ram_bits": 117.87064979519167,
-              "beta": 568,
-              "k1": 251,
-              "notes": "L=16, beta_s=568, f_bkz=0, f_s=0, t_tree=150.4"
+              "core_svp_bits": 150.03764707719225,
+              "ram_bits": 117.45561229591283,
+              "beta": 566,
+              "k1": 254,
+              "notes": "L=16, beta_s=566, f_bkz=0, f_s=0, t_tree=145.1"
             },
             {
               "model": "split-strict-bdgl",
               "target_id": "thresh-mldsa-65-q6",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 151.27010719944298,
-              "ram_bits": 117.66313104555225,
-              "beta": 567,
-              "k1": 252,
-              "notes": "L=16, beta_s=567, f_bkz=0, f_s=0, t_tree=150.3"
+              "core_svp_bits": 150.03720006884322,
+              "ram_bits": 117.45561229591283,
+              "beta": 566,
+              "k1": 254,
+              "notes": "L=16, beta_s=566, f_bkz=0, f_s=0, t_tree=145.1"
             },
             {
               "model": "split-expanded",
               "target_id": "thresh-mldsa-65-q6",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 151.27010719944298,
-              "ram_bits": 117.66313104555225,
-              "beta": 567,
-              "k1": 252,
-              "notes": "L=16, beta_s=567, f_bkz=0, f_s=0, t_tree=150.3"
+              "core_svp_bits": 149.26022750353278,
+              "ram_bits": 123.64,
+              "beta": 562,
+              "k1": 261,
+              "notes": "L=16, beta_s=562, f_bkz=0, f_s=0, t_tree=147.0"
             },
             {
               "model": "split-spherical-strict",
               "target_id": "thresh-mldsa-65-q6",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 148.915386171725,
+              "core_svp_bits": 148.40088741406407,
               "ram_bits": 116.2104997980763,
               "beta": 560,
               "k1": 264,
-              "notes": "L=16, beta_s=560, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=147.2"
+              "notes": "L=16, beta_s=560, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=137.7"
             },
             {
               "model": "split-spherical-expanded",
               "target_id": "thresh-mldsa-65-q6",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 148.915386171725,
-              "ram_bits": 116.2104997980763,
-              "beta": 560,
-              "k1": 264,
-              "notes": "L=16, beta_s=560, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=147.2"
+              "core_svp_bits": 147.40857939602284,
+              "ram_bits": 130.42499999999998,
+              "beta": 555,
+              "k1": 272,
+              "notes": "L=16, beta_s=555, f_bkz=0, f_s=0, eta=(0.222->0.235), aZ1=1.85, t_tree=145.1"
             },
             {
               "model": "code-split-strict",
               "target_id": "thresh-mldsa-65-q6",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 147.12458240334252,
-              "ram_bits": 115.17290604987919,
-              "beta": 555,
-              "k1": 168,
-              "notes": "L=4, beta_s=555, k1=168/272 (l1=1.93q), p'=2, r=57 (+57b), t_tree=142.2"
+              "core_svp_bits": 146.81424520839977,
+              "ram_bits": 114.96538730023977,
+              "beta": 554,
+              "k1": 180,
+              "notes": "L=8, beta_s=554, k1=180/274 (l1=1.81q), p'=2, r=47 (+47b), t_tree=138.4"
             },
             {
               "model": "code-split-expanded",
               "target_id": "thresh-mldsa-65-q6",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 146.59129518334032,
-              "ram_bits": 124.425,
-              "beta": 553,
+              "core_svp_bits": 145.7326111507685,
+              "ram_bits": 134.505,
+              "beta": 549,
               "k1": 180,
-              "notes": "L=4, beta_s=553, k1=180/276 (l1=1.83q), p'=2, r=49 (+49b), t_tree=141.6"
+              "notes": "L=4, beta_s=549, k1=180/282 (l1=1.91q), p'=2, r=55 (+55b), t_tree=143.1"
             }
           ],
-          "best_delta_vs_rand": -6.0487048166596935
+          "best_delta_vs_rand": -6.907388849231523
         },
         {
           "target_id": "thresh-mldsa-65-q4",
@@ -9910,74 +9910,74 @@
               "model": "split-strict-passive",
               "target_id": "thresh-mldsa-65-q4",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 155.02624323218396,
-              "ram_bits": 112.89019980384555,
-              "beta": 544,
-              "k1": 290,
-              "notes": "L=16, beta_s=544, f_bkz=0, f_s=0, t_tree=155.0"
+              "core_svp_bits": 138.7291146700507,
+              "ram_bits": 108.11726856213885,
+              "beta": 521,
+              "k1": 328,
+              "notes": "L=16, beta_s=521, f_bkz=0, f_s=0, t_tree=137.3"
             },
             {
               "model": "split-strict-bdgl",
               "target_id": "thresh-mldsa-65-q4",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 148.96833434861813,
-              "ram_bits": 116.2104997980763,
-              "beta": 560,
-              "k1": 264,
-              "notes": "L=16, beta_s=560, f_bkz=0, f_s=0, t_tree=147.3"
+              "core_svp_bits": 138.52314936338885,
+              "ram_bits": 107.49471231322057,
+              "beta": 518,
+              "k1": 333,
+              "notes": "L=16, beta_s=518, f_bkz=0, f_s=0, t_tree=137.7"
             },
             {
               "model": "split-expanded",
               "target_id": "thresh-mldsa-65-q4",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 148.96833434861813,
-              "ram_bits": 116.2104997980763,
-              "beta": 560,
-              "k1": 264,
-              "notes": "L=16, beta_s=560, f_bkz=0, f_s=0, t_tree=147.3"
+              "core_svp_bits": 138.52314936338885,
+              "ram_bits": 107.49471231322057,
+              "beta": 518,
+              "k1": 333,
+              "notes": "L=16, beta_s=518, f_bkz=0, f_s=0, t_tree=137.7"
             },
             {
               "model": "split-spherical-strict",
               "target_id": "thresh-mldsa-65-q4",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 134.60329659527758,
-              "ram_bits": 105.00448731754751,
-              "beta": 506,
-              "k1": 353,
-              "notes": "L=32, beta_s=506, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=2.20, t_tree=132.9"
+              "core_svp_bits": 132.25529524912318,
+              "ram_bits": 103.55185607007157,
+              "beta": 499,
+              "k1": 365,
+              "notes": "L=32, beta_s=499, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=2.20, t_tree=126.1"
             },
             {
               "model": "split-spherical-expanded",
               "target_id": "thresh-mldsa-65-q4",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 134.60329659527758,
-              "ram_bits": 105.00448731754751,
-              "beta": 506,
-              "k1": 353,
-              "notes": "L=32, beta_s=506, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=2.20, t_tree=132.9"
+              "core_svp_bits": 132.25529524912318,
+              "ram_bits": 103.55185607007157,
+              "beta": 499,
+              "k1": 365,
+              "notes": "L=32, beta_s=499, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=2.20, t_tree=126.1"
             },
             {
               "model": "code-split-strict",
               "target_id": "thresh-mldsa-65-q4",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 131.57548689398186,
-              "ram_bits": 102.51426232187445,
-              "beta": 494,
-              "k1": 282,
-              "notes": "L=8, beta_s=494, k1=282/373 (l1=1.87q), p'=2, r=48 (+48b), t_tree=130.1"
+              "core_svp_bits": 130.18930523466415,
+              "ram_bits": 101.89170607295618,
+              "beta": 491,
+              "k1": 288,
+              "notes": "L=8, beta_s=491, k1=288/378 (l1=1.86q), p'=2, r=47 (+47b), t_tree=125.9"
             },
             {
               "model": "code-split-expanded",
               "target_id": "thresh-mldsa-65-q4",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 131.57548689398186,
-              "ram_bits": 102.51426232187445,
-              "beta": 494,
-              "k1": 282,
-              "notes": "L=8, beta_s=494, k1=282/373 (l1=1.87q), p'=2, r=48 (+48b), t_tree=130.1"
+              "core_svp_bits": 128.89240210490578,
+              "ram_bits": 119.07,
+              "beta": 486,
+              "k1": 264,
+              "notes": "L=4, beta_s=486, k1=264/387 (l1=2.34q), p'=3, r=53 (+84b), t_tree=125.0"
             }
           ],
-          "best_delta_vs_rand": -12.054513106018135
+          "best_delta_vs_rand": -14.737597895094211
         },
         {
           "target_id": "thresh-mldsa-87-q6",
@@ -10022,74 +10022,74 @@
               "model": "split-strict-passive",
               "target_id": "thresh-mldsa-87-q6",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 216.36098856384265,
-              "ram_bits": 168.50522470721063,
-              "beta": 812,
-              "k1": 378,
-              "notes": "L=16, beta_s=812, f_bkz=0, f_s=0, t_tree=215.5"
+              "core_svp_bits": 214.6907114226845,
+              "ram_bits": 168.0901872079318,
+              "beta": 810,
+              "k1": 381,
+              "notes": "L=16, beta_s=810, f_bkz=0, f_s=0, t_tree=209.5"
             },
             {
               "model": "split-strict-bdgl",
               "target_id": "thresh-mldsa-87-q6",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 216.33599729271546,
-              "ram_bits": 168.50522470721063,
-              "beta": 812,
-              "k1": 378,
-              "notes": "L=16, beta_s=812, f_bkz=0, f_s=0, t_tree=215.5"
+              "core_svp_bits": 214.67295996993283,
+              "ram_bits": 168.0901872079318,
+              "beta": 810,
+              "k1": 381,
+              "notes": "L=16, beta_s=810, f_bkz=0, f_s=0, t_tree=208.7"
             },
             {
               "model": "split-expanded",
               "target_id": "thresh-mldsa-87-q6",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 216.33599729271546,
-              "ram_bits": 168.50522470721063,
-              "beta": 812,
-              "k1": 378,
-              "notes": "L=16, beta_s=812, f_bkz=0, f_s=0, t_tree=215.5"
+              "core_svp_bits": 213.42053673858473,
+              "ram_bits": 176.88,
+              "beta": 804,
+              "k1": 390,
+              "notes": "L=16, beta_s=804, f_bkz=0, f_s=0, t_tree=211.2"
             },
             {
               "model": "split-spherical-strict",
               "target_id": "thresh-mldsa-87-q6",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 210.67845815403516,
+              "core_svp_bits": 210.14520683099,
               "ram_bits": 164.56236846406162,
               "beta": 793,
               "k1": 407,
-              "notes": "L=32, beta_s=793, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=2.00, t_tree=209.0"
+              "notes": "L=32, beta_s=793, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=1.85, t_tree=197.4"
             },
             {
               "model": "split-spherical-expanded",
               "target_id": "thresh-mldsa-87-q6",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 210.67845815403516,
-              "ram_bits": 164.56236846406162,
-              "beta": 793,
-              "k1": 407,
-              "notes": "L=32, beta_s=793, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=2.00, t_tree=209.0"
+              "core_svp_bits": 208.5956987756182,
+              "ram_bits": 183.76999999999998,
+              "beta": 782,
+              "k1": 424,
+              "notes": "L=32, beta_s=782, f_bkz=0, f_s=0, eta=(0.235->0.235), aZ1=2.20, t_tree=207.9"
             },
             {
               "model": "code-split-strict",
               "target_id": "thresh-mldsa-87-q6",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 209.10235424817418,
-              "ram_bits": 163.73229346550391,
-              "beta": 789,
-              "k1": 300,
-              "notes": "L=8, beta_s=789, k1=300/414 (l1=1.74q), p'=2, r=53 (+53b), t_tree=202.7"
+              "core_svp_bits": 208.82988450880592,
+              "ram_bits": 163.5247747158645,
+              "beta": 788,
+              "k1": 276,
+              "notes": "L=8, beta_s=788, k1=276/415 (l1=1.97q), p'=3, r=48 (+76b), t_tree=201.6"
             },
             {
               "model": "code-split-expanded",
               "target_id": "thresh-mldsa-87-q6",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 208.92291124032303,
-              "ram_bits": 185.17999999999998,
-              "beta": 788,
-              "k1": 264,
-              "notes": "L=4, beta_s=788, k1=264/415 (l1=2.09q), p'=3, r=56 (+89b), t_tree=205.1"
+              "core_svp_bits": 206.70370010093018,
+              "ram_bits": 183.065,
+              "beta": 779,
+              "k1": 318,
+              "notes": "L=8, beta_s=779, k1=318/429 (l1=1.73q), p'=2, r=51 (+51b), t_tree=204.1"
             }
           ],
-          "best_delta_vs_rand": -11.557088759676986
+          "best_delta_vs_rand": -13.77629989906984
         },
         {
           "target_id": "thresh-mldsa-87-q4",
@@ -10104,7 +10104,7 @@
               "model": "le-zgsa",
               "target_id": "thresh-mldsa-87-q4",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 247.68752123402666,
+              "core_svp_bits": 247.59876061701334,
               "ram_bits": 193.82251216322013,
               "beta": 934,
               "k1": 194,
@@ -10134,74 +10134,74 @@
               "model": "split-strict-passive",
               "target_id": "thresh-mldsa-87-q4",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 223.27049044017699,
-              "ram_bits": 161.65710596910972,
-              "beta": 779,
-              "k1": 429,
-              "notes": "L=16, beta_s=779, f_bkz=0, f_s=0, t_tree=223.3"
+              "core_svp_bits": 199.47295508365272,
+              "ram_bits": 155.43154347992706,
+              "beta": 749,
+              "k1": 475,
+              "notes": "L=16, beta_s=749, f_bkz=0, f_s=0, t_tree=198.5"
             },
             {
               "model": "split-strict-bdgl",
               "target_id": "thresh-mldsa-87-q4",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 214.61394866419528,
-              "ram_bits": 167.67514970865295,
-              "beta": 808,
-              "k1": 384,
-              "notes": "L=16, beta_s=808, f_bkz=0, f_s=0, t_tree=212.8"
+              "core_svp_bits": 198.63940801131682,
+              "ram_bits": 153.56387473317224,
+              "beta": 740,
+              "k1": 489,
+              "notes": "L=16, beta_s=740, f_bkz=0, f_s=0, t_tree=198.4"
             },
             {
               "model": "split-expanded",
               "target_id": "thresh-mldsa-87-q4",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 214.61394866419528,
-              "ram_bits": 167.67514970865295,
-              "beta": 808,
-              "k1": 384,
-              "notes": "L=16, beta_s=808, f_bkz=0, f_s=0, t_tree=212.8"
+              "core_svp_bits": 198.63940801131682,
+              "ram_bits": 153.56387473317224,
+              "beta": 740,
+              "k1": 489,
+              "notes": "L=16, beta_s=740, f_bkz=0, f_s=0, t_tree=198.4"
             },
             {
               "model": "split-spherical-strict",
               "target_id": "thresh-mldsa-87-q4",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 189.67936763614858,
-              "ram_bits": 148.37590599218672,
-              "beta": 715,
-              "k1": 528,
-              "notes": "L=32, beta_s=715, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=2.20, t_tree=186.8"
+              "core_svp_bits": 186.56887279415403,
+              "ram_bits": 146.09319974615306,
+              "beta": 704,
+              "k1": 546,
+              "notes": "L=64, beta_s=704, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=2.20, t_tree=179.2"
             },
             {
               "model": "split-spherical-expanded",
               "target_id": "thresh-mldsa-87-q4",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 189.67936763614858,
-              "ram_bits": 148.37590599218672,
-              "beta": 715,
-              "k1": 528,
-              "notes": "L=32, beta_s=715, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=2.20, t_tree=186.8"
+              "core_svp_bits": 186.56887279415403,
+              "ram_bits": 146.09319974615306,
+              "beta": 704,
+              "k1": 546,
+              "notes": "L=64, beta_s=704, f_bkz=0, f_s=0, eta=(0.208->0.208), aZ1=2.20, t_tree=179.2"
             },
             {
               "model": "code-split-strict",
               "target_id": "thresh-mldsa-87-q4",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 186.0116658666737,
-              "ram_bits": 145.4706434972348,
-              "beta": 701,
-              "k1": 408,
-              "notes": "L=8, beta_s=701, k1=408/550 (l1=2.13q), p'=3, r=55 (+87b), t_tree=183.3"
+              "core_svp_bits": 184.46913046572396,
+              "ram_bits": 144.43304974903768,
+              "beta": 696,
+              "k1": 450,
+              "notes": "L=16, beta_s=696, k1=450/558 (l1=1.78q), p'=2, r=53 (+53b), t_tree=178.8"
             },
             {
               "model": "code-split-expanded",
               "target_id": "thresh-mldsa-87-q4",
               "metric": "quantum-core-svp",
-              "core_svp_bits": 186.0116658666737,
-              "ram_bits": 145.4706434972348,
-              "beta": 701,
-              "k1": 408,
-              "notes": "L=8, beta_s=701, k1=408/550 (l1=2.13q), p'=3, r=55 (+87b), t_tree=183.3"
+              "core_svp_bits": 182.66226913412447,
+              "ram_bits": 172.0,
+              "beta": 688,
+              "k1": 444,
+              "notes": "L=8, beta_s=688, k1=444/571 (l1=1.98q), p'=3, r=45 (+71b), t_tree=180.4"
             }
           ],
-          "best_delta_vs_rand": -22.01333413332631
+          "best_delta_vs_rand": -25.362730865875534
         }
       ]
     },

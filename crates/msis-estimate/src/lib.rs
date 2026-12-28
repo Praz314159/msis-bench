@@ -7,9 +7,9 @@ pub mod spherical_split_sieve;
 pub mod split_sieve;
 
 pub use baselines::{
-    log2_sum, log2_sum3, CostEstimator, CostMetric, DilithiumRandomizedModel,
-    LatticeEstimatorModel, SecurityEstimate, C_SVP_QUANTUM_CL21, MATZOV22_C_PROG,
-    MATZOV22_SIEVE_GATE_OFFSET,
+    log2_sum, log2_sum3, quantum_bbht_lsh_level_log2, quantum_final_grover_log2, CostEstimator,
+    CostMetric, DilithiumRandomizedModel, LatticeEstimatorModel, SecurityEstimate,
+    C_SVP_QUANTUM_CL21, MATZOV22_C_PROG, MATZOV22_SIEVE_GATE_OFFSET,
 };
 pub use coprime_code::{
     coprime_code_overhead, smooth_l1_with_code, CoprimeCodeParams,
@@ -541,6 +541,86 @@ mod tests {
             sph_exp.t_tot,
             code_l1.t_tot,
             le_gates.core_svp_bits
+        );
+    }
+
+    #[test]
+    fn quantum_bbht_lsh_and_final_grover_invariants() {
+        // 1. Exact recovery of Laarhoven (2015) 0.265307*beta on standard BDGL16 sieving (tau = 0.5).
+        let m = C_MEM_SIEVE;
+        let c = 4.0 / 3.0;
+        let mut best_q = f64::INFINITY;
+        for i in 1..7499 {
+            let u = (i as f64) / 10_000.0;
+            if 1.0 - c * u <= 0.0 {
+                break;
+            }
+            let lq = 0.5 * (1.0 - u).log2();
+            let lp = 0.5 * ((1.0 - c * u) / (1.0 - u)).log2();
+            let t = quantum_bbht_lsh_level_log2(m, m, m, 2.0 * m + lq, lp);
+            if t < best_q {
+                best_q = t;
+            }
+        }
+        assert!(
+            (best_q - 0.265_307).abs() < 2e-4,
+            "Laarhoven quantum BDGL16 recovery failed: {best_q:.6}"
+        );
+
+        // 2. Final-level direct Grover: bounded by log_m_in, infeasible when log_avail < log_m_out.
+        assert!(quantum_final_grover_log2(170.0, 0.0, 180.0, 185.0) >= 1e8);
+        let fg_tight = quantum_final_grover_log2(170.0, 0.0, 185.0, 185.0);
+        let fg_surplus = quantum_final_grover_log2(170.0, 0.0, 205.0, 185.0);
+        assert!((fg_tight - 170.0).abs() < 1e-12);
+        assert!((fg_surplus - 160.0).abs() < 1e-12);
+
+        // 3. End-to-end Quantum Split-Sieve on ML-DSA-87 SUF:
+        //    - Strict-RAM uses zero extra qRAM beyond Stage-1 Laarhoven sieving (<= 0.2075 * beta).
+        //    - Strictly beats the prior classical-tree quantum bounds (224.96 sph-strict / 222.87 code-exp).
+        let fips = load_preset("fips204").unwrap();
+        let suf87 = fips
+            .into_iter()
+            .find(|s| s.id == "mldsa-87-suf")
+            .unwrap()
+            .with_unified_bound();
+
+        let q_strict = SphericalSplitSieveEstimator {
+            slack: SieveSlack::Nominal,
+            ram_budget: RamBudget::Strict,
+            d4f: D4fModel::None,
+            metric: CostMetric::QuantumCoreSvp,
+            use_rescaling: false,
+            beta_range: Some((838, 852)),
+        }
+        .optimize(&suf87)
+        .expect("Quantum Spherical Strict feasible");
+        assert!(
+            q_strict.ram <= C_MEM_SIEVE * (q_strict.beta as f64) + 1e-6,
+            "Strict quantum RAM ({:.2}) exceeded 0.2075*beta ({:.2})",
+            q_strict.ram,
+            C_MEM_SIEVE * (q_strict.beta as f64)
+        );
+        assert!(
+            q_strict.t_tot < 224.8,
+            "Quantum Spherical Strict ({:.2}) should improve on classical-tree 224.96",
+            q_strict.t_tot
+        );
+
+        let q_code_exp = CoprimeCodeSplitSieveEstimator {
+            slack: SieveSlack::Nominal,
+            ram_budget: CoprimeCodeSplitSieveEstimator::DEFAULT_EXPANDED_BUDGET,
+            d4f: D4fModel::None,
+            metric: CostMetric::QuantumCoreSvp,
+            use_rescaling: false,
+            beta_range: Some((830, 845)),
+        }
+        .optimize(&suf87)
+        .expect("Quantum Code Split Exp feasible");
+        assert!(
+            q_code_exp.t_tot < 222.0 && q_code_exp.t_tot < q_strict.t_tot,
+            "Quantum Code Split Exp ({:.2}) vs strict ({:.2})",
+            q_code_exp.t_tot,
+            q_strict.t_tot
         );
     }
 }

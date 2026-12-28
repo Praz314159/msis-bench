@@ -6,8 +6,8 @@ use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::baselines::{
-    log2_sum, log2_sum3, CostEstimator, CostMetric, DilithiumRandomizedModel,
-    LatticeEstimatorModel, SecurityEstimate,
+    log2_sum, log2_sum3, quantum_bbht_lsh_components, quantum_final_grover_log2, CostEstimator,
+    CostMetric, DilithiumRandomizedModel, LatticeEstimatorModel, SecurityEstimate,
 };
 use crate::geometry::{
     d4f_dimensions, d4f_gh_ratio, exact_sphere_box_rate, l1_after_peel, p_cap_fast_log2, p_z2_log2,
@@ -134,30 +134,54 @@ pub(crate) fn precompute_z1_schedules(
     by_depth
 }
 
+/// Input parameters for one level of KKT 3-factor Product LSH evaluation.
+pub(crate) struct KktProductInput<'a> {
+    pub(crate) log_m_in: f64,
+    pub(crate) log_m_out: f64,
+    pub(crate) log_avail: f64,
+    pub(crate) factors: &'a [(usize, f64)],
+    pub(crate) torus_factor: Option<(usize, &'a [(f64, f64); 18])>,
+    pub(crate) box_last: Option<(usize, f64)>,
+    pub(crate) skip_below: f64,
+    pub(crate) is_quantum: bool,
+    pub(crate) is_final: bool,
+}
+
 /// Closed-form KKT 3-factor Product LSH runtime across
 /// `(S^{G_{l-1}-1}, T^{g_l}, S^{beta_s-1})` plus optional shifted `B`-bin final-level box fallback.
 ///
 /// Full-dimensional spherical factors (`S^{G_{l-1}-1}` and `S^{beta_s-1}`) use exact spherical
 /// cap BDGL, while the `g_l`-dimensional torus factor `T^{g_l}` uses the exact Riesz-Sobolev-optimal
 /// Quenched Torus-Ball Carving curve (`quenched_torus_kkt_curve`) for both intermediate torus balls
-/// and exact final-level boxes.
+/// and exact final-level boxes. When `is_quantum` is true, intermediate levels use Laarhoven (2015)
+/// BBHT multi-solution Grover LSH and the final level uses direct 1-solution Grover over `L_{t-1}^2`.
 #[inline]
-pub(crate) fn kkt_product_bdgl_time_log2(
-    log_m_in: f64,
-    log_m_out: f64,
-    log_avail: f64,
-    factors: &[(usize, f64)],
-    torus_factor: Option<(usize, &[(f64, f64); 18])>,
-    box_last: Option<(usize, f64)>,
-    skip_below: f64,
-) -> f64 {
+pub(crate) fn kkt_product_bdgl_time_log2(inp: &KktProductInput<'_>) -> f64 {
+    let KktProductInput {
+        log_m_in,
+        log_m_out,
+        log_avail,
+        factors,
+        torus_factor,
+        box_last,
+        skip_below,
+        is_quantum,
+        is_final,
+    } = *inp;
     if log_avail < log_m_out - 1e-9 {
         return 1e9;
     }
+    if is_quantum && is_final {
+        return quantum_final_grover_log2(log_m_in, 0.0, log_avail, log_m_out);
+    }
     let log_npair = 2.0 * log_m_in;
-    // Fast passive short-circuit: if unindexed pairwise scan already sits far below `t_bkz`,
-    // further LSH tuning cannot move `t_tot` meaningfully.
-    let t_passive = log_m_in.max(log_npair);
+    // Fast passive short-circuit: if unindexed pairwise scan (or direct BBHT Grover) already sits
+    // far below `t_bkz`, further LSH tuning cannot move `t_tot` meaningfully.
+    let t_passive = if is_quantum {
+        (log_m_out + log_m_in - 0.5 * log_avail).max(log_m_out)
+    } else {
+        log_m_in.max(log_npair)
+    };
     if t_passive <= skip_below {
         return t_passive;
     }
@@ -184,14 +208,23 @@ pub(crate) fn kkt_product_bdgl_time_log2(
         }
     }
 
-    let mut best_t = 1e9_f64;
+    let mut best_t = if is_quantum { t_passive } else { 1e9_f64 };
+
+    // Evaluate one `(lcoll, lp)` point (classical or quantum BBHT) and its exact balance kink.
+    let eval_pt = |lcoll: f64, lp: f64| -> (f64, f64) {
+        if is_quantum {
+            let (t_pop, t_search) =
+                quantum_bbht_lsh_components(log_m_in, log_m_out, log_avail, lcoll, lp);
+            (t_pop.max(t_search), t_pop - t_search)
+        } else {
+            let ls = (log_m_out - (log_avail + lp)).max(0.0);
+            (ls + log_m_in.max(lcoll), log_m_in - lcoll)
+        }
+    };
 
     // Mode A: Spherical BDGL + Quenched Torus-Ball / Fubini envelope across KKT_LAMBDAS,
-    // plus exact kink-chord evaluation where `lcoll` crosses `log_m_in`. Because the Product-LSH
-    // Pareto frontier `lp(lq)` is concave (and any chord between two valid LSH operating points is
-    // explicitly achieved by splitting coordinate blocks in ratio `(1 - theta) : theta`), evaluating
-    // the exact crossing `lcoll == log_m_in` removes discrete-`lambda` V-kink discretization error.
-    let mut prev_a: Option<(f64, f64)> = None;
+    // plus exact kink-chord evaluation where population and collision/Grover costs balance.
+    let mut prev_a: Option<(f64, f64, f64)> = None;
     for li in 0..18 {
         let mut lq_sum = sph_lq[li];
         let mut lp_sum = sph_lp[li];
@@ -203,31 +236,27 @@ pub(crate) fn kkt_product_bdgl_time_log2(
             }
         }
         let lcoll = log_npair + lq_sum;
-        let ls = (log_m_out - (log_avail + lp_sum)).max(0.0);
-        let t = ls + log_m_in.max(lcoll);
+        let (t, gap) = eval_pt(lcoll, lp_sum);
         if t < best_t {
             best_t = t;
         }
-        if let Some((prev_lcoll, prev_lp)) = prev_a {
-            if (prev_lcoll > log_m_in && lcoll < log_m_in)
-                || (prev_lcoll < log_m_in && lcoll > log_m_in)
-            {
-                let theta = (prev_lcoll - log_m_in) / (prev_lcoll - lcoll);
-                let lp_kink = prev_lp + theta * (lp_sum - prev_lp);
-                let ls_kink = (log_m_out - (log_avail + lp_kink)).max(0.0);
-                let t_kink = ls_kink + log_m_in;
+        if let Some((prev_lcoll, prev_lp, prev_gap)) = prev_a {
+            if (prev_gap < 0.0 && gap > 0.0) || (prev_gap > 0.0 && gap < 0.0) {
+                let theta = (-prev_gap / (gap - prev_gap)).clamp(0.0, 1.0);
+                let lcoll_k = prev_lcoll + theta * (lcoll - prev_lcoll);
+                let lp_k = prev_lp + theta * (lp_sum - prev_lp);
+                let (t_kink, _) = eval_pt(lcoll_k, lp_k);
                 if t_kink < best_t {
                     best_t = t_kink;
                 }
             }
         }
-        prev_a = Some((lcoll, lp_sum));
+        prev_a = Some((lcoll, lp_sum, gap));
     }
 
-    // Mode B: Shifted 1D B-bin box fallback on the final level, including B = 1 (pure spherical
-    // BDGL on S^{G_{l-1}-1} x S^{beta_s-1} with zero torus hashing when spherical filtering alone
-    // already hits lcoll <= log_m_in).
-    if best_t > skip_below {
+    // Mode B: Shifted 1D B-bin box fallback on the final level (classical only; quantum final
+    // level already returned exact direct Grover above).
+    if !is_quantum && best_t > skip_below {
         if let Some((kl, rho_r)) = box_last {
             if kl > 0 {
                 let max_b = (1.0 / rho_r).floor().max(1.0) as usize;
@@ -258,29 +287,26 @@ pub(crate) fn kkt_product_bdgl_time_log2(
                         }
                         (-(kl as f64) * b.log2(), (kl as f64) * hit.log2())
                     };
-                    let mut prev_b: Option<(f64, f64)> = None;
+                    let mut prev_b: Option<(f64, f64, f64)> = None;
                     for li in 0..18 {
                         let lcoll = log_npair + lq_box + sph_lq[li];
                         let lp_tot = lp_box + sph_lp[li];
-                        let ls = (log_m_out - (log_avail + lp_tot)).max(0.0);
-                        let t = ls + log_m_in.max(lcoll);
+                        let (t, gap) = eval_pt(lcoll, lp_tot);
                         if t < best_t {
                             best_t = t;
                         }
-                        if let Some((prev_lcoll, prev_lp)) = prev_b {
-                            if (prev_lcoll > log_m_in && lcoll < log_m_in)
-                                || (prev_lcoll < log_m_in && lcoll > log_m_in)
-                            {
-                                let theta = (prev_lcoll - log_m_in) / (prev_lcoll - lcoll);
-                                let lp_kink = prev_lp + theta * (lp_tot - prev_lp);
-                                let ls_kink = (log_m_out - (log_avail + lp_kink)).max(0.0);
-                                let t_kink = ls_kink + log_m_in;
+                        if let Some((prev_lcoll, prev_lp, prev_gap)) = prev_b {
+                            if (prev_gap < 0.0 && gap > 0.0) || (prev_gap > 0.0 && gap < 0.0) {
+                                let theta = (-prev_gap / (gap - prev_gap)).clamp(0.0, 1.0);
+                                let lcoll_k = prev_lcoll + theta * (lcoll - prev_lcoll);
+                                let lp_k = prev_lp + theta * (lp_tot - prev_lp);
+                                let (t_kink, _) = eval_pt(lcoll_k, lp_k);
                                 if t_kink < best_t {
                                     best_t = t_kink;
                                 }
                             }
                         }
-                        prev_b = Some((lcoll, lp_tot));
+                        prev_b = Some((lcoll, lp_tot, gap));
                     }
                 }
             }
@@ -349,6 +375,7 @@ pub(crate) struct TreeEvalCtx<'a> {
     pub(crate) final_box_curve: &'a [(f64, f64); 18],
     pub(crate) t_base_min: f64,
     pub(crate) cur_cut: f64,
+    pub(crate) is_quantum: bool,
 }
 
 /// Evaluate a candidate `gt[..depth]` allocation under Quenched Torus-Ball Carving LSH, including
@@ -397,17 +424,20 @@ pub(crate) fn eval_tree_allocation(
             } else {
                 None
             };
-            kkt_product_bdgl_time_log2(
-                ml[j],
-                ml[j + 1],
+            kkt_product_bdgl_time_log2(&KktProductInput {
+                log_m_in: ml[j],
+                log_m_out: ml[j + 1],
                 log_avail,
-                &facs[..nf],
-                tf,
-                None,
-                ctx.t_base_min - 8.0,
-            )
+                factors: &facs[..nf],
+                torus_factor: tf,
+                box_last: None,
+                skip_below: ctx.t_base_min - 8.0,
+                is_quantum: ctx.is_quantum,
+                is_final: false,
+            })
         } else {
-            // Option 1: Exact final-level box on gt[depth - 1] (Quenched Torus-Ball Carving + 1D box fallback).
+            // Option 1: Exact final-level box on gt[depth - 1] (Quenched Torus-Ball Carving + 1D box fallback;
+            // direct 1-solution Grover when `is_quantum`).
             let lp_box = -(gt[j] as f64) * ctx.c_last;
             let log_avail_box = 2.0 * ml[j] + lp_prev + lp_box + ctx.pcap_z2[ctx.tidxs[j]];
             let mut t_best = if log_avail_box >= ml[j + 1] - 1e-9 {
@@ -421,15 +451,17 @@ pub(crate) fn eval_tree_allocation(
                 } else {
                     None
                 };
-                kkt_product_bdgl_time_log2(
-                    ml[j],
-                    ml[j + 1],
-                    log_avail_box,
-                    &facs[..nf],
-                    tf,
-                    bl,
-                    ctx.t_base_min - 8.0,
-                )
+                kkt_product_bdgl_time_log2(&KktProductInput {
+                    log_m_in: ml[j],
+                    log_m_out: ml[j + 1],
+                    log_avail: log_avail_box,
+                    factors: &facs[..nf],
+                    torus_factor: tf,
+                    box_last: bl,
+                    skip_below: ctx.t_base_min - 8.0,
+                    is_quantum: ctx.is_quantum,
+                    is_final: true,
+                })
             } else {
                 1e9
             };
@@ -442,16 +474,19 @@ pub(crate) fn eval_tree_allocation(
                     .min(0.0);
                 let m_out_all = ctx.n_req_z2 - ((ctx.k1 as f64) * sc.z1_box_rate + sc.z1_box_off);
                 let log_avail_ball = 2.0 * ml[j] + lp_prev + lp_ball + ctx.pcap_z2[ctx.tidxs[j]];
-                if m_out_all < ctx.cur_cut && log_avail_ball >= m_out_all - 1e-9 {
-                    let t_ball = kkt_product_bdgl_time_log2(
-                        ml[j],
-                        m_out_all,
-                        log_avail_ball,
-                        &facs[..nf],
-                        Some((gt[j], &sc.sig_end_quenched)),
-                        None,
-                        ctx.t_base_min - 8.0,
-                    );
+                if (ctx.is_quantum || m_out_all < ctx.cur_cut) && log_avail_ball >= m_out_all - 1e-9
+                {
+                    let t_ball = kkt_product_bdgl_time_log2(&KktProductInput {
+                        log_m_in: ml[j],
+                        log_m_out: m_out_all,
+                        log_avail: log_avail_ball,
+                        factors: &facs[..nf],
+                        torus_factor: Some((gt[j], &sc.sig_end_quenched)),
+                        box_last: None,
+                        skip_below: ctx.t_base_min - 8.0,
+                        is_quantum: ctx.is_quantum,
+                        is_final: true,
+                    });
                     if t_ball < t_best {
                         t_best = t_ball;
                         final_m_out = m_out_all;
@@ -529,7 +564,7 @@ pub(crate) fn polish_minimax_g(
                 } else {
                     0.0
                 };
-            if ml2[depth] >= ctx.cur_cut {
+            if !ctx.is_quantum && ml2[depth] >= ctx.cur_cut {
                 continue;
             }
             if let Some((tl2, tt2, fm2)) = eval_tree_allocation(ctx, &gt2, &ml2) {
@@ -569,6 +604,7 @@ pub(crate) struct StaggeredSearchCtx<'a> {
     pub(crate) ram_cap: f64,
     pub(crate) separate_stage2: bool,
     pub(crate) tree_gate_offset: f64,
+    pub(crate) is_quantum: bool,
     pub(crate) t_bkz: f64,
     pub(crate) t_sieve: f64,
     pub(crate) t_base_min: f64,
@@ -838,12 +874,13 @@ pub(crate) fn search_staggered_tree(
         if scheds.is_empty() {
             continue;
         }
+        let fast_break = ctx.tree_gate_offset > 0.0 || ctx.is_quantum;
         for (start_idx, &t_st) in TAU_Z2_VALS.iter().enumerate() {
-            if ctx.tree_gate_offset > 0.0 && *fs_best <= ctx.t_base_min + 0.02 {
+            if fast_break && *fs_best <= ctx.t_base_min + 0.02 {
                 break;
             }
             for (end_idx, &t_en) in TAU_Z2_VALS.iter().enumerate() {
-                if ctx.tree_gate_offset > 0.0 && *fs_best <= ctx.t_base_min + 0.02 {
+                if fast_break && *fs_best <= ctx.t_base_min + 0.02 {
                     break;
                 }
                 if end_idx > start_idx
@@ -873,7 +910,7 @@ pub(crate) fn search_staggered_tree(
                 let mut seen_m: Vec<[f64; 10]> = Vec::with_capacity(ctx.eta_triples.len());
                 let goff = ctx.tree_gate_offset;
                 for &(eta1, eta_mid, eta_last) in ctx.eta_triples {
-                    if goff > 0.0 && *fs_best <= ctx.t_base_min + 0.02 {
+                    if fast_break && *fs_best <= ctx.t_base_min + 0.02 {
                         break;
                     }
                     let mut m_list =
@@ -948,7 +985,7 @@ pub(crate) fn search_staggered_tree(
                                 *cur_cut + 1e-6
                             };
                             let eval_cut_raw = eval_cut_gates - goff;
-                            if m_list[depth] >= eval_cut_raw {
+                            if !ctx.is_quantum && m_list[depth] >= eval_cut_raw {
                                 continue;
                             }
 
@@ -965,6 +1002,7 @@ pub(crate) fn search_staggered_tree(
                                 final_box_curve: ctx.final_box_curve,
                                 t_base_min: ctx.t_base_min - goff,
                                 cur_cut: eval_cut_raw,
+                                is_quantum: ctx.is_quantum,
                             };
 
                             let Some((mut t_lvls, mut t_tree, mut final_m_out)) =
@@ -973,7 +1011,7 @@ pub(crate) fn search_staggered_tree(
                                 continue;
                             };
 
-                            if ctx.is_fine && (goff == 0.0 || t_tree + goff > ctx.t_base_min - 6.5)
+                            if ctx.is_fine && (!fast_break || t_tree + goff > ctx.t_base_min - 6.5)
                             {
                                 polish_minimax_g(
                                     &eval_ctx,
@@ -999,8 +1037,8 @@ pub(crate) fn search_staggered_tree(
                                 if t_tot >= 0.0 {
                                     global_cut.fetch_min(t_tot.to_bits(), Ordering::Relaxed);
                                 }
-                                let ram =
-                                    m_list[..depth].iter().copied().fold(final_m_out, f64::max);
+                                let ram_init = if ctx.is_quantum { 0.0 } else { final_m_out };
+                                let ram = m_list[..depth].iter().copied().fold(ram_init, f64::max);
                                 best_hit = Some(StaggeredTreeHit {
                                     t_tot,
                                     t_tree: t_tree_eff,
@@ -1086,6 +1124,7 @@ impl SphericalSplitSieveEstimator {
         let slack = self.slack.factor();
         let d4f = self.metric.effective_d4f(self.d4f);
         let is_gates = self.metric.is_concrete_gates();
+        let is_quantum = self.metric.is_quantum();
         let separate_stage2 = d4f != D4fModel::None || is_gates;
         let tree_gate_offset = self.metric.tree_gate_offset();
         let c_last = (1.0 / (2.0 * rho_r)).log2();
@@ -1218,6 +1257,7 @@ impl SphericalSplitSieveEstimator {
                                 ram_cap,
                                 separate_stage2,
                                 tree_gate_offset,
+                                is_quantum,
                                 t_bkz,
                                 t_sieve,
                                 t_base_min,

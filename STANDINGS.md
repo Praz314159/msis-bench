@@ -118,25 +118,27 @@ Auto-generated directly from runnable `CostEstimator` implementations in [`crate
 
 ## Quantum Core-SVP 0.265 β (Zero-D4f, Nominal Slack 1.0)
 
+> **Quantum model:** Laarhoven (2015) `0.265 β` Grover-accelerated sieving in the qRAM model (2^(0.2075β) base qRAM), applied uniformly across all 10 estimators: Grover over rerandomization seeds for single-vector baselines, Laarhoven/BBHT multi-solution Grover LSH on intermediate Split-Sieve merge levels, and direct 1-solution Grover search over `L_(t-1) × L_(t-1)` at the final merge level (zero extra qRAM for Strict-RAM models).
+
 | Target | Suite | LE (ZGSA) | Rand. Basis | Coprime-Code L=1 | Split Strict (Pass) | Split Strict (BDGL) | Split Exp. | Spherical Strict | Spherical Exp. | Code Split Strict | Code Split Exp. | Best Δ vs Rand |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `dilithium-r2-ii-suf` | `dilithium-r2` | 105.2 | 94.3 | 94.9 | 96.5 | 96.4 | 96.4 | 95.8 | 95.5 | 93.8 | 93.8 | -0.5 |
-| `dilithium-r2-iii-euf` | `dilithium-r2` | 141.0 | 126.4 | 126.9 | 127.9 | 127.8 | 127.8 | 126.4 | 126.4 | 125.1 | 125.0 | -1.4 |
-| `dilithium-r2-iii-suf` | `dilithium-r2` | 142.3 | 126.4 | 127.2 | 127.4 | 127.4 | 127.4 | 126.5 | 126.5 | 125.1 | 124.7 | -1.7 |
-| `dilithium-r2-iv-euf` | `dilithium-r2` | 180.7 | 160.4 | 161.4 | 161.6 | 161.1 | 161.1 | 159.4 | 158.9 | 158.0 | 157.4 | -2.9 |
-| `dilithium-r2-iv-suf` | `dilithium-r2` | 181.3 | 159.8 | 160.9 | 160.4 | 160.4 | 160.4 | 158.9 | 158.4 | 157.1 | 156.6 | -3.2 |
-| `mldsa-44-euf` | `fips204` | 111.6 | 112.1 | 112.1 | 117.3 | 116.3 | 116.3 | 113.7 | 113.7 | 111.6 | 111.6 | -0.5 |
-| `mldsa-44-suf` | `fips204` | 110.5 | 110.5 | 110.5 | 116.3 | 115.2 | 115.2 | 112.7 | 112.7 | 110.5 | 110.5 | +0.0 |
-| `mldsa-65-euf` | `fips204` | 182.9 | 169.1 | 169.6 | 170.7 | 170.4 | 170.4 | 169.6 | 169.6 | 168.3 | 168.3 | -0.8 |
-| `mldsa-65-euf-ai` | `fips204` | 184.2 | 169.7 | 170.4 | 171.9 | 171.6 | 171.6 | 170.7 | 170.4 | 169.1 | 169.1 | -0.7 |
-| `mldsa-65-suf` | `fips204` | 181.3 | 159.8 | 160.9 | 160.4 | 160.4 | 160.4 | 158.9 | 158.4 | 157.1 | 156.4 | -3.4 |
-| `mldsa-87-euf` | `fips204` | 266.9 | 240.9 | 241.9 | 241.0 | 240.9 | 240.4 | 239.0 | 238.0 | 238.0 | 237.0 | -3.9 |
-| `mldsa-87-euf-ai` | `fips204` | 267.7 | 240.9 | 241.9 | 241.5 | 241.2 | 240.8 | 239.6 | 238.5 | 238.0 | 237.2 | -3.7 |
-| `mldsa-87-suf` | `fips204` | 264.2 | 230.0 | 231.6 | 228.0 | 227.7 | 227.7 | 225.0 | 225.0 | 223.7 | 222.9 | -7.2 |
-| `thresh-mldsa-65-q6` | `threshold-mldsa` | 178.3 | 152.6 | 154.2 | 151.4 | 151.3 | 151.3 | 148.9 | 148.9 | 147.1 | 146.6 | -6.0 |
-| `thresh-mldsa-65-q4` | `threshold-mldsa` | 170.4 | 143.6 | 145.8 | 155.0 | 149.0 | 149.0 | 134.6 | 134.6 | 131.6 | 131.6 | -12.1 |
-| `thresh-mldsa-87-q6` | `threshold-mldsa` | 259.4 | 220.5 | 222.9 | 216.4 | 216.3 | 216.3 | 210.7 | 210.7 | 209.1 | 208.9 | -11.6 |
-| `thresh-mldsa-87-q4` | `threshold-mldsa` | 247.7 | 208.0 | 211.2 | 223.3 | 214.6 | 214.6 | 189.7 | 189.7 | 186.0 | 186.0 | -22.0 |
+| `dilithium-r2-ii-suf` | `dilithium-r2` | 105.2 | 94.3 | 94.9 | 95.4 | 95.4 | 95.2 | 95.2 | 94.9 | 93.8 | 93.8 | -0.6 |
+| `dilithium-r2-iii-euf` | `dilithium-r2` | 141.0 | 126.4 | 126.9 | 126.8 | 126.7 | 126.4 | 126.1 | 125.3 | 125.1 | 124.5 | -1.9 |
+| `dilithium-r2-iii-suf` | `dilithium-r2` | 142.3 | 126.4 | 127.2 | 126.8 | 126.8 | 126.4 | 126.2 | 125.4 | 124.8 | 124.2 | -2.3 |
+| `dilithium-r2-iv-euf` | `dilithium-r2` | 180.7 | 160.3 | 161.4 | 159.5 | 159.5 | 158.8 | 158.5 | 157.8 | 157.7 | 156.7 | -3.6 |
+| `dilithium-r2-iv-suf` | `dilithium-r2` | 181.3 | 159.8 | 160.9 | 159.3 | 159.3 | 158.6 | 158.2 | 157.3 | 156.9 | 155.8 | -4.0 |
+| `mldsa-44-euf` | `fips204` | 111.6 | 112.1 | 112.1 | 115.6 | 115.5 | 115.8 | 112.7 | 112.7 | 111.6 | 111.6 | -0.5 |
+| `mldsa-44-suf` | `fips204` | 110.5 | 110.5 | 110.5 | 114.5 | 114.2 | 114.5 | 111.7 | 111.7 | 110.5 | 110.5 | +0.0 |
+| `mldsa-65-euf` | `fips204` | 182.9 | 169.1 | 169.6 | 169.9 | 169.9 | 168.7 | 169.1 | 167.9 | 168.3 | 167.8 | -1.3 |
+| `mldsa-65-euf-ai` | `fips204` | 184.1 | 169.7 | 170.4 | 170.7 | 170.7 | 169.7 | 170.1 | 168.9 | 169.1 | 168.4 | -1.3 |
+| `mldsa-65-suf` | `fips204` | 181.3 | 159.8 | 160.9 | 159.3 | 159.3 | 158.6 | 158.2 | 157.3 | 156.9 | 155.8 | -4.0 |
+| `mldsa-87-euf` | `fips204` | 266.9 | 240.9 | 241.9 | 240.1 | 240.1 | 238.5 | 238.2 | 236.4 | 237.7 | 236.2 | -4.7 |
+| `mldsa-87-euf-ai` | `fips204` | 267.7 | 240.9 | 241.9 | 240.6 | 240.6 | 239.2 | 238.8 | 237.2 | 237.7 | 236.1 | -4.8 |
+| `mldsa-87-suf` | `fips204` | 264.2 | 230.0 | 231.6 | 227.1 | 227.1 | 225.5 | 224.5 | 222.5 | 223.4 | 221.5 | -8.5 |
+| `thresh-mldsa-65-q6` | `threshold-mldsa` | 178.3 | 152.6 | 154.2 | 150.0 | 150.0 | 149.3 | 148.4 | 147.4 | 146.8 | 145.7 | -6.9 |
+| `thresh-mldsa-65-q4` | `threshold-mldsa` | 170.4 | 143.6 | 145.8 | 138.7 | 138.5 | 138.5 | 132.3 | 132.3 | 130.2 | 128.9 | -14.7 |
+| `thresh-mldsa-87-q6` | `threshold-mldsa` | 259.4 | 220.5 | 222.9 | 214.7 | 214.7 | 213.4 | 210.1 | 208.6 | 208.8 | 206.7 | -13.8 |
+| `thresh-mldsa-87-q4` | `threshold-mldsa` | 247.6 | 208.0 | 211.2 | 199.5 | 198.6 | 198.6 | 186.6 | 186.6 | 184.5 | 182.7 | -25.4 |
 
 ## Concrete Gates (MATZOV22 RAM Model, Physical Slack √(4/3))
 

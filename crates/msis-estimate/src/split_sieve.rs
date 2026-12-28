@@ -6,8 +6,8 @@ use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::baselines::{
-    log2_sum, log2_sum3, CostEstimator, CostMetric, DilithiumRandomizedModel,
-    LatticeEstimatorModel, SecurityEstimate,
+    log2_sum, log2_sum3, quantum_bbht_lsh_level_log2, quantum_final_grover_log2, CostEstimator,
+    CostMetric, DilithiumRandomizedModel, LatticeEstimatorModel, SecurityEstimate,
 };
 use crate::geometry::{
     d4f_dimensions, d4f_gh_ratio, iterated_trunc_tri_surv, l1_after_peel, p_cap_exact_log2,
@@ -144,6 +144,8 @@ struct LevelBdglInput<'a> {
     log_p_cap: f64,
     gam_table: &'a GamTable,
     log_rot: f64,
+    is_quantum: bool,
+    is_final: bool,
 }
 
 /// Exact `log2` runtime of one Split-Sieve merge level (Algorithms 2 & 3),
@@ -161,6 +163,8 @@ fn level_bdgl_time_log2(inp: &LevelBdglInput<'_>) -> f64 {
         log_p_cap,
         gam_table,
         log_rot,
+        is_quantum,
+        is_final,
     } = *inp;
     let log_p_new = if g_new > 0 {
         (g_new as f64) * (2.0 * rho_l).log2()
@@ -171,6 +175,9 @@ fn level_bdgl_time_log2(inp: &LevelBdglInput<'_>) -> f64 {
     let log_avail = log_n_pair + log_p_new + log_p_ex + log_p_cap;
     if log_avail < log_m_out - 1e-9 {
         return 1e9;
+    }
+    if is_quantum && is_final {
+        return quantum_final_grover_log2(log_m_in, log_rot, log_avail, log_m_out);
     }
 
     let mut b_cands = [1usize; 32];
@@ -211,7 +218,12 @@ fn level_bdgl_time_log2(inp: &LevelBdglInput<'_>) -> f64 {
     let log_phit_ex = (-1.0 - avg_log_psurv).min(0.0);
 
     let log_lin = log_m_in + log_rot;
-    let mut best_t = 1e9_f64;
+    // Direct BBHT Grover over L_{l-1} x L_{l-1} without hash-table population.
+    let mut best_t = if is_quantum {
+        (log_m_out + log_m_in + 0.5 * log_rot - 0.5 * log_avail).max(log_m_out)
+    } else {
+        1e9_f64
+    };
 
     for &b in &b_cands[..b_len] {
         let (log_q1_new, log_p1_new) = if g_new > 0 {
@@ -228,10 +240,10 @@ fn level_bdgl_time_log2(inp: &LevelBdglInput<'_>) -> f64 {
         };
 
         for &(log_q2, log_p2) in &gam_table.entries[..gam_table.len] {
-            let mut k_cands = [0usize; 8];
+            let mut k_cands = [0usize; 14];
             let mut k_len = 0usize;
             let mut push_k = |k: usize| {
-                if k <= g_prev && !k_cands[..k_len].contains(&k) && k_len < 8 {
+                if k <= g_prev && !k_cands[..k_len].contains(&k) && k_len < k_cands.len() {
                     k_cands[k_len] = k;
                     k_len += 1;
                 }
@@ -261,6 +273,28 @@ fn level_bdgl_time_log2(inp: &LevelBdglInput<'_>) -> f64 {
                         }
                     }
                 }
+                if is_quantum {
+                    let lq = log_q1_new + log_q2;
+                    let lp = log_p1_new + log_p2;
+                    let k_qbal_pos = ((log_n_pair + lq + log_avail + lp - 2.0 * log_lin)
+                        / (1.0 - log_phit_ex))
+                        .round() as isize;
+                    let denom_z = 1.0 + log_phit_ex;
+                    let k_qbal_zero = if denom_z > 1e-6 {
+                        ((2.0 * (log_m_out - log_lin) + log_n_pair + lq - log_avail - lp) / denom_z)
+                            .round() as isize
+                    } else {
+                        -1
+                    };
+                    for k_q in [k_qbal_pos, k_qbal_zero] {
+                        for dk in -1..=1 {
+                            let kk = k_q + dk;
+                            if kk >= 0 && (kk as usize) <= max_k_ex {
+                                push_k(kk as usize);
+                            }
+                        }
+                    }
+                }
             }
 
             for &k_ex in &k_cands[..k_len] {
@@ -270,8 +304,18 @@ fn level_bdgl_time_log2(inp: &LevelBdglInput<'_>) -> f64 {
                 }
                 let log_coll = log_n_pair + log_q1_new - (k_ex as f64) + log_q2;
                 let log_p_hit_batch = log_p1_new + log_p2;
-                let log_s = (log_m_out - (log_avail_after_ex + log_p_hit_batch)).max(0.0);
-                let t = log_s + log_lin.max(log_coll);
+                let t = if is_quantum {
+                    quantum_bbht_lsh_level_log2(
+                        log_lin,
+                        log_m_out,
+                        log_avail_after_ex,
+                        log_coll,
+                        log_p_hit_batch,
+                    )
+                } else {
+                    let log_s = (log_m_out - (log_avail_after_ex + log_p_hit_batch)).max(0.0);
+                    log_s + log_lin.max(log_coll)
+                };
                 if t < best_t {
                     best_t = t;
                 }
@@ -306,6 +350,7 @@ struct TreeEvalCtx<'a> {
     t_sieve: f64,
     tree_gate_offset: f64,
     separate_stage2: bool,
+    is_quantum: bool,
     pcap_arr: &'a [f64; 15],
     gam_tables: &'a [GamTable; 15],
 }
@@ -340,6 +385,7 @@ fn evaluate_tree(
         t_sieve,
         tree_gate_offset,
         separate_stage2,
+        is_quantum,
         pcap_arr,
         gam_tables,
     } = *ctx;
@@ -360,7 +406,7 @@ fn evaluate_tree(
         return None;
     }
     let n_req_log2 = -lp_z2;
-    if n_req_log2 + tree_gate_offset >= cur_cut {
+    if !is_quantum && n_req_log2 + tree_gate_offset >= cur_cut {
         return None;
     }
 
@@ -453,6 +499,8 @@ fn evaluate_tree(
             log_p_cap: log_pcaps[j],
             gam_table: &gam_tables[tau_idxs[j]],
             log_rot: rot_j,
+            is_quantum,
+            is_final: j + 1 == depth,
         });
         if tj >= 1e8 || tj + tree_gate_offset >= cur_cut + 0.05 {
             return None;
@@ -483,7 +531,8 @@ fn evaluate_tree(
         return None;
     }
 
-    let ram_used = m_list[..=depth].iter().copied().fold(0.0_f64, f64::max);
+    let ram_end = if is_quantum { depth } else { depth + 1 };
+    let ram_used = m_list[..ram_end].iter().copied().fold(0.0_f64, f64::max);
 
     Some(SplitSieveOperatingPoint {
         t_tot,
@@ -547,6 +596,7 @@ impl SplitSieveEstimator {
             .evaluate(spec);
         let d4f = self.metric.effective_d4f(self.d4f);
         let is_gates = self.metric.is_concrete_gates();
+        let is_quantum = self.metric.is_quantum();
         let tree_gate_offset = self.metric.tree_gate_offset();
 
         let (beta_lo, beta_hi) = self.beta_range.unwrap_or_else(|| {
@@ -714,6 +764,7 @@ impl SplitSieveEstimator {
                                     t_sieve,
                                     tree_gate_offset,
                                     separate_stage2,
+                                    is_quantum,
                                     pcap_arr: &pcap_arr,
                                     gam_tables: &gam_tables,
                                 };
